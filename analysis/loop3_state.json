@@ -1,15 +1,16 @@
 {
- "gen": 4,
- "best": "checkpoints/loop3/best_g03.npz",
+ "gen": 5,
+ "best": "checkpoints/loop3/best_g04.npz",
  "trainees": [
-  "checkpoints/loop3/best_g03.npz"
+  "checkpoints/loop3/best_g04.npz"
  ],
  "league": [
   "checkpoints/model_s10000.npz",
   "checkpoints/loop/best_g01.npz",
   "checkpoints/loop2/best_g00.npz",
   "checkpoints/loop2/best_g04.npz",
-  "checkpoints/loop3/best_g03.npz"
+  "checkpoints/loop3/best_g03.npz",
+  "checkpoints/loop3/best_g04.npz"
  ],
  "history": [
   {
@@ -143,6 +144,39 @@
     }
    },
    "sec": 1015
+  },
+  {
+   "gen": 4,
+   "best_before": "checkpoints/loop3/best_g03.npz",
+   "cands": [
+    {
+     "path": "checkpoints/loop3/cand_g04_t0.npz",
+     "fv": 2,
+     "val_loss": {
+      "ES": 0.4322728335137041,
+      "RS": 0.4240130559656071
+     },
+     "gate": {
+      "n": 600,
+      "win_a": 0.5233333333333333,
+      "by_side": {
+       "ES": 0.5466666666666666,
+       "RS": 0.5
+      }
+     }
+    }
+   ],
+   "accept": true,
+   "accepted": "checkpoints/loop3/cand_g04_t0.npz",
+   "selfplay": {
+    "n": 2000,
+    "win_a": 0.511,
+    "by_side": {
+     "ES": 0.542,
+     "RS": 0.48
+    }
+   },
+   "sec": 1026
   }
  ]
 }
