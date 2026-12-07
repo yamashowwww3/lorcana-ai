@@ -1,0 +1,2 @@
+{"search": "checkpoints/model_final.npz", "vs_1ply": "checkpoints/model_final.npz", "side": "ES", "params": [10, 5, 4], "win": 0.795, "n": 400, "sec": 159}
+{"search": "checkpoints/model_final.npz", "vs_1ply": "checkpoints/model_final.npz", "side": "RS", "params": [10, 5, 4], "win": 0.7425, "n": 400, "sec": 413}

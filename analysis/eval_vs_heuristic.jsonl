@@ -1,0 +1,8 @@
+{"ckpt": "1000", "side": "ES", "opp": "heuristic", "win": 0.4775, "n": 400}
+{"ckpt": "1000", "side": "RS", "opp": "heuristic", "win": 0.0975, "n": 400}
+{"ckpt": "10000", "side": "ES", "opp": "heuristic", "win": 0.78, "n": 400}
+{"ckpt": "10000", "side": "RS", "opp": "heuristic", "win": 0.8225, "n": 400}
+{"ckpt": "40000", "side": "ES", "opp": "heuristic", "win": 0.7925, "n": 400}
+{"ckpt": "40000", "side": "RS", "opp": "heuristic", "win": 0.8225, "n": 400}
+{"ckpt": "100000", "side": "ES", "opp": "heuristic", "win": 0.81, "n": 400}
+{"ckpt": "100000", "side": "RS", "opp": "heuristic", "win": 0.735, "n": 400}

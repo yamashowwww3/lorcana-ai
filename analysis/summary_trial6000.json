@@ -1,0 +1,1669 @@
+{
+ "n_games": 400,
+ "ES_win": 0.48,
+ "ES_win_first": 0.475,
+ "ES_win_second": 0.485,
+ "RS_win_first": 0.515,
+ "RS_win_second": 0.525,
+ "avg_turns_total": 24.08,
+ "reasons": {
+  "lore": 400
+ },
+ "winner_turn_hist": {
+  "7": 7,
+  "8": 26,
+  "9": 42,
+  "10": 57,
+  "11": 53,
+  "12": 55,
+  "13": 38,
+  "14": 32,
+  "15": 23,
+  "16": 21,
+  "17": 17,
+  "18": 15,
+  "19": 7,
+  "20": 2,
+  "21": 1,
+  "22": 2,
+  "23": 1,
+  "24": 1
+ },
+ "sides": {
+  "ES": {
+   "cards": {
+    "diablo_spy": {
+     "jp": "ディアブロ／マレフィセントのスパイ",
+     "copies": 4,
+     "cost": 1,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.16304347826086957,
+     "toss_rate_second": 0.4827586206896552,
+     "ink_share": 0.10766961651917405,
+     "ink_per_game": 0.1825,
+     "avg_ink_turn": 9.452054794520548,
+     "play_per_game": 1.5125,
+     "avg_play_turn": 4.910743801652893,
+     "modes": {
+      "ink": 605
+     },
+     "quest_per_game": 1.5275,
+     "challenge_per_game": 0.0575,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.11,
+     "games_played_rate": 0.84,
+     "win_when_played": 0.48214285714285715,
+     "win_when_not_played": 0.46875,
+     "extra": {},
+     "first_play_turn_hist": {
+      "1": 208,
+      "2": 15,
+      "3": 1,
+      "4": 8,
+      "5": 19,
+      "6": 21,
+      "7": 15,
+      "8": 17,
+      "9": 32
+     }
+    },
+    "ancient_ways": {
+     "jp": "昔ながらのこの営み",
+     "copies": 4,
+     "cost": 2,
+     "inkable": true,
+     "type": "action",
+     "toss_rate_first": 0.3020833333333333,
+     "toss_rate_second": 0.7450980392156863,
+     "ink_share": 0.84765625,
+     "ink_per_game": 1.085,
+     "avg_ink_turn": 6.149769585253456,
+     "play_per_game": 0.195,
+     "avg_play_turn": 8.692307692307692,
+     "modes": {
+      "ink": 67,
+      "sing": 11
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.1725,
+     "win_when_played": 0.43478260869565216,
+     "win_when_not_played": 0.48942598187311176,
+     "extra": {},
+     "first_play_turn_hist": {
+      "2": 3,
+      "4": 2,
+      "5": 4,
+      "6": 8,
+      "7": 10,
+      "8": 10,
+      "9": 32
+     }
+    },
+    "diablo_servant": {
+     "jp": "ディアブロ／石使いの召使い",
+     "copies": 3,
+     "cost": 2,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.8648648648648649,
+     "toss_rate_second": 0.8245614035087719,
+     "ink_share": 0.41870824053452116,
+     "ink_per_game": 0.47,
+     "avg_ink_turn": 4.920212765957447,
+     "play_per_game": 0.6525,
+     "avg_play_turn": 6.85823754789272,
+     "modes": {
+      "ink": 261
+     },
+     "quest_per_game": 0.5175,
+     "challenge_per_game": 0.0075,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.065,
+     "games_played_rate": 0.51,
+     "win_when_played": 0.5245098039215687,
+     "win_when_not_played": 0.4336734693877551,
+     "extra": {},
+     "first_play_turn_hist": {
+      "2": 43,
+      "3": 13,
+      "4": 15,
+      "5": 16,
+      "6": 22,
+      "7": 21,
+      "8": 17,
+      "9": 57
+     }
+    },
+    "touch_sky": {
+     "jp": "TOUCH THE SKY",
+     "copies": 4,
+     "cost": 2,
+     "inkable": true,
+     "type": "action",
+     "toss_rate_first": 0.47115384615384615,
+     "toss_rate_second": 0.8863636363636364,
+     "ink_share": 0.6403225806451613,
+     "ink_per_game": 0.9925,
+     "avg_ink_turn": 6.095717884130982,
+     "play_per_game": 0.5575,
+     "avg_play_turn": 7.695067264573991,
+     "modes": {
+      "ink": 112,
+      "sing": 111
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.3725,
+     "win_when_played": 0.6241610738255033,
+     "win_when_not_played": 0.3944223107569721,
+     "extra": {
+      "replayed": 9
+     },
+     "first_play_turn_hist": {
+      "2": 4,
+      "3": 1,
+      "4": 7,
+      "5": 27,
+      "6": 24,
+      "7": 19,
+      "8": 22,
+      "9": 45
+     }
+    },
+    "toulouse": {
+     "jp": "トゥルーズ／やんちゃざかり",
+     "copies": 3,
+     "cost": 2,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.9125,
+     "toss_rate_second": 0.9305555555555556,
+     "ink_share": 0.47845804988662133,
+     "ink_per_game": 0.5275,
+     "avg_ink_turn": 4.3649289099526065,
+     "play_per_game": 0.575,
+     "avg_play_turn": 7.639130434782609,
+     "modes": {
+      "ink": 230
+     },
+     "quest_per_game": 0.52,
+     "challenge_per_game": 0.045,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.095,
+     "games_played_rate": 0.455,
+     "win_when_played": 0.4725274725274725,
+     "win_when_not_played": 0.48623853211009177,
+     "extra": {},
+     "first_play_turn_hist": {
+      "2": 22,
+      "3": 6,
+      "4": 7,
+      "5": 19,
+      "6": 21,
+      "7": 19,
+      "8": 29,
+      "9": 59
+     }
+    },
+    "ursula_dec": {
+     "jp": "アースラ／騙し屋",
+     "copies": 4,
+     "cost": 2,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.8878504672897196,
+     "toss_rate_second": 0.8426966292134831,
+     "ink_share": 0.5091210613598673,
+     "ink_per_game": 0.7675,
+     "avg_ink_turn": 4.93485342019544,
+     "play_per_game": 0.74,
+     "avg_play_turn": 7.206081081081081,
+     "modes": {
+      "ink": 296
+     },
+     "quest_per_game": 0.715,
+     "challenge_per_game": 0.0325,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0875,
+     "games_played_rate": 0.5375,
+     "win_when_played": 0.5302325581395348,
+     "win_when_not_played": 0.42162162162162165,
+     "extra": {},
+     "first_play_turn_hist": {
+      "2": 39,
+      "3": 16,
+      "4": 7,
+      "5": 22,
+      "6": 30,
+      "7": 24,
+      "8": 23,
+      "9": 54
+     }
+    },
+    "diablo_herald": {
+     "jp": "ディアブロ／忠実なる使い魔",
+     "copies": 4,
+     "cost": 3,
+     "inkable": false,
+     "type": "char",
+     "toss_rate_first": 0.09876543209876543,
+     "toss_rate_second": 0.0380952380952381,
+     "ink_share": 0.0,
+     "ink_per_game": 0.0,
+     "avg_ink_turn": 0.0,
+     "play_per_game": 1.6725,
+     "avg_play_turn": 5.275037369207773,
+     "modes": {
+      "ink": 505,
+      "shift": 164
+     },
+     "quest_per_game": 2.3225,
+     "challenge_per_game": 0.0625,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.2425,
+     "games_played_rate": 0.85,
+     "win_when_played": 0.5,
+     "win_when_not_played": 0.36666666666666664,
+     "extra": {},
+     "first_play_turn_hist": {
+      "1": 83,
+      "2": 29,
+      "3": 104,
+      "4": 44,
+      "5": 21,
+      "6": 16,
+      "7": 9,
+      "8": 6,
+      "9": 28
+     }
+    },
+    "huntsman": {
+     "jp": "兵士／女王の命令のままに",
+     "copies": 2,
+     "cost": 3,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.06896551724137931,
+     "toss_rate_second": 0.125,
+     "ink_share": 0.04281345565749235,
+     "ink_per_game": 0.035,
+     "avg_ink_turn": 5.0,
+     "play_per_game": 0.7825,
+     "avg_play_turn": 6.817891373801917,
+     "modes": {
+      "ink": 313
+     },
+     "quest_per_game": 0.635,
+     "challenge_per_game": 0.125,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.115,
+     "games_played_rate": 0.615,
+     "win_when_played": 0.44308943089430897,
+     "win_when_not_played": 0.538961038961039,
+     "extra": {},
+     "first_play_turn_hist": {
+      "3": 36,
+      "4": 35,
+      "5": 46,
+      "6": 44,
+      "7": 30,
+      "8": 14,
+      "9": 41
+     }
+    },
+    "malicious": {
+     "jp": "俺は悪党！意地悪！下品！",
+     "copies": 4,
+     "cost": 3,
+     "inkable": true,
+     "type": "action",
+     "toss_rate_first": 0.8723404255319149,
+     "toss_rate_second": 0.9215686274509803,
+     "ink_share": 0.8409090909090909,
+     "ink_per_game": 1.2025,
+     "avg_ink_turn": 5.896049896049896,
+     "play_per_game": 0.2275,
+     "avg_play_turn": 9.296703296703297,
+     "modes": {
+      "ink": 57,
+      "sing": 34
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.205,
+     "win_when_played": 0.3780487804878049,
+     "win_when_not_played": 0.5062893081761006,
+     "extra": {
+      "replayed": 4
+     },
+     "first_play_turn_hist": {
+      "3": 1,
+      "4": 6,
+      "5": 3,
+      "6": 7,
+      "7": 14,
+      "8": 8,
+      "9": 43
+     }
+    },
+    "max_goof": {
+     "jp": "マックス・グーフ／反抗期のティーン",
+     "copies": 4,
+     "cost": 3,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.5903614457831325,
+     "toss_rate_second": 0.33707865168539325,
+     "ink_share": 0.6460032626427407,
+     "ink_per_game": 0.99,
+     "avg_ink_turn": 6.265151515151516,
+     "play_per_game": 0.5425,
+     "avg_play_turn": 8.216589861751151,
+     "modes": {
+      "ink": 217
+     },
+     "quest_per_game": 0.315,
+     "challenge_per_game": 0.0375,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.07,
+     "games_played_rate": 0.4275,
+     "win_when_played": 0.4152046783625731,
+     "win_when_not_played": 0.5283842794759825,
+     "extra": {},
+     "first_play_turn_hist": {
+      "3": 7,
+      "4": 6,
+      "5": 9,
+      "6": 23,
+      "7": 27,
+      "8": 41,
+      "9": 58
+     }
+    },
+    "pete": {
+     "jp": "ピート／リングのレフェリー",
+     "copies": 4,
+     "cost": 3,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.35294117647058826,
+     "toss_rate_second": 0.2558139534883721,
+     "ink_share": 0.048589341692789965,
+     "ink_per_game": 0.0775,
+     "avg_ink_turn": 5.935483870967742,
+     "play_per_game": 1.5175,
+     "avg_play_turn": 6.672158154859967,
+     "modes": {
+      "ink": 607
+     },
+     "quest_per_game": 1.555,
+     "challenge_per_game": 0.0375,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.27,
+     "games_played_rate": 0.8575,
+     "win_when_played": 0.47230320699708456,
+     "win_when_not_played": 0.5263157894736842,
+     "extra": {},
+     "first_play_turn_hist": {
+      "3": 118,
+      "4": 39,
+      "5": 37,
+      "6": 45,
+      "7": 35,
+      "8": 23,
+      "9": 46
+     }
+    },
+    "raging_fire": {
+     "jp": "持つんだ熱い心",
+     "copies": 4,
+     "cost": 3,
+     "inkable": true,
+     "type": "action",
+     "toss_rate_first": 0.6571428571428571,
+     "toss_rate_second": 0.782608695652174,
+     "ink_share": 0.5008403361344538,
+     "ink_per_game": 0.745,
+     "avg_ink_turn": 6.614093959731544,
+     "play_per_game": 0.7425,
+     "avg_play_turn": 7.087542087542087,
+     "modes": {
+      "ink": 86,
+      "sing": 211
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.5575,
+     "win_when_played": 0.5515695067264574,
+     "win_when_not_played": 0.3898305084745763,
+     "extra": {
+      "replayed": 15
+     },
+     "first_play_turn_hist": {
+      "3": 8,
+      "4": 36,
+      "5": 36,
+      "6": 46,
+      "7": 34,
+      "8": 28,
+      "9": 35
+     }
+    },
+    "storm": {
+     "jp": "風よ吹け",
+     "copies": 4,
+     "cost": 3,
+     "inkable": false,
+     "type": "action",
+     "toss_rate_first": 0.358974358974359,
+     "toss_rate_second": 0.4077669902912621,
+     "ink_share": 0.0,
+     "ink_per_game": 0.0,
+     "avg_ink_turn": 0.0,
+     "play_per_game": 1.545,
+     "avg_play_turn": 7.268608414239482,
+     "modes": {
+      "ink": 332,
+      "sing": 286
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.7575,
+     "win_when_played": 0.44554455445544555,
+     "win_when_not_played": 0.5876288659793815,
+     "extra": {
+      "replayed": 16
+     },
+     "first_play_turn_hist": {
+      "2": 6,
+      "3": 46,
+      "4": 64,
+      "5": 56,
+      "6": 43,
+      "7": 30,
+      "8": 15,
+      "9": 43
+     }
+    },
+    "ursula_all": {
+     "jp": "アースラ／七つの海の騙し屋",
+     "copies": 4,
+     "cost": 3,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.8666666666666667,
+     "toss_rate_second": 0.8292682926829268,
+     "ink_share": 0.5153970826580226,
+     "ink_per_game": 0.795,
+     "avg_ink_turn": 5.264150943396227,
+     "play_per_game": 0.7475,
+     "avg_play_turn": 7.384615384615385,
+     "modes": {
+      "ink": 299
+     },
+     "quest_per_game": 0.4675,
+     "challenge_per_game": 0.0275,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0625,
+     "games_played_rate": 0.5575,
+     "win_when_played": 0.45739910313901344,
+     "win_when_not_played": 0.5084745762711864,
+     "extra": {},
+     "first_play_turn_hist": {
+      "3": 28,
+      "4": 28,
+      "5": 31,
+      "6": 22,
+      "7": 32,
+      "8": 30,
+      "9": 52
+     }
+    },
+    "elinor": {
+     "jp": "エリノア／名高い外交家",
+     "copies": 2,
+     "cost": 4,
+     "inkable": false,
+     "type": "char",
+     "toss_rate_first": 0.6111111111111112,
+     "toss_rate_second": 0.5777777777777777,
+     "ink_share": 0.0,
+     "ink_per_game": 0.0,
+     "avg_ink_turn": 0.0,
+     "play_per_game": 0.7025,
+     "avg_play_turn": 8.256227758007118,
+     "modes": {
+      "ink": 281
+     },
+     "quest_per_game": 0.515,
+     "challenge_per_game": 0.0775,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.11,
+     "games_played_rate": 0.5625,
+     "win_when_played": 0.4,
+     "win_when_not_played": 0.5828571428571429,
+     "extra": {},
+     "first_play_turn_hist": {
+      "4": 20,
+      "5": 22,
+      "6": 32,
+      "7": 50,
+      "8": 32,
+      "9": 69
+     }
+    },
+    "muses": {
+     "jp": "ミューズ／アートとヒーローの専門家",
+     "copies": 2,
+     "cost": 4,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.9444444444444444,
+     "toss_rate_second": 0.7708333333333334,
+     "ink_share": 0.8782894736842105,
+     "ink_per_game": 0.6675,
+     "avg_ink_turn": 5.49063670411985,
+     "play_per_game": 0.0925,
+     "avg_play_turn": 10.675675675675675,
+     "modes": {
+      "ink": 37
+     },
+     "quest_per_game": 0.055,
+     "challenge_per_game": 0.02,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0075,
+     "games_played_rate": 0.0925,
+     "win_when_played": 0.2702702702702703,
+     "win_when_not_played": 0.5013774104683195,
+     "extra": {},
+     "first_play_turn_hist": {
+      "5": 2,
+      "7": 2,
+      "8": 5,
+      "9": 28
+     }
+    },
+    "paradise": {
+     "jp": "パラダイスの滝／エキゾチックな目的地",
+     "copies": 4,
+     "cost": 4,
+     "inkable": true,
+     "type": "loc",
+     "toss_rate_first": 0.7653061224489796,
+     "toss_rate_second": 0.1523809523809524,
+     "ink_share": 0.13988095238095238,
+     "ink_per_game": 0.235,
+     "avg_ink_turn": 4.9361702127659575,
+     "play_per_game": 1.445,
+     "avg_play_turn": 7.282006920415225,
+     "modes": {
+      "ink": 578
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.84,
+     "win_when_played": 0.5059523809523809,
+     "win_when_not_played": 0.34375,
+     "extra": {},
+     "first_play_turn_hist": {
+      "4": 91,
+      "5": 78,
+      "6": 47,
+      "7": 37,
+      "8": 25,
+      "9": 58
+     }
+    }
+   },
+   "lore_sources_all": {
+    "quest": 3803,
+    "location": 2136,
+    "elinor": 100
+   },
+   "lore_sources_wins": {
+    "quest": 2229,
+    "location": 1612,
+    "elinor": 79
+   },
+   "avg_mull_first": 4.01,
+   "avg_mull_second": 4.01,
+   "mull_count_win": {
+    "1": [
+     6,
+     0.5
+    ],
+    "2": [
+     44,
+     0.45454545454545453
+    ],
+    "3": [
+     91,
+     0.4725274725274725
+    ],
+    "4": [
+     115,
+     0.4956521739130435
+    ],
+    "5": [
+     94,
+     0.46808510638297873
+    ],
+    "6": [
+     43,
+     0.5116279069767442
+    ],
+    "7": [
+     7,
+     0.42857142857142855
+    ]
+   },
+   "lore_curve": {
+    "1": [
+     0.0,
+     0.0,
+     400
+    ],
+    "2": [
+     0.5,
+     0.025,
+     400
+    ],
+    "3": [
+     1.115,
+     0.08,
+     400
+    ],
+    "4": [
+     1.9475,
+     0.17,
+     400
+    ],
+    "5": [
+     3.195,
+     0.3,
+     400
+    ],
+    "6": [
+     5.1825,
+     0.705,
+     400
+    ],
+    "7": [
+     7.3816793893129775,
+     1.3791348600508906,
+     393
+    ],
+    "8": [
+     9.005449591280653,
+     2.2833787465940056,
+     367
+    ],
+    "9": [
+     9.941538461538462,
+     3.5107692307692306,
+     325
+    ],
+    "10": [
+     10.22463768115942,
+     4.677536231884058,
+     276
+    ],
+    "11": [
+     9.986725663716815,
+     5.951327433628318,
+     226
+    ],
+    "12": [
+     9.685393258426966,
+     7.095505617977528,
+     178
+    ],
+    "13": [
+     9.489051094890511,
+     8.13138686131387,
+     137
+    ],
+    "14": [
+     9.833333333333334,
+     9.098039215686274,
+     102
+    ],
+    "15": [
+     9.789473684210526,
+     9.605263157894736,
+     76
+    ],
+    "16": [
+     10.083333333333334,
+     11.15,
+     60
+    ],
+    "17": [
+     10.542857142857143,
+     10.6,
+     35
+    ]
+   },
+   "ink_curve": {
+    "1": 1.0,
+    "2": 2.0,
+    "3": 2.985,
+    "4": 3.925,
+    "5": 4.81,
+    "6": 5.635,
+    "7": 6.318066157760814,
+    "8": 6.891008174386921,
+    "9": 7.427692307692308,
+    "10": 7.894927536231884,
+    "11": 8.327433628318584,
+    "12": 8.808988764044944,
+    "13": 9.24087591240876,
+    "14": 9.72549019607843,
+    "15": 10.18421052631579,
+    "16": 10.633333333333333,
+    "17": 11.17142857142857
+   }
+  },
+  "RS": {
+   "cards": {
+    "orb": {
+     "jp": "生命の宝球",
+     "copies": 3,
+     "cost": 1,
+     "inkable": true,
+     "type": "item",
+     "toss_rate_first": 0.7101449275362319,
+     "toss_rate_second": 0.6857142857142857,
+     "ink_share": 0.6130346232179226,
+     "ink_per_game": 0.7525,
+     "avg_ink_turn": 4.073260073260073,
+     "play_per_game": 0.475,
+     "avg_play_turn": 9.43157894736842,
+     "modes": {
+      "ink": 190
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.2775,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.3425,
+     "win_when_played": 0.708029197080292,
+     "win_when_not_played": 0.4220532319391635,
+     "extra": {},
+     "first_play_turn_hist": {
+      "1": 27,
+      "2": 4,
+      "3": 2,
+      "4": 3,
+      "5": 1,
+      "6": 7,
+      "7": 11,
+      "8": 10,
+      "9": 72
+     }
+    },
+    "pawpsicle": {
+     "jp": "アイスポー",
+     "copies": 4,
+     "cost": 1,
+     "inkable": true,
+     "type": "item",
+     "toss_rate_first": 0.32098765432098764,
+     "toss_rate_second": 0.24528301886792453,
+     "ink_share": 0.12351029252437704,
+     "ink_per_game": 0.285,
+     "avg_ink_turn": 7.362745098039215,
+     "play_per_game": 2.0225,
+     "avg_play_turn": 6.657601977750309,
+     "modes": {
+      "ink": 809
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 1.3275,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.8275,
+     "win_when_played": 0.5861027190332326,
+     "win_when_not_played": 0.2028985507246377,
+     "extra": {},
+     "first_play_turn_hist": {
+      "1": 108,
+      "2": 51,
+      "3": 41,
+      "4": 25,
+      "5": 31,
+      "6": 29,
+      "7": 13,
+      "8": 9,
+      "9": 24
+     }
+    },
+    "azurite": {
+     "jp": "アズライト航海記",
+     "copies": 4,
+     "cost": 2,
+     "inkable": true,
+     "type": "action",
+     "toss_rate_first": 0.6788990825688074,
+     "toss_rate_second": 0.7857142857142857,
+     "ink_share": 0.7779690189328744,
+     "ink_per_game": 1.13,
+     "avg_ink_turn": 5.0294840294840295,
+     "play_per_game": 0.3225,
+     "avg_play_turn": 9.348837209302326,
+     "modes": {
+      "ink": 129
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.26,
+     "win_when_played": 0.5961538461538461,
+     "win_when_not_played": 0.49324324324324326,
+     "extra": {},
+     "first_play_turn_hist": {
+      "2": 19,
+      "3": 7,
+      "4": 7,
+      "5": 2,
+      "6": 3,
+      "7": 4,
+      "8": 5,
+      "9": 57
+     }
+    },
+    "basil": {
+     "jp": "バジルの虫眼鏡",
+     "copies": 1,
+     "cost": 2,
+     "inkable": true,
+     "type": "item",
+     "toss_rate_first": 0.7727272727272727,
+     "toss_rate_second": 0.8,
+     "ink_share": 0.96,
+     "ink_per_game": 0.36,
+     "avg_ink_turn": 5.107692307692307,
+     "play_per_game": 0.015,
+     "avg_play_turn": 12.166666666666666,
+     "modes": {
+      "ink": 6
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0275,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.015,
+     "win_when_played": 1.0,
+     "win_when_not_played": 0.5126903553299492,
+     "extra": {},
+     "first_play_turn_hist": {
+      "9": 6
+     }
+    },
+    "coil": {
+     "jp": "サファイア・コイル",
+     "copies": 4,
+     "cost": 2,
+     "inkable": true,
+     "type": "item",
+     "toss_rate_first": 0.3974358974358974,
+     "toss_rate_second": 0.5903614457831325,
+     "ink_share": 0.8826086956521739,
+     "ink_per_game": 1.5225,
+     "avg_ink_turn": 5.433756805807622,
+     "play_per_game": 0.2025,
+     "avg_play_turn": 11.098765432098766,
+     "modes": {
+      "ink": 81
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.19,
+     "win_when_played": 0.6842105263157895,
+     "win_when_not_played": 0.48148148148148145,
+     "extra": {},
+     "first_play_turn_hist": {
+      "3": 2,
+      "5": 1,
+      "6": 4,
+      "7": 9,
+      "8": 7,
+      "9": 53
+     }
+    },
+    "hide_away": {
+     "jp": "隠すなら森の中",
+     "copies": 1,
+     "cost": 2,
+     "inkable": true,
+     "type": "action",
+     "toss_rate_first": 0.9473684210526315,
+     "toss_rate_second": 0.7916666666666666,
+     "ink_share": 0.7022900763358778,
+     "ink_per_game": 0.23,
+     "avg_ink_turn": 4.142857142857143,
+     "play_per_game": 0.0975,
+     "avg_play_turn": 10.179487179487179,
+     "modes": {
+      "ink": 39
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.0975,
+     "win_when_played": 0.717948717948718,
+     "win_when_not_played": 0.4986149584487535,
+     "extra": {
+      "hit_pawpsicle": 4,
+      "hit_paradise": 20,
+      "hit_quill": 6,
+      "hit_dime": 1,
+      "hit_maurice": 6,
+      "hit_coil": 2
+     },
+     "first_play_turn_hist": {
+      "4": 1,
+      "5": 1,
+      "6": 5,
+      "7": 6,
+      "8": 4,
+      "9": 22
+     }
+    },
+    "inkrunner": {
+     "jp": "インクランナー",
+     "copies": 1,
+     "cost": 2,
+     "inkable": true,
+     "type": "item",
+     "toss_rate_first": 0.8421052631578947,
+     "toss_rate_second": 1.0,
+     "ink_share": 0.8,
+     "ink_per_game": 0.29,
+     "avg_ink_turn": 4.75,
+     "play_per_game": 0.0725,
+     "avg_play_turn": 11.310344827586206,
+     "modes": {
+      "ink": 29
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.18,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.0725,
+     "win_when_played": 0.9310344827586207,
+     "win_when_not_played": 0.48787061994609165,
+     "extra": {},
+     "first_play_turn_hist": {
+      "6": 4,
+      "7": 3,
+      "8": 3,
+      "9": 19
+     }
+    },
+    "jebidiah": {
+     "jp": "ジェデダイア・ファーンズワース／クッキー",
+     "copies": 2,
+     "cost": 2,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.0,
+     "toss_rate_second": 0.0,
+     "ink_share": 0.009433962264150943,
+     "ink_per_game": 0.0075,
+     "avg_ink_turn": 7.0,
+     "play_per_game": 0.7875,
+     "avg_play_turn": 4.806349206349206,
+     "modes": {
+      "ink": 315
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 1.085,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.63,
+     "win_when_played": 0.6388888888888888,
+     "win_when_not_played": 0.31756756756756754,
+     "extra": {},
+     "first_play_turn_hist": {
+      "2": 133,
+      "3": 33,
+      "4": 9,
+      "5": 13,
+      "6": 14,
+      "7": 12,
+      "8": 14,
+      "9": 24
+     }
+    },
+    "liquidator": {
+     "jp": "リキッデーター／こおりゃ結構！",
+     "copies": 2,
+     "cost": 2,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.5813953488372093,
+     "toss_rate_second": 0.4,
+     "ink_share": 0.23389830508474577,
+     "ink_per_game": 0.1725,
+     "avg_ink_turn": 5.724137931034483,
+     "play_per_game": 0.565,
+     "avg_play_turn": 5.668141592920354,
+     "modes": {
+      "ink": 226
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.4025,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.4775,
+     "win_when_played": 0.612565445026178,
+     "win_when_not_played": 0.4354066985645933,
+     "extra": {},
+     "first_play_turn_hist": {
+      "1": 50,
+      "2": 36,
+      "3": 7,
+      "4": 9,
+      "5": 11,
+      "6": 16,
+      "7": 8,
+      "8": 13,
+      "9": 41
+     }
+    },
+    "trap": {
+     "jp": "隠されたワナ",
+     "copies": 1,
+     "cost": 2,
+     "inkable": true,
+     "type": "item",
+     "toss_rate_first": 0.68,
+     "toss_rate_second": 0.5652173913043478,
+     "ink_share": 0.930379746835443,
+     "ink_per_game": 0.3675,
+     "avg_ink_turn": 5.798507462686567,
+     "play_per_game": 0.0275,
+     "avg_play_turn": 10.363636363636363,
+     "modes": {
+      "ink": 11
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0125,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.0275,
+     "win_when_played": 0.8181818181818182,
+     "win_when_not_played": 0.5115681233933161,
+     "extra": {},
+     "first_play_turn_hist": {
+      "2": 1,
+      "6": 1,
+      "8": 1,
+      "9": 8
+     }
+    },
+    "belle": {
+     "jp": "ベル／見習い発明家",
+     "copies": 4,
+     "cost": 3,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.5363636363636364,
+     "toss_rate_second": 0.6111111111111112,
+     "ink_share": 0.3931484502446982,
+     "ink_per_game": 0.6025,
+     "avg_ink_turn": 6.3686868686868685,
+     "play_per_game": 0.93,
+     "avg_play_turn": 6.395161290322581,
+     "modes": {
+      "ink": 119,
+      "belle": 253
+     },
+     "quest_per_game": 0.875,
+     "challenge_per_game": 0.76,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.6925,
+     "win_when_played": 0.5595667870036101,
+     "win_when_not_played": 0.43089430894308944,
+     "extra": {},
+     "first_play_turn_hist": {
+      "1": 44,
+      "2": 30,
+      "3": 45,
+      "4": 18,
+      "5": 26,
+      "6": 27,
+      "7": 17,
+      "8": 17,
+      "9": 53
+     }
+    },
+    "brawl": {
+     "jp": "乱闘",
+     "copies": 2,
+     "cost": 3,
+     "inkable": true,
+     "type": "action",
+     "toss_rate_first": 0.18,
+     "toss_rate_second": 0.05357142857142857,
+     "ink_share": 0.2777777777777778,
+     "ink_per_game": 0.225,
+     "avg_ink_turn": 6.9625,
+     "play_per_game": 0.585,
+     "avg_play_turn": 5.487179487179487,
+     "modes": {
+      "ink": 234
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.51,
+     "win_when_played": 0.553921568627451,
+     "win_when_not_played": 0.4846938775510204,
+     "extra": {},
+     "first_play_turn_hist": {
+      "3": 67,
+      "4": 54,
+      "5": 21,
+      "6": 16,
+      "7": 12,
+      "8": 8,
+      "9": 26
+     }
+    },
+    "maurice": {
+     "jp": "モーリスの工房",
+     "copies": 4,
+     "cost": 3,
+     "inkable": false,
+     "type": "item",
+     "toss_rate_first": 0.9425287356321839,
+     "toss_rate_second": 0.954954954954955,
+     "ink_share": 0.111328125,
+     "ink_per_game": 0.1425,
+     "avg_ink_turn": 0.0,
+     "play_per_game": 1.1375,
+     "avg_play_turn": 7.118681318681318,
+     "modes": {
+      "ink": 455
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.73,
+     "win_when_played": 0.5308219178082192,
+     "win_when_not_played": 0.49074074074074076,
+     "extra": {},
+     "first_play_turn_hist": {
+      "3": 92,
+      "4": 38,
+      "5": 36,
+      "6": 41,
+      "7": 20,
+      "8": 16,
+      "9": 49
+     }
+    },
+    "quill": {
+     "jp": "魚の骨ペン",
+     "copies": 4,
+     "cost": 3,
+     "inkable": true,
+     "type": "item",
+     "toss_rate_first": 0.5757575757575758,
+     "toss_rate_second": 0.7159090909090909,
+     "ink_share": 0.770098730606488,
+     "ink_per_game": 1.365,
+     "avg_ink_turn": 5.592292089249493,
+     "play_per_game": 0.4075,
+     "avg_play_turn": 7.809815950920245,
+     "modes": {
+      "ink": 163
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 1.515,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.38,
+     "win_when_played": 0.6644736842105263,
+     "win_when_not_played": 0.4314516129032258,
+     "extra": {},
+     "first_play_turn_hist": {
+      "3": 29,
+      "4": 11,
+      "5": 11,
+      "6": 13,
+      "7": 23,
+      "8": 13,
+      "9": 52
+     }
+    },
+    "scrooge": {
+     "jp": "スクルージ・マクダック／抜け目ない守銭奴",
+     "copies": 4,
+     "cost": 4,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.10227272727272728,
+     "toss_rate_second": 0.24175824175824176,
+     "ink_share": 0.15572519083969466,
+     "ink_per_game": 0.255,
+     "avg_ink_turn": 7.595238095238095,
+     "play_per_game": 1.3825,
+     "avg_play_turn": 6.35623869801085,
+     "modes": {
+      "ink": 517,
+      "scrooge": 36
+     },
+     "quest_per_game": 2.115,
+     "challenge_per_game": 1.3125,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.7975,
+     "win_when_played": 0.5830721003134797,
+     "win_when_not_played": 0.2716049382716049,
+     "extra": {},
+     "first_play_turn_hist": {
+      "3": 7,
+      "4": 188,
+      "5": 64,
+      "6": 16,
+      "7": 12,
+      "8": 6,
+      "9": 26
+     }
+    },
+    "ariel": {
+     "jp": "アリエル／非日常の収集家",
+     "copies": 3,
+     "cost": 5,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.55,
+     "toss_rate_second": 0.7361111111111112,
+     "ink_share": 0.24361948955916474,
+     "ink_per_game": 0.2625,
+     "avg_ink_turn": 4.901960784313726,
+     "play_per_game": 0.815,
+     "avg_play_turn": 8.049079754601227,
+     "modes": {
+      "ink": 326
+     },
+     "quest_per_game": 1.2575,
+     "challenge_per_game": 0.505,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.625,
+     "win_when_played": 0.616,
+     "win_when_not_played": 0.36,
+     "extra": {},
+     "first_play_turn_hist": {
+      "4": 4,
+      "5": 89,
+      "6": 47,
+      "7": 27,
+      "8": 20,
+      "9": 63
+     }
+    },
+    "tamatoa_gorgeous": {
+     "jp": "タマトア／ゴージャス！",
+     "copies": 4,
+     "cost": 6,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.44036697247706424,
+     "toss_rate_second": 0.6049382716049383,
+     "ink_share": 0.6939163498098859,
+     "ink_per_game": 0.9125,
+     "avg_ink_turn": 6.256797583081571,
+     "play_per_game": 0.4025,
+     "avg_play_turn": 8.639751552795031,
+     "modes": {
+      "ink": 161
+     },
+     "quest_per_game": 0.5725,
+     "challenge_per_game": 0.25,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.3375,
+     "win_when_played": 0.6296296296296297,
+     "win_when_not_played": 0.4641509433962264,
+     "extra": {},
+     "first_play_turn_hist": {
+      "4": 2,
+      "5": 6,
+      "6": 38,
+      "7": 25,
+      "8": 25,
+      "9": 39
+     }
+    },
+    "be_prepared": {
+     "jp": "BE PREPARED",
+     "copies": 3,
+     "cost": 7,
+     "inkable": false,
+     "type": "action",
+     "toss_rate_first": 0.9344262295081968,
+     "toss_rate_second": 0.927536231884058,
+     "ink_share": 0.5967741935483871,
+     "ink_per_game": 0.2775,
+     "avg_ink_turn": 0.0,
+     "play_per_game": 0.1875,
+     "avg_play_turn": 8.773333333333333,
+     "modes": {
+      "ink": 68,
+      "sing": 7
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.1675,
+     "win_when_played": 0.4626865671641791,
+     "win_when_not_played": 0.5315315315315315,
+     "extra": {},
+     "first_play_turn_hist": {
+      "6": 3,
+      "7": 18,
+      "8": 21,
+      "9": 25
+     }
+    },
+    "dime": {
+     "jp": "ラッキーダイム",
+     "copies": 1,
+     "cost": 7,
+     "inkable": false,
+     "type": "item",
+     "toss_rate_first": 1.0,
+     "toss_rate_second": 0.9523809523809523,
+     "ink_share": 0.14655172413793102,
+     "ink_per_game": 0.0425,
+     "avg_ink_turn": 0.0,
+     "play_per_game": 0.2475,
+     "avg_play_turn": 10.06060606060606,
+     "modes": {
+      "ink": 99
+     },
+     "quest_per_game": 0.0,
+     "challenge_per_game": 0.0,
+     "activate_per_game": 0.615,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.2475,
+     "win_when_played": 0.7373737373737373,
+     "win_when_not_played": 0.4485049833887043,
+     "extra": {},
+     "first_play_turn_hist": {
+      "7": 11,
+      "8": 23,
+      "9": 65
+     }
+    },
+    "scar": {
+     "jp": "スカー／凶悪な謀り屋",
+     "copies": 2,
+     "cost": 7,
+     "inkable": false,
+     "type": "char",
+     "toss_rate_first": 0.44642857142857145,
+     "toss_rate_second": 0.42105263157894735,
+     "ink_share": 0.036290322580645164,
+     "ink_per_game": 0.0225,
+     "avg_ink_turn": 0.0,
+     "play_per_game": 0.5975,
+     "avg_play_turn": 9.154811715481172,
+     "modes": {
+      "ink": 239
+     },
+     "quest_per_game": 0.8075,
+     "challenge_per_game": 0.665,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.495,
+     "win_when_played": 0.5555555555555556,
+     "win_when_not_played": 0.48514851485148514,
+     "extra": {},
+     "first_play_turn_hist": {
+      "5": 3,
+      "6": 10,
+      "7": 55,
+      "8": 47,
+      "9": 83
+     }
+    },
+    "sisu": {
+     "jp": "シスー／兄弟姉妹の希望",
+     "copies": 4,
+     "cost": 8,
+     "inkable": false,
+     "type": "char",
+     "toss_rate_first": 0.9041095890410958,
+     "toss_rate_second": 0.7294117647058823,
+     "ink_share": 0.06994818652849741,
+     "ink_per_game": 0.0675,
+     "avg_ink_turn": 0.0,
+     "play_per_game": 0.8975,
+     "avg_play_turn": 10.671309192200557,
+     "modes": {
+      "ink": 323,
+      "shift": 36
+     },
+     "quest_per_game": 0.98,
+     "challenge_per_game": 0.245,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.6275,
+     "win_when_played": 0.6613545816733067,
+     "win_when_not_played": 0.28187919463087246,
+     "extra": {
+      "kills": 567
+     },
+     "first_play_turn_hist": {
+      "6": 3,
+      "7": 19,
+      "8": 51,
+      "9": 178
+     }
+    },
+    "tamatoa_shiny": {
+     "jp": "タマトア／シャイニー！",
+     "copies": 3,
+     "cost": 8,
+     "inkable": true,
+     "type": "char",
+     "toss_rate_first": 0.6785714285714286,
+     "toss_rate_second": 0.734375,
+     "ink_share": 0.800982800982801,
+     "ink_per_game": 0.815,
+     "avg_ink_turn": 5.255737704918033,
+     "play_per_game": 0.2025,
+     "avg_play_turn": 11.45679012345679,
+     "modes": {
+      "ink": 81
+     },
+     "quest_per_game": 0.265,
+     "challenge_per_game": 0.0525,
+     "activate_per_game": 0.0,
+     "move_per_game": 0.0,
+     "games_played_rate": 0.1725,
+     "win_when_played": 0.7391304347826086,
+     "win_when_not_played": 0.4743202416918429,
+     "extra": {},
+     "first_play_turn_hist": {
+      "7": 4,
+      "8": 7,
+      "9": 58
+     }
+    }
+   },
+   "lore_sources_all": {
+    "quest": 5096,
+    "dime": 543
+   },
+   "lore_sources_wins": {
+    "quest": 3812,
+    "dime": 462
+   },
+   "avg_mull_first": 3.935,
+   "avg_mull_second": 4.235,
+   "mull_count_win": {
+    "0": [
+     1,
+     1.0
+    ],
+    "1": [
+     4,
+     1.0
+    ],
+    "2": [
+     35,
+     0.5714285714285714
+    ],
+    "3": [
+     88,
+     0.5454545454545454
+    ],
+    "4": [
+     123,
+     0.5284552845528455
+    ],
+    "5": [
+     99,
+     0.46464646464646464
+    ],
+    "6": [
+     41,
+     0.43902439024390244
+    ],
+    "7": [
+     9,
+     0.6666666666666666
+    ]
+   },
+   "lore_curve": {
+    "1": [
+     0.0,
+     0.0,
+     400
+    ],
+    "2": [
+     0.045,
+     0.27,
+     400
+    ],
+    "3": [
+     0.1325,
+     0.8425,
+     400
+    ],
+    "4": [
+     0.21,
+     1.55,
+     400
+    ],
+    "5": [
+     0.3925,
+     2.595,
+     400
+    ],
+    "6": [
+     0.91,
+     4.14,
+     400
+    ],
+    "7": [
+     1.789873417721519,
+     6.217721518987342,
+     395
+    ],
+    "8": [
+     2.8601583113456464,
+     8.0844327176781,
+     379
+    ],
+    "9": [
+     4.498559077809798,
+     9.406340057636887,
+     347
+    ],
+    "10": [
+     5.835616438356165,
+     9.92123287671233,
+     292
+    ],
+    "11": [
+     7.226495726495727,
+     10.158119658119658,
+     234
+    ],
+    "12": [
+     7.5588235294117645,
+     9.864705882352942,
+     170
+    ],
+    "13": [
+     8.6015625,
+     9.9453125,
+     128
+    ],
+    "14": [
+     9.777777777777779,
+     9.311111111111112,
+     90
+    ],
+    "15": [
+     10.544117647058824,
+     9.985294117647058,
+     68
+    ],
+    "16": [
+     10.847826086956522,
+     9.782608695652174,
+     46
+    ]
+   },
+   "ink_curve": {
+    "1": 0.9975,
+    "2": 2.045,
+    "3": 3.055,
+    "4": 4.06,
+    "5": 5.0425,
+    "6": 5.9875,
+    "7": 6.89367088607595,
+    "8": 7.651715039577836,
+    "9": 8.342939481268012,
+    "10": 8.969178082191782,
+    "11": 9.52991452991453,
+    "12": 10.047058823529412,
+    "13": 10.65625,
+    "14": 11.21111111111111,
+    "15": 11.735294117647058,
+    "16": 12.565217391304348
+   }
+  }
+ }
+}

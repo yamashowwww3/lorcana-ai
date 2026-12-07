@@ -1,0 +1,4 @@
+{"search": "checkpoints/model_s10000.npz", "vs_1ply": "checkpoints/model_final.npz", "side": "ES", "params": [10, 5, 4], "win": 0.7975, "n": 400, "sec": 174}
+{"search": "checkpoints/model_s10000.npz", "vs_1ply": "checkpoints/model_final.npz", "side": "RS", "params": [10, 5, 4], "win": 0.745, "n": 400, "sec": 354}
+{"search": "checkpoints/model_s10000.npz", "vs_1ply": "search:checkpoints/model_final.npz", "side": "ES", "params": [10, 5, 4], "win": 0.5475, "n": 400, "sec": 436}
+{"search": "checkpoints/model_s10000.npz", "vs_1ply": "search:checkpoints/model_final.npz", "side": "RS", "params": [10, 5, 4], "win": 0.6025, "n": 400, "sec": 819}

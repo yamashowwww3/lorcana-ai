@@ -1,0 +1,2 @@
+{"ckpt": "100000", "side": "ES", "opp": "model_10000.npz", "win": 0.565, "n": 400}
+{"ckpt": "100000", "side": "RS", "opp": "model_10000.npz", "win": 0.5575, "n": 400}
