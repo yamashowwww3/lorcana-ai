@@ -7,3 +7,4 @@
 {"a": "checkpoints/loop2/best_g04.npz:8,4,3,0", "b": "checkpoints/model_final.npz:8,4,3,0", "n": 400, "win_a": 0.6925, "by_side": {"ES": 0.695, "RS": 0.69}, "sec": 97}
 {"a": "checkpoints/model_loop2_mullrnd.npz:8,4,3,0", "b": "checkpoints/loop2/best_g04.npz:8,4,3,0", "n": 600, "win_a": 0.475, "by_side": {"ES": 0.5666666666666667, "RS": 0.38333333333333336}, "sec": 184}
 {"a": "checkpoints/model_loop2_hybrid.npz:8,4,3,0", "b": "checkpoints/loop2/best_g04.npz:8,4,3,0", "n": 1000, "win_a": 0.512, "by_side": {"ES": 0.558, "RS": 0.466}, "sec": 321}
+{"a": "checkpoints/loop2/best_g04.npz:12,6,6,0", "b": "checkpoints/loop2/best_g04.npz:8,4,3,0", "n": 400, "win_a": 0.49, "by_side": {"ES": 0.48, "RS": 0.5}, "sec": 210}
