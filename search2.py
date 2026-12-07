@@ -52,16 +52,19 @@ def sig(c, pi):
     )
 
 
-def beam_turn(model, root, pi, width, want_paths=True):
+def beam_turn(model, root, pi, width, want_paths=True, prior=0.0):
     """Explore pi's turn from `root` (a determinised clone).
     Returns a list of (end_state, path) with distinct end states; path is a
-    list of (sig before action, action) when want_paths."""
+    list of (sig before action, action) when want_paths.
+    prior > 0 (needs policy nets): the beam keeps the children with the best
+    value + prior * log(policy probability of the move among its siblings)."""
     side = root.P[pi].side
+    use_prior = prior > 0 and model.pnets is not None
     beam = [(root, [])]
     finals = []
     for _ in range(MAX_DEPTH):
-        children, seen = [], set()
-        for s, path in beam:
+        children, parent, seen = [], [], set()
+        for bi, (s, path) in enumerate(beam):
             s_sig = sig(s, pi) if want_paths else None
             for a in s.legal_actions():
                 c = s.clone()
@@ -75,10 +78,21 @@ def beam_turn(model, root, pi, width, want_paths=True):
                     continue
                 seen.add(k)
                 children.append((c, p2))
+                parent.append(bi)
         if not children:
             break
         if len(children) > width:
-            v = model.values(side, pi, [c for c, _ in children])
+            if use_prior:
+                v, z = model.values_logits(side, pi, [c for c, _ in children])
+                parent = np.asarray(parent)
+                lp = np.empty(len(z))
+                for b in np.unique(parent):
+                    m = parent == b
+                    zz = z[m]
+                    lp[m] = zz - (zz.max() + np.log(np.exp(zz - zz.max()).sum()))
+                v = v + prior * lp
+            else:
+                v = model.values(side, pi, [c for c, _ in children])
             order = np.argsort(-v)[:width]
             beam = [children[i] for i in order]
         else:
@@ -97,9 +111,12 @@ def beam_turn(model, root, pi, width, want_paths=True):
     return uniq
 
 
-def greedy_turn(model, c, pi_opp):
-    """The opponent plays its turn one action at a time (1-ply)."""
+def greedy_turn(model, c, pi_opp, use_policy=False):
+    """The opponent plays its turn one action at a time (1-ply): the move
+    whose next position its value net likes best, or (use_policy, with
+    policy nets) the move its policy net rates highest."""
     side = c.P[pi_opp].side
+    use_policy = use_policy and model.pnets is not None
     n = 0
     while c.winner is None and c.active == pi_opp and n < 200:
         acts = c.legal_actions()
@@ -111,7 +128,10 @@ def greedy_turn(model, c, pi_opp):
                 x = c.clone()
                 x.step(a)
                 kids.append(x)
-            v = model.values(side, pi_opp, kids)
+            if use_policy:
+                v = model.values_logits(side, pi_opp, kids)[1]
+            else:
+                v = model.values(side, pi_opp, kids)
             c = kids[int(np.argmax(v))]
         n += 1
     return c
@@ -130,7 +150,7 @@ def beam_opp_turn(model, c, pi_opp, width):
 
 class SearchAgent2:
     def __init__(self, model, width=8, topk=4, dets=3, opp_width=0, eps=0.0, rng=None,
-                 explore_turns=0, temp=0.0, mull_eps=0.0, opp_model=None):
+                 explore_turns=0, temp=0.0, mull_eps=0.0, opp_model=None, prior=0.0, opp_policy=False):
         self.model = model
         self.opp_model = opp_model or model   # how I imagine the opponent plays
         self.width, self.topk, self.dets, self.opp_width = width, topk, dets, opp_width
@@ -139,6 +159,8 @@ class SearchAgent2:
         self.explore_turns = explore_turns
         self.temp = temp
         self.mull_eps = mull_eps
+        self.prior = prior              # policy prior in my own beam (0 = off)
+        self.opp_policy = opp_policy    # imagine the opponent's moves with its policy net
         self.plan = []
         self.last_mull = None
         self.stats = {"plans": 0}
@@ -185,7 +207,7 @@ class SearchAgent2:
         self.stats["plans"] += 1
         side = g.P[pi].side
         root = det_clone(g, pi)
-        uniq = beam_turn(self.model, root, pi, self.width)
+        uniq = beam_turn(self.model, root, pi, self.width, prior=self.prior)
         wins = [(c, p) for c, p in uniq if c.winner == pi]
         if wins:
             return [(1.0, wins[0][0], wins[0][1])]
@@ -205,7 +227,7 @@ class SearchAgent2:
                 if self.opp_width > 0:
                     c = beam_opp_turn(self.opp_model, c, 1 - pi, self.opp_width)
                 else:
-                    c = greedy_turn(self.opp_model, c, 1 - pi)
+                    c = greedy_turn(self.opp_model, c, 1 - pi, use_policy=self.opp_policy)
                 vals.append(c)
             vv = self.model.values(side, pi, vals)
             res.append((0.7 * float(np.mean(vv)) + 0.3 * float(v_end[i]), c0, path))
@@ -222,15 +244,69 @@ class SearchAgent2:
         return list(res[0][2])
 
 
-def play_game2(agents, seed=None, first=None, log=False, record_feat=None, max_steps=4000, teacher=None):
+class OnePlyAgent:
+    """No search: plays the move whose next position its policy net (or,
+    with use_policy=False, its value net) rates highest."""
+
+    def __init__(self, model, use_policy=True):
+        self.model, self.use_policy = model, use_policy and model.pnets is not None
+        self.last_mull = None
+
+    def mulligan(self, g):
+        pi = g.decider()
+        side = g.P[pi].side
+        hand = list(g.P[pi].hand)
+        cands = mull_candidates(hand)
+        q = self.model.mnets[side].predict([mull_feat(side, hand, c, g.first == pi) for c in cands])
+        j = int(np.argmax(q))
+        self.last_mull = (side, hand, cands[j], g.first == pi, False)
+        return cands[j]
+
+    def act(self, g):
+        pi = g.decider()
+        acts = g.legal_actions()
+        if len(acts) == 1:
+            return acts[0]
+        side = g.P[pi].side
+        kids = []
+        for a in acts:
+            x = g.clone()
+            x.step(a)
+            kids.append(x)
+        if self.use_policy:
+            v = self.model.values_logits(side, pi, kids)[1]
+        else:
+            v = self.model.values(side, pi, kids)
+        return acts[int(np.argmax(v))]
+
+
+def policy_sample(g, pi, feat):
+    """The children of a decision, as features seen by pi (float16 rows), with
+    the legal moves in the same order. None when there is only one move."""
+    acts = g.legal_actions()
+    if len(acts) < 2:
+        return None, acts
+    rows = []
+    for a in acts:
+        x = g.clone()
+        x.step(a)
+        rows.append(feat(x, pi))
+    return np.asarray(rows, np.float16), acts
+
+
+def play_game2(agents, seed=None, first=None, log=False, record_feat=None, max_steps=4000, teacher=None,
+               record_policy=None):
     """agents: dict side -> agent. record_feat: dict side -> featurizer; if
     given, the position after each decision is recorded for that side
     (and, with a teacher model, the teacher's value of it under "tv_<side>").
+    record_policy: dict side -> featurizer; if given, every decision with
+    more than one legal move is recorded as (children features, index of the
+    move played) under "P_<side>" (policy-net training data).
     Returns (game, samples, mulligans)."""
     g = Game(seed=seed, first=first, log=log)
     for p in g.P:
         p.stats = {}
-    samples = {"ES": [], "RS": [], "tv_ES": [], "tv_RS": []}
+    samples = {"ES": [], "RS": [], "tv_ES": [], "tv_RS": [], "P_ES": [], "P_RS": []}
     mulls = []
     for _ in range(2):
         ag = agents[g.P[g.decider()].side]
@@ -243,7 +319,11 @@ def play_game2(agents, seed=None, first=None, log=False, record_feat=None, max_s
     while g.winner is None and n < max_steps:
         pi = g.decider()
         side = g.P[pi].side
+        if record_policy is not None:
+            rows, acts = policy_sample(g, pi, record_policy[side])
         a = agents[side].act(g)
+        if record_policy is not None and rows is not None:
+            samples["P_" + side].append((rows, acts.index(a)))
         if log:
             g.logs.append(f"T{g.turn} {g.P[g.active].side} L{g.P[0].lore}-{g.P[1].lore}: {g.describe(a)}")
         g.step(a)

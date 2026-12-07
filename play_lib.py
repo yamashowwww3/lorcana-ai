@@ -20,7 +20,7 @@ import numpy as np
 from agent import FEAT
 from features2 import FEAT2
 from model import Model
-from search2 import SearchAgent2, play_game2
+from search2 import OnePlyAgent, SearchAgent2, play_game2
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _CACHE = {}
@@ -40,7 +40,7 @@ class _BothFeatures:
 BOTH = {s: _BothFeatures(s) for s in ("ES", "RS")}
 
 DEFAULT = {"width": 8, "topk": 4, "dets": 3, "opp_width": 0, "temp": 0.0,
-           "explore_turns": 0, "mull_eps": 0.0, "eps": 0.0}
+           "explore_turns": 0, "mull_eps": 0.0, "eps": 0.0, "prior": 0.0, "opp_policy": False}
 
 
 def get_model(path):
@@ -54,10 +54,12 @@ def make_agent(spec, rng):
     s = dict(DEFAULT)
     s.update(spec)
     m = get_model(s["path"])
+    if s.get("kind") == "oneply":           # no search: policy net (or value net) 1-ply
+        return OnePlyAgent(m, use_policy=s.get("use_policy", True))
     om = get_model(s["opp_path"]) if s.get("opp_path") else None
     return SearchAgent2(m, s["width"], s["topk"], s["dets"], opp_width=s["opp_width"], eps=s["eps"],
                         rng=rng, explore_turns=s["explore_turns"], temp=s["temp"], mull_eps=s["mull_eps"],
-                        opp_model=om)
+                        opp_model=om, prior=s["prior"], opp_policy=bool(s["opp_policy"]))
 
 
 def run_job(job):
@@ -69,7 +71,8 @@ def run_job(job):
     side_b = "RS" if side_a == "ES" else "ES"
     record = job.get("record", False)
     teacher = get_model(job["teacher"]) if job.get("teacher") else None
-    data = {s: {"X": [], "X1": [], "win": [], "margin": [], "turn": [], "tv": []} for s in ("ES", "RS")}
+    data = {s: {"X": [], "X1": [], "win": [], "margin": [], "turn": [], "tv": [], "P": []} for s in ("ES", "RS")}
+    pol = bool(job.get("policy"))
     mulls, results = [], []
     wins_a = 0
     t0 = time.time()
@@ -77,7 +80,7 @@ def run_job(job):
         ag = {side_a: make_agent(job["a"], rng), side_b: make_agent(job["b"], rng)}
         g, samples, mu = play_game2(ag, seed=rng.random(), first=i % 2,
                                     record_feat=BOTH if record else None,
-                                    teacher=teacher)
+                                    teacher=teacher, record_policy=FEAT2 if pol else None)
         if g.winner is None:
             continue
         wside = g.P[g.winner].side
@@ -91,6 +94,7 @@ def run_job(job):
                 d["X"].append(x[0]); d["X1"].append(x[1]); d["win"].append(win); d["margin"].append(margin); d["turn"].append(g.turn)
             if teacher is not None:
                 d["tv"].extend(samples["tv_" + p.side])
+            d["P"].extend(samples["P_" + p.side])
         for (side, hand, put, first, rnd) in mu:
             mulls.append((side, hand, put, first, 1.0 if wside == side else 0.0, rnd))
     res = {"a": job["a"], "b": job["b"], "side_a": side_a, "n": len(results), "wins_a": wins_a,
@@ -108,6 +112,12 @@ def run_job(job):
                 arrs["turn_" + s] = np.asarray(d["turn"], np.int16)
                 if teacher is not None:
                     arrs["tv_" + s] = np.asarray(d["tv"], np.float32)
+                if pol:
+                    P = d["P"]
+                    arrs["P_X_" + s] = (np.concatenate([r for r, _ in P]) if P
+                                        else np.zeros((0, FEAT2[s].dim), np.float16))
+                    arrs["P_off_" + s] = np.concatenate([[0], np.cumsum([len(r) for r, _ in P])]).astype(np.int32)
+                    arrs["P_y_" + s] = np.asarray([y for _, y in P], np.int16)
             np.savez_compressed(out + ".tmp.npz", **arrs)
             os.replace(out + ".tmp.npz", out + ".npz")
         json.dump({**res, "results": results, "mulls": mulls}, open(out + ".tmp", "w"))

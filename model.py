@@ -20,6 +20,7 @@ class Model:
         self.mnets = mnets        # side -> MLP (mulligan)
         self.meta = meta or {}
         self.n_evals = 0
+        self.pnets = None         # side -> PolicyMLP (policy.py), if trained
 
     # ------------------------------------------------------------ values
     def values(self, side, pi, states):
@@ -37,6 +38,27 @@ class Model:
             out[idx] = self.nets[side].predict(X)
             self.n_evals += len(X)
         return out
+
+    def values_logits(self, side, pi, states):
+        """Value and policy logit of each state (the position after a move by
+        pi), features computed once. Finished games get a logit of +-30."""
+        v = np.zeros(len(states))
+        z = np.zeros(len(states))
+        idx, X = [], []
+        fz = self.feat[side]
+        for i, c in enumerate(states):
+            if c.winner is not None:
+                v[i] = 1.0 if c.winner == pi else 0.0
+                z[i] = 30.0 if c.winner == pi else -30.0
+            else:
+                idx.append(i)
+                X.append(fz(c, pi))
+        if X:
+            X = np.asarray(X, np.float32)
+            v[idx] = self.nets[side].predict(X)
+            z[idx] = self.pnets[side].logits(X)
+            self.n_evals += len(X)
+        return v, z
 
     # ------------------------------------------------------------ io
     @staticmethod
@@ -63,7 +85,16 @@ class Model:
         if "meta" in z.files:
             meta = z["meta"].item()
         meta.setdefault("path", path)
-        return Model(fv, nets, mnets, meta)
+        m = Model(fv, nets, mnets, meta)
+        if "pol_ES" in z.files:
+            from policy import PolicyMLP
+            m.pnets = {}
+            for s in SIDES:
+                w = z["pol_" + s].item()
+                p = PolicyMLP(FEATS[fv][s].dim, w["W1"].shape[1], w["W2"].shape[1])
+                p.set(w)
+                m.pnets[s] = p
+        return m
 
     def save(self, path, **meta):
         m = dict(self.meta)
@@ -72,7 +103,8 @@ class Model:
         np.savez(path, fv=self.fv, meta=np.array(m, dtype=object),
                  played=m.get("played", 0), s_played=m.get("s_played", 0),
                  **{s: np.array(self.nets[s].get(), dtype=object) for s in SIDES},
-                 **{"mull_" + s: np.array(self.mnets[s].get(), dtype=object) for s in SIDES})
+                 **{"mull_" + s: np.array(self.mnets[s].get(), dtype=object) for s in SIDES},
+                 **({"pol_" + s: np.array(self.pnets[s].get(), dtype=object) for s in SIDES} if self.pnets else {}))
 
     def copy(self):
         nets = {}
@@ -86,4 +118,13 @@ class Model:
             mm = MLP(MULL_DIM[s], 32, 16)
             mm.set(self.mnets[s].get())
             mnets[s] = mm
-        return Model(self.fv, nets, mnets, dict(self.meta))
+        m = Model(self.fv, nets, mnets, dict(self.meta))
+        if self.pnets:
+            from policy import PolicyMLP
+            m.pnets = {}
+            for s in SIDES:
+                w = self.pnets[s].get()
+                p = PolicyMLP(self.feat[s].dim, w["W1"].shape[1], w["W2"].shape[1])
+                p.set(w)
+                m.pnets[s] = p
+        return m

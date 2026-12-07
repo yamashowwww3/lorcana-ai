@@ -14,11 +14,20 @@ from play_lib import HERE, match_jobs, run_jobs, summarize
 
 
 def parse(s):
+    """path[:width,topk,dets,opp_width[,prior[,opp_policy]]] or path:policy /
+    path:greedy (no search: 1-ply with the policy net / the value net)."""
     path, _, p = s.partition(":")
     spec = {"path": path}
-    if p:
-        w, k, d, ow = (int(x) for x in p.split(","))
+    if p in ("policy", "greedy"):
+        spec.update(kind="oneply", use_policy=p == "policy")
+    elif p:
+        xs = p.split(",")
+        w, k, d, ow = (int(x) for x in xs[:4])
         spec.update(width=w, topk=k, dets=d, opp_width=ow)
+        if len(xs) > 4:
+            spec["prior"] = float(xs[4])
+        if len(xs) > 5:
+            spec["opp_policy"] = bool(int(xs[5]))
     return spec
 
 
