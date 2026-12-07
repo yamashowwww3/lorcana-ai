@@ -68,6 +68,7 @@ def main():
     ap.add_argument("--boot", default="selfplay/rr/*.npz", help="older data used while the window is short")
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--l2", type=float, default=1e-3)
     ap.add_argument("--best", default="checkpoints/model_s10000.npz")
     ap.add_argument("--trainee", default="checkpoints/model_v2_boot.npz")
     ap.add_argument("--league", default="checkpoints/model_s10000.npz")
@@ -136,7 +137,7 @@ def main():
         trainee = Model.load(os.path.join(HERE, st["trainee"]) if not os.path.isabs(st["trainee"]) else st["trainee"])
         tw = args.teacher_w if gen < args.teacher_gens else 0.0
         vloss = train_model(trainee, files, epochs=args.epochs, lr=args.lr, lr_min=args.lr / 10, seed=gen,
-                            log=lambda m: log("   " + m), teacher_w=tw)
+                            log=lambda m: log("   " + m), teacher_w=tw, l2=args.l2)
         cand = f"checkpoints/loop/cand_g{gen:02d}.npz"
         trainee.meta["gen"] = gen
         trainee.save(os.path.join(HERE, cand), val_loss=vloss)

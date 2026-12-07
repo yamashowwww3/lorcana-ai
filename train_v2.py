@@ -57,7 +57,7 @@ def logloss(net, X, y, bs=8192):
     return float(-(y * np.log(p) + (1 - y) * np.log(1 - p)).mean())
 
 
-def fit(net, X, y, Xv, yv, epochs=6, lr=1e-3, bs=512, seed=0, log=print, lr_min=1e-4):
+def fit(net, X, y, Xv, yv, epochs=6, lr=1e-3, bs=512, seed=0, log=print, lr_min=1e-4, l2=1e-5):
     rng = np.random.default_rng(seed)
     n = len(y)
     steps = max(1, n // bs)
@@ -72,7 +72,7 @@ def fit(net, X, y, Xv, yv, epochs=6, lr=1e-3, bs=512, seed=0, log=print, lr_min=
             frac = (ep * steps + k) / (epochs * steps)
             cur = lr_min + 0.5 * (lr - lr_min) * (1 + np.cos(np.pi * frac))
             idx = perm[k * bs:(k + 1) * bs]
-            losses.append(net.train_batch(X[idx].astype(np.float32), y[idx], lr=cur))
+            losses.append(net.train_batch(X[idx].astype(np.float32), y[idx], lr=cur, l2=l2))
         v = logloss(net, Xv, yv) if Xv is not None else None
         log(f"  epoch {ep + 1}: train {np.mean(losses[-200:]):.4f} val {v} ({time.time() - t:.0f}s)")
         if v is not None and (best[0] is None or v < best[0]):
@@ -82,7 +82,7 @@ def fit(net, X, y, Xv, yv, epochs=6, lr=1e-3, bs=512, seed=0, log=print, lr_min=
     return best[0]
 
 
-def train_model(model, files, epochs=6, lr=1e-3, val_frac=0.05, seed=0, log=print, teacher_w=0.0, lr_min=1e-4):
+def train_model(model, files, epochs=6, lr=1e-3, val_frac=0.05, seed=0, log=print, teacher_w=0.0, lr_min=1e-4, l2=1e-5):
     files = sorted(files)
     rnd = random.Random(seed)
     rnd.shuffle(files)
@@ -95,7 +95,7 @@ def train_model(model, files, epochs=6, lr=1e-3, val_frac=0.05, seed=0, log=prin
         X, y = tr[s]
         Xv, yv = va[s]
         log(f"{s}: {len(y)} train positions, {0 if yv is None else len(yv)} validation")
-        res[s] = fit(model.nets[s], X, y, Xv, yv, epochs=epochs, lr=lr, seed=seed, log=log, lr_min=lr_min)
+        res[s] = fit(model.nets[s], X, y, Xv, yv, epochs=epochs, lr=lr, seed=seed, log=log, lr_min=lr_min, l2=l2)
     return res
 
 
