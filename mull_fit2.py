@@ -6,7 +6,12 @@ those are used for the per-card "keep vs put back" table, which then is a
 fair comparison. The model (Q(kept cards, number put back, first) -> P(win))
 is fitted on every recorded mulligan.
 
-Usage: python3 mull_fit2.py MODEL_IN.npz MODEL_OUT.npz "selfplay/loop/g*/*.json"
+Usage: python3 mull_fit2.py MODEL_IN.npz MODEL_OUT.npz "selfplay/loop/g*/*.json" [--random-only]
+
+Fitting on every row lost badly (0.450 against the same value nets with
+the old mulligan net): the agent's own mulligans are confounded with the
+hand it was dealt (bad hands get more cards put back). --random-only fits
+on the random mulligans alone, which are a fair experiment.
 """
 import blas1  # noqa: F401  (one BLAS thread per process; must come before numpy)
 import glob
@@ -77,19 +82,22 @@ def fit(R, s, seed=3):
 
 def main():
     src, dst, pattern = sys.argv[1], sys.argv[2], sys.argv[3]
+    random_only = "--random-only" in sys.argv[4:]
     rows = load_rows(pattern)
     model = Model.load(os.path.join(HERE, src))
     report = {}
     for s in SIDES:
         R = [r for r in rows if r["side"] == s]
         Rr = [r for r in R if r["rnd"]]
-        m, ll, ll0 = fit(R, s)
+        m, ll, ll0 = fit(Rr if random_only else R, s)
         model.mnets[s] = m
-        report[s] = {"n": len(R), "n_random": len(Rr), "val_logloss": ll, "const_logloss": ll0,
+        report[s] = {"n": len(R), "n_random": len(Rr), "fitted_on": "random" if random_only else "all",
+                     "val_logloss": ll, "const_logloss": ll0,
                      "cards_random_only": card_table(Rr, s)}
         print(s, len(R), "rows,", len(Rr), "random; val", round(ll, 4), "vs const", round(ll0, 4))
-    model.save(os.path.join(HERE, dst), mull_refit=pattern)
-    json.dump(report, open(os.path.join(HERE, "analysis", "mull_search.json"), "w"), ensure_ascii=False, indent=1)
+    model.save(os.path.join(HERE, dst), mull_refit=pattern, mull_random_only=random_only)
+    name = "mull_search_random.json" if random_only else "mull_search.json"
+    json.dump(report, open(os.path.join(HERE, "analysis", name), "w"), ensure_ascii=False, indent=1)
     print("saved", dst)
 
 

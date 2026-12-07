@@ -1,3 +1,4 @@
 {"a": "checkpoints/model_v2_boot.npz", "b": "checkpoints/model_s10000.npz", "n": 400, "win_a": 0.4825, "by_side": {"ES": 0.57, "RS": 0.395}, "sec": 1221}
 {"a": "checkpoints/model_s10000.npz:8,4,3,3", "b": "checkpoints/model_s10000.npz:8,4,3,0", "n": 400, "win_a": 0.515, "by_side": {"ES": 0.505, "RS": 0.525}, "sec": 306}
 {"a": "checkpoints/loop2/cand_g07_t1.npz:8,4,3,0", "b": "checkpoints/loop2/best_g04.npz:8,4,3,0", "n": 1000, "win_a": 0.512, "by_side": {"ES": 0.558, "RS": 0.466}, "sec": 341}
+{"a": "checkpoints/model_loop2_final.npz:8,4,3,0", "b": "checkpoints/loop2/best_g04.npz:8,4,3,0", "n": 600, "win_a": 0.45, "by_side": {"ES": 0.5233333333333333, "RS": 0.37666666666666665}, "sec": 199}
