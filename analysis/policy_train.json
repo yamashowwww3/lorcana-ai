@@ -1,0 +1,28 @@
+{
+ "ES": {
+  "train_decisions": 119826,
+  "val_decisions": 10854,
+  "children_per_decision": 10.42,
+  "value_greedy": {
+   "ce": 1.8303,
+   "acc": 0.5981
+  },
+  "policy": {
+   "ce": 1.0922,
+   "acc": 0.6089
+  }
+ },
+ "RS": {
+  "train_decisions": 128038,
+  "val_decisions": 11882,
+  "children_per_decision": 6.21,
+  "value_greedy": {
+   "ce": 1.453,
+   "acc": 0.5927
+  },
+  "policy": {
+   "ce": 1.0058,
+   "acc": 0.6259
+  }
+ }
+}
