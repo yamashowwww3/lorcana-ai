@@ -14,3 +14,5 @@
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/model_s10000.npz:8,4,3,0", "n": 1000, "win_a": 0.666, "by_side": {"ES": 0.684, "RS": 0.648}, "sec": 209}
 {"a": "checkpoints/model_policy.npz:8,4,3,0,0,1", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 600, "win_a": 0.465, "by_side": {"ES": 0.51, "RS": 0.42}, "sec": 229}
 {"a": "checkpoints/model_policy.npz:8,4,3,0,0.01,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 600, "win_a": 0.48833333333333334, "by_side": {"ES": 0.5433333333333333, "RS": 0.43333333333333335}, "sec": 212}
+{"a": "checkpoints/model_policy.npz:8,4,3,0,0.03,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 600, "win_a": 0.49166666666666664, "by_side": {"ES": 0.54, "RS": 0.44333333333333336}, "sec": 198}
+{"a": "checkpoints/model_policy.npz:policy", "b": "checkpoints/model_policy.npz:greedy", "n": 400, "win_a": 0.545, "by_side": {"ES": 0.54, "RS": 0.55}, "sec": 5}
