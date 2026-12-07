@@ -17,12 +17,27 @@ from multiprocessing import Pool
 
 import numpy as np
 
+from agent import FEAT
 from features2 import FEAT2
 from model import Model
 from search2 import SearchAgent2, play_game2
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _CACHE = {}
+
+
+class _BothFeatures:
+    """Records the position with both feature versions, so nets of either
+    kind can be trained on the same games."""
+
+    def __init__(self, side):
+        self.f2, self.f1 = FEAT2[side], FEAT[side]
+
+    def __call__(self, g, pi):
+        return self.f2(g, pi), self.f1(g, pi)
+
+
+BOTH = {s: _BothFeatures(s) for s in ("ES", "RS")}
 
 DEFAULT = {"width": 8, "topk": 4, "dets": 3, "opp_width": 0, "temp": 0.0,
            "explore_turns": 0, "mull_eps": 0.0, "eps": 0.0}
@@ -54,14 +69,14 @@ def run_job(job):
     side_b = "RS" if side_a == "ES" else "ES"
     record = job.get("record", False)
     teacher = get_model(job["teacher"]) if job.get("teacher") else None
-    data = {s: {"X": [], "win": [], "margin": [], "turn": [], "tv": []} for s in ("ES", "RS")}
+    data = {s: {"X": [], "X1": [], "win": [], "margin": [], "turn": [], "tv": []} for s in ("ES", "RS")}
     mulls, results = [], []
     wins_a = 0
     t0 = time.time()
     for i in range(job["n"]):
         ag = {side_a: make_agent(job["a"], rng), side_b: make_agent(job["b"], rng)}
         g, samples, mu = play_game2(ag, seed=rng.random(), first=i % 2,
-                                    record_feat=FEAT2 if record else None,
+                                    record_feat=BOTH if record else None,
                                     teacher=teacher)
         if g.winner is None:
             continue
@@ -73,7 +88,7 @@ def run_job(job):
             margin = p.lore - g.P[1 - pi].lore
             d = data[p.side]
             for x in samples[p.side]:
-                d["X"].append(x); d["win"].append(win); d["margin"].append(margin); d["turn"].append(g.turn)
+                d["X"].append(x[0]); d["X1"].append(x[1]); d["win"].append(win); d["margin"].append(margin); d["turn"].append(g.turn)
             if teacher is not None:
                 d["tv"].extend(samples["tv_" + p.side])
         for (side, hand, put, first, rnd) in mu:
@@ -87,6 +102,7 @@ def run_job(job):
             for s in ("ES", "RS"):
                 d = data[s]
                 arrs["X_" + s] = np.asarray(d["X"], np.float16).reshape(-1, FEAT2[s].dim)
+                arrs["X1_" + s] = np.asarray(d["X1"], np.float16).reshape(-1, FEAT[s].dim)
                 arrs["win_" + s] = np.asarray(d["win"], np.float32)
                 arrs["margin_" + s] = np.asarray(d["margin"], np.float32)
                 arrs["turn_" + s] = np.asarray(d["turn"], np.int16)

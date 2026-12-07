@@ -26,14 +26,18 @@ def label(win, margin):
     return (0.8 * win + 0.2 * np.clip((margin + 20) / 40, 0, 1)).astype(np.float32)
 
 
-def load_files(files, teacher_w=0.0):
+def load_files(files, teacher_w=0.0, key="X"):
     """teacher_w: weight of the teacher's value in the label, for files
-    recorded with a teacher (knowledge carried over from an older model)."""
+    recorded with a teacher (knowledge carried over from an older model).
+    key: "X" for version-2 features, "X1" for version 1 (files recorded
+    before both were kept have only "X" and are skipped for version 1)."""
     data = {s: {"X": [], "y": []} for s in SIDES}
     for f in files:
         z = np.load(f)
         for s in SIDES:
-            X = z["X_" + s]
+            if key + "_" + s not in z.files:
+                continue
+            X = z[key + "_" + s]
             if len(X) == 0:
                 continue
             y = label(z["win_" + s], z["margin_" + s])
@@ -84,17 +88,22 @@ def fit(net, X, y, Xv, yv, epochs=6, lr=1e-3, bs=512, seed=0, log=print, lr_min=
 
 
 def train_model(model, files, epochs=6, lr=1e-3, val_frac=0.05, seed=0, log=print, teacher_w=0.0, lr_min=1e-4, l2=1e-5):
+    key = "X" if model.fv == 2 else "X1"
     files = sorted(files)
     rnd = random.Random(seed)
     rnd.shuffle(files)
     nv = max(1, int(len(files) * val_frac)) if len(files) > 4 else 0
     vfiles, tfiles = files[:nv], files[nv:]
-    tr = load_files(tfiles, teacher_w)
-    va = load_files(vfiles, teacher_w) if vfiles else {s: (None, None) for s in SIDES}
+    tr = load_files(tfiles, teacher_w, key)
+    va = load_files(vfiles, teacher_w, key) if vfiles else {s: (None, None) for s in SIDES}
     res = {}
     for s in SIDES:
         X, y = tr[s]
         Xv, yv = va[s]
+        if X is None:
+            log(f"{s}: no data with {key} features, net left as it was")
+            res[s] = None
+            continue
         log(f"{s}: {len(y)} train positions, {0 if yv is None else len(yv)} validation")
         res[s] = fit(model.nets[s], X, y, Xv, yv, epochs=epochs, lr=lr, seed=seed, log=log, lr_min=lr_min, l2=l2)
     return res
