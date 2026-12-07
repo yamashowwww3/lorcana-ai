@@ -1,8 +1,8 @@
 {
- "gen": 6,
+ "gen": 7,
  "best": "checkpoints/loop3/best_g04.npz",
  "trainees": [
-  "checkpoints/loop3/cand_g05_t0.npz"
+  "checkpoints/loop3/cand_g06_t0.npz"
  ],
  "league": [
   "checkpoints/model_s10000.npz",
@@ -210,6 +210,39 @@
     }
    },
    "sec": 1042
+  },
+  {
+   "gen": 6,
+   "best_before": "checkpoints/loop3/best_g04.npz",
+   "cands": [
+    {
+     "path": "checkpoints/loop3/cand_g06_t0.npz",
+     "fv": 2,
+     "val_loss": {
+      "ES": 0.4311442559261844,
+      "RS": 0.4234523152441296
+     },
+     "gate": {
+      "n": 600,
+      "win_a": 0.48,
+      "by_side": {
+       "ES": 0.54,
+       "RS": 0.42
+      }
+     }
+    }
+   ],
+   "accept": false,
+   "accepted": null,
+   "selfplay": {
+    "n": 2000,
+    "win_a": 0.496,
+    "by_side": {
+     "ES": 0.535,
+     "RS": 0.457
+    }
+   },
+   "sec": 1048
   }
  ]
 }
