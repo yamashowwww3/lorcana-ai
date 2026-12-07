@@ -73,6 +73,8 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--mut);font-size:13px;m
 .mull{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .mull .c.back{opacity:.45;transform:translateY(6px)}
 .note{font-size:12px;color:var(--mut)}
+.lastai{font-size:13px;margin:0 2px 4px;padding:6px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.lastai:empty{display:none}.lastai b{color:var(--sel)}
 .err{color:var(--bad)}
 @media(max-width:600px){.c{width:84px}.hand .c{width:108px}.lore{font-size:26px}}
 </style>
@@ -97,6 +99,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--mut);font-size:13px;m
   <div class="half" id="ai"></div>
   <div class="mid"><div class="status" id="status"></div>
     <div class="meter" id="meter"></div></div>
+  <div class="lastai" id="lastai"></div>
   <div class="half" id="me"></div>
   <div class="hand" id="hand"></div>
   <div class="acts" id="acts"></div>
@@ -214,6 +217,9 @@ function render() {
   else if (S.decider === 'ai') st = `<span class="dot"></span>AIが考え中…（ラウンド${S.own_turn}）`;
   else st = `あなたの番（ラウンド${S.own_turn}・${order}）`;
   $('status').innerHTML = st;
+  const tail = [];
+  for (let i = S.log.length - 1; i >= 0 && S.log[i].who === 'ai'; i--) if (!/ターン終了/.test(S.log[i].text)) tail.unshift(S.log[i].text);
+  $('lastai').innerHTML = tail.length ? '<b>AIの行動</b>：' + tail.slice(-6).map(esc).join(' ／ ') : '';
   $('log').innerHTML = S.log.slice().reverse().map(l => `<div class="${l.who}">${l.who === 'ai' ? 'AI' : 'あなた'}${l.turn ? '・R' + l.turn : ''}：${esc(l.text)}</div>`).join('');
   renderActs();
 }

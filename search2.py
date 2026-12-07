@@ -149,12 +149,13 @@ class SearchAgent2:
         side = g.P[pi].side
         hand = list(g.P[pi].hand)
         cands = mull_candidates(hand)
-        if self.mull_eps and self.rng.random() < self.mull_eps:
+        rnd = bool(self.mull_eps and self.rng.random() < self.mull_eps)
+        if rnd:
             j = self.rng.randrange(len(cands))
         else:
             q = self.model.mnets[side].predict([mull_feat(side, hand, c, g.first == pi) for c in cands])
             j = int(np.argmax(q))
-        self.last_mull = (side, hand, cands[j], g.first == pi)
+        self.last_mull = (side, hand, cands[j], g.first == pi, rnd)
         return cands[j]
 
     # ---------------------------------------------------------------- act

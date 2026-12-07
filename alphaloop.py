@@ -76,6 +76,10 @@ def main():
     ap.add_argument("--explore-turns", type=int, default=3)
     ap.add_argument("--mull-eps", type=float, default=0.25)
     ap.add_argument("--push", type=int, default=1)
+    ap.add_argument("--teacher", default="checkpoints/model_s10000.npz",
+                    help="older model whose value is mixed into the labels in the first generations")
+    ap.add_argument("--teacher-w", type=float, default=0.3)
+    ap.add_argument("--teacher-gens", type=int, default=3)
     args = ap.parse_args()
     os.makedirs(LOOP, exist_ok=True)
     os.makedirs(CKL, exist_ok=True)
@@ -115,6 +119,9 @@ def main():
                                    out_prefix=os.path.join(gdir, f"league{j}"), record=True)
                 left -= m
                 j += 1
+        if args.teacher and gen < args.teacher_gens:
+            for jb in jobs:
+                jb["teacher"] = args.teacher
         res = run_jobs(jobs)
         sp = summarize(res)
         log(f"gen {gen}: self-play {sp['n']} games ({time.time() - t0:.0f}s)")
@@ -127,8 +134,9 @@ def main():
         if gen < args.window and args.boot:
             files += glob.glob(os.path.join(HERE, args.boot))
         trainee = Model.load(os.path.join(HERE, st["trainee"]) if not os.path.isabs(st["trainee"]) else st["trainee"])
+        tw = args.teacher_w if gen < args.teacher_gens else 0.0
         vloss = train_model(trainee, files, epochs=args.epochs, lr=args.lr, lr_min=args.lr / 10, seed=gen,
-                            log=lambda m: log("   " + m))
+                            log=lambda m: log("   " + m), teacher_w=tw)
         cand = f"checkpoints/loop/cand_g{gen:02d}.npz"
         trainee.meta["gen"] = gen
         trainee.save(os.path.join(HERE, cand), val_loss=vloss)

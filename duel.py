@@ -1,0 +1,43 @@
+"""Balanced match between two agents (each side half the games, first/second
+alternating). An agent is  path[:width,topk,dets,opp_width].
+
+Usage: python3 duel.py A B N [--record PREFIX]
+Prints one JSON line and appends it to analysis/duels.jsonl.
+"""
+import argparse
+import json
+import os
+import time
+
+from play_lib import HERE, match_jobs, run_jobs, summarize
+
+
+def parse(s):
+    path, _, p = s.partition(":")
+    spec = {"path": path}
+    if p:
+        w, k, d, ow = (int(x) for x in p.split(","))
+        spec.update(width=w, topk=k, dets=d, opp_width=ow)
+    return spec
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("a")
+    ap.add_argument("b")
+    ap.add_argument("n", type=int)
+    ap.add_argument("--record", default="")
+    ap.add_argument("--seed", type=int, default=77)
+    args = ap.parse_args()
+    t = time.time()
+    jobs = match_jobs(parse(args.a), parse(args.b), args.n, seed=args.seed,
+                      out_prefix=os.path.join(HERE, args.record) if args.record else None, record=bool(args.record))
+    s = summarize(run_jobs(jobs))
+    rec = {"a": args.a, "b": args.b, **s, "sec": round(time.time() - t)}
+    print(json.dumps(rec, ensure_ascii=False), flush=True)
+    with open(os.path.join(HERE, "analysis", "duels.jsonl"), "a") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+if __name__ == "__main__":
+    main()

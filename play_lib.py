@@ -75,8 +75,8 @@ def run_job(job):
                 d["X"].append(x); d["win"].append(win); d["margin"].append(margin); d["turn"].append(g.turn)
             if teacher is not None:
                 d["tv"].extend(samples["tv_" + p.side])
-        for (side, hand, put, first) in mu:
-            mulls.append((side, hand, put, first, 1.0 if wside == side else 0.0))
+        for (side, hand, put, first, rnd) in mu:
+            mulls.append((side, hand, put, first, 1.0 if wside == side else 0.0, rnd))
     res = {"a": job["a"], "b": job["b"], "side_a": side_a, "n": len(results), "wins_a": wins_a,
            "sec": round(time.time() - t0, 1)}
     if out:
