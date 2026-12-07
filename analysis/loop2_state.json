@@ -1,0 +1,64 @@
+{
+ "gen": 1,
+ "best": "checkpoints/loop2/best_g00.npz",
+ "trainees": [
+  "checkpoints/loop2/cand_g00_t0.npz",
+  "checkpoints/loop2/best_g00.npz"
+ ],
+ "league": [
+  "checkpoints/model_s10000.npz",
+  "checkpoints/loop/best_g01.npz",
+  "checkpoints/loop2/best_g00.npz"
+ ],
+ "history": [
+  {
+   "gen": 0,
+   "best_before": "checkpoints/loop/best_g01.npz",
+   "cands": [
+    {
+     "path": "checkpoints/loop2/cand_g00_t0.npz",
+     "fv": 1,
+     "val_loss": {
+      "ES": 0.47166663145589105,
+      "RS": 0.4662031751200501
+     },
+     "gate": {
+      "n": 600,
+      "win_a": 0.4583333333333333,
+      "by_side": {
+       "ES": 0.4766666666666667,
+       "RS": 0.44
+      }
+     }
+    },
+    {
+     "path": "checkpoints/loop2/cand_g00_t1.npz",
+     "fv": 2,
+     "val_loss": {
+      "ES": 0.43849140122580915,
+      "RS": 0.43925558501309875
+     },
+     "gate": {
+      "n": 600,
+      "win_a": 0.5316666666666666,
+      "by_side": {
+       "ES": 0.5633333333333334,
+       "RS": 0.5
+      }
+     }
+    }
+   ],
+   "accept": true,
+   "accepted": "checkpoints/loop2/cand_g00_t1.npz",
+   "selfplay": {
+    "n": 2000,
+    "win_a": 0.511,
+    "by_side": {
+     "ES": 0.521,
+     "RS": 0.501
+    }
+   },
+   "sec": 1644
+  }
+ ]
+}
