@@ -3,7 +3,8 @@ every step is skipped when its output exists.
 
  F. wait for pipeline.py to finish (first loop, its mulligan refit and duels)
  G. second loop (alphaloop2.py): old-feature and version-2 nets trained side
-    by side, 3000 games a generation, the best of them gated
+    by side, 2000 games a generation (6 generations, to finish overnight),
+    the best of them gated
  H. mulligan refit on the search games of both loops
  I. final evaluation:
       the new mulligan model vs the loop's best (same value nets)
@@ -33,8 +34,8 @@ def main():
     log(f"F done: first loop best {st1['best']}, trainee {st1['trainee']}")
     # ---------------------------------------------------------------- G
     league = ["checkpoints/model_s10000.npz"] + [p for p in st1["league"] if p != "checkpoints/model_s10000.npz"]
-    gens = int(os.environ.get("GENS2", "12"))
-    run(["alphaloop2.py", "--gens", str(gens), "--best", st1["best"],
+    gens = int(os.environ.get("GENS2", "6"))
+    run(["alphaloop2.py", "--gens", str(gens), "--games", os.environ.get("GAMES2", "2000"), "--best", st1["best"],
          "--trainees", "checkpoints/model_s10000.npz," + st1["trainee"],
          "--league", ",".join(league)], "alphaloop2.out")
     st2 = json.load(open(os.path.join(HERE, "selfplay", "loop2", "state.json")))
