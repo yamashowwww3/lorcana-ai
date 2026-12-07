@@ -221,14 +221,15 @@ class SearchAgent2:
         return list(res[0][2])
 
 
-def play_game2(agents, seed=None, first=None, log=False, record_feat=None, max_steps=4000):
+def play_game2(agents, seed=None, first=None, log=False, record_feat=None, max_steps=4000, teacher=None):
     """agents: dict side -> agent. record_feat: dict side -> featurizer; if
-    given, the position after each decision is recorded for that side.
+    given, the position after each decision is recorded for that side
+    (and, with a teacher model, the teacher's value of it under "tv_<side>").
     Returns (game, samples, mulligans)."""
     g = Game(seed=seed, first=first, log=log)
     for p in g.P:
         p.stats = {}
-    samples = {"ES": [], "RS": []}
+    samples = {"ES": [], "RS": [], "tv_ES": [], "tv_RS": []}
     mulls = []
     for _ in range(2):
         ag = agents[g.P[g.decider()].side]
@@ -247,5 +248,7 @@ def play_game2(agents, seed=None, first=None, log=False, record_feat=None, max_s
         g.step(a)
         if record_feat is not None and g.winner is None:
             samples[side].append(record_feat[side](g, pi))
+            if teacher is not None:
+                samples["tv_" + side].append(float(teacher.values(side, pi, [g])[0]))
         n += 1
     return g, samples, mulls

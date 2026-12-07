@@ -1,0 +1,128 @@
+"""Supervised training of version-2 value nets from recorded games.
+
+Reads the .npz files written by play_lib (features of the position after
+each decision, the game result and the final lore margin) and fits one net
+per side. Label = 0.8 * win + 0.2 * lore margin (scaled to 0..1), as before.
+Files are split into train / validation by file (games in a file never
+appear on both sides of the split).
+
+Usage:
+  python3 train_v2.py OUT.npz [--init MODEL.npz] [--mull-from MODEL.npz] GLOB [GLOB ...]
+"""
+import argparse
+import glob
+import os
+import random
+import time
+
+import numpy as np
+
+from agent import SIDES
+from model import Model
+
+
+def label(win, margin):
+    return (0.8 * win + 0.2 * np.clip((margin + 20) / 40, 0, 1)).astype(np.float32)
+
+
+def load_files(files, teacher_w=0.0):
+    """teacher_w: weight of the teacher's value in the label, for files
+    recorded with a teacher (knowledge carried over from an older model)."""
+    data = {s: {"X": [], "y": []} for s in SIDES}
+    for f in files:
+        z = np.load(f)
+        for s in SIDES:
+            X = z["X_" + s]
+            if len(X) == 0:
+                continue
+            y = label(z["win_" + s], z["margin_" + s])
+            if teacher_w > 0 and ("tv_" + s) in z.files:
+                y = (1 - teacher_w) * y + teacher_w * z["tv_" + s]
+            data[s]["X"].append(X)
+            data[s]["y"].append(y.astype(np.float32))
+    out = {}
+    for s in SIDES:
+        if data[s]["X"]:
+            out[s] = (np.concatenate(data[s]["X"]), np.concatenate(data[s]["y"]))
+        else:
+            out[s] = (None, None)
+    return out
+
+
+def logloss(net, X, y, bs=8192):
+    ps = []
+    for i in range(0, len(y), bs):
+        ps.append(net.predict(X[i:i + bs].astype(np.float32)))
+    p = np.clip(np.concatenate(ps), 1e-6, 1 - 1e-6)
+    return float(-(y * np.log(p) + (1 - y) * np.log(1 - p)).mean())
+
+
+def fit(net, X, y, Xv, yv, epochs=6, lr=1e-3, bs=512, seed=0, log=print, lr_min=1e-4):
+    rng = np.random.default_rng(seed)
+    n = len(y)
+    steps = max(1, n // bs)
+    best = (logloss(net, Xv, yv) if Xv is not None else None, net.get())
+    log(f"  start val {best[0]}")
+    for ep in range(epochs):
+        # cosine decay from lr to lr_min over all epochs
+        perm = rng.permutation(n)
+        t = time.time()
+        losses = []
+        for k in range(steps):
+            frac = (ep * steps + k) / (epochs * steps)
+            cur = lr_min + 0.5 * (lr - lr_min) * (1 + np.cos(np.pi * frac))
+            idx = perm[k * bs:(k + 1) * bs]
+            losses.append(net.train_batch(X[idx].astype(np.float32), y[idx], lr=cur))
+        v = logloss(net, Xv, yv) if Xv is not None else None
+        log(f"  epoch {ep + 1}: train {np.mean(losses[-200:]):.4f} val {v} ({time.time() - t:.0f}s)")
+        if v is not None and (best[0] is None or v < best[0]):
+            best = (v, net.get())
+    if best[0] is not None:
+        net.set(best[1])
+    return best[0]
+
+
+def train_model(model, files, epochs=6, lr=1e-3, val_frac=0.05, seed=0, log=print, teacher_w=0.0, lr_min=1e-4):
+    files = sorted(files)
+    rnd = random.Random(seed)
+    rnd.shuffle(files)
+    nv = max(1, int(len(files) * val_frac)) if len(files) > 4 else 0
+    vfiles, tfiles = files[:nv], files[nv:]
+    tr = load_files(tfiles, teacher_w)
+    va = load_files(vfiles, teacher_w) if vfiles else {s: (None, None) for s in SIDES}
+    res = {}
+    for s in SIDES:
+        X, y = tr[s]
+        Xv, yv = va[s]
+        log(f"{s}: {len(y)} train positions, {0 if yv is None else len(yv)} validation")
+        res[s] = fit(model.nets[s], X, y, Xv, yv, epochs=epochs, lr=lr, seed=seed, log=log, lr_min=lr_min)
+    return res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("globs", nargs="+")
+    ap.add_argument("--init", default="")
+    ap.add_argument("--mull-from", default="checkpoints/model_s10000.npz")
+    ap.add_argument("--epochs", type=int, default=6)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--h", default="256,128")
+    args = ap.parse_args()
+    files = sorted({f for g in args.globs for f in glob.glob(g)})
+    print(len(files), "files")
+    if args.init:
+        model = Model.load(args.init)
+    else:
+        h1, h2 = (int(x) for x in args.h.split(","))
+        model = Model.new(2, h1, h2)
+    src = Model.load(args.mull_from)
+    model.mnets = src.mnets
+    res = train_model(model, files, epochs=args.epochs, lr=args.lr)
+    print("validation loss", res)
+    model.save(args.out, trained_on=len(files), val_loss=res)
+    print("saved", args.out)
+
+
+if __name__ == "__main__":
+    main()

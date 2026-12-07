@@ -52,14 +52,16 @@ def run_job(job):
     side_a = job["side_a"]
     side_b = "RS" if side_a == "ES" else "ES"
     record = job.get("record", False)
-    data = {s: {"X": [], "win": [], "margin": [], "turn": []} for s in ("ES", "RS")}
+    teacher = get_model(job["teacher"]) if job.get("teacher") else None
+    data = {s: {"X": [], "win": [], "margin": [], "turn": [], "tv": []} for s in ("ES", "RS")}
     mulls, results = [], []
     wins_a = 0
     t0 = time.time()
     for i in range(job["n"]):
         ag = {side_a: make_agent(job["a"], rng), side_b: make_agent(job["b"], rng)}
         g, samples, mu = play_game2(ag, seed=rng.random(), first=i % 2,
-                                    record_feat=FEAT2 if record else None)
+                                    record_feat=FEAT2 if record else None,
+                                    teacher=teacher)
         if g.winner is None:
             continue
         wside = g.P[g.winner].side
@@ -68,9 +70,11 @@ def run_job(job):
         for pi, p in enumerate(g.P):
             win = 1.0 if g.winner == pi else 0.0
             margin = p.lore - g.P[1 - pi].lore
+            d = data[p.side]
             for x in samples[p.side]:
-                d = data[p.side]
                 d["X"].append(x); d["win"].append(win); d["margin"].append(margin); d["turn"].append(g.turn)
+            if teacher is not None:
+                d["tv"].extend(samples["tv_" + p.side])
         for (side, hand, put, first) in mu:
             mulls.append((side, hand, put, first, 1.0 if wside == side else 0.0))
     res = {"a": job["a"], "b": job["b"], "side_a": side_a, "n": len(results), "wins_a": wins_a,
@@ -85,6 +89,8 @@ def run_job(job):
                 arrs["win_" + s] = np.asarray(d["win"], np.float32)
                 arrs["margin_" + s] = np.asarray(d["margin"], np.float32)
                 arrs["turn_" + s] = np.asarray(d["turn"], np.int16)
+                if teacher is not None:
+                    arrs["tv_" + s] = np.asarray(d["tv"], np.float32)
             np.savez_compressed(out + ".tmp.npz", **arrs)
             os.replace(out + ".tmp.npz", out + ".npz")
         json.dump({**res, "results": results, "mulls": mulls}, open(out + ".tmp", "w"))
