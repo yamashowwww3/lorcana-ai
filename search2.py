@@ -1,0 +1,251 @@
+"""Search agent, version 2.
+
+Same idea as search.py (read my whole turn with a beam, then the
+opponent's reply over re-dealt hidden hands), with:
+
+* any Model (features v1 or v2, any net size) - see model.py;
+* a stronger opponent model: the opponent's reply can itself be a small
+  beam search over its whole turn (`opp_width` > 0) instead of a
+  one-action-at-a-time greedy policy;
+* no needless reshuffling inside simulations (they are already
+  determinised), which made the old search ~3x slower;
+* exploration for self-play: in the first `explore_turns` turns the plan
+  is sampled among the best ones (softmax with temperature `temp`).
+"""
+import math
+import random
+
+import numpy as np
+
+from agent import mull_candidates, mull_feat
+from engine import Game
+
+MAX_DEPTH = 30
+
+
+def det_clone(g, pi):
+    """Clone in which pi sees nothing hidden: own deck order and the
+    opponent's hand/deck are re-dealt at random."""
+    c = g.clone()
+    me, op = c.P[pi], c.P[1 - pi]
+    c.rng.shuffle(me.deck)
+    pool = op.deck + op.hand
+    c.rng.shuffle(pool)
+    n = len(op.hand)
+    op.hand, op.deck = pool[:n], pool[n:]
+    return c
+
+
+def sig(c, pi):
+    me, op = c.P[pi], c.P[1 - pi]
+    return (
+        c.active, c.winner, tuple(sorted(me.hand)), me.ink, me.ink_ready, me.ink_used, me.ink_extra,
+        me.lore, op.lore, len(me.deck), len(op.hand), op.ink,
+        tuple(sorted((x.key, x.exerted, x.damage, x.loc is not None, x.dry, x.tmpS, x.rush_t, x.alert_t, x.noquest_t)
+                     for x in me.chars)),
+        tuple(sorted((x.key, x.exerted) for x in me.items)),
+        tuple(sorted((x.key, x.damage) for x in me.locs)),
+        tuple(sorted((x.key, x.exerted, x.damage, x.tmpS) for x in op.chars)),
+        tuple(sorted(x.key for x in op.items)), tuple(sorted((x.key, x.damage) for x in op.locs)),
+        tuple(sorted(me.discard)), tuple(sorted(op.discard)),
+        tuple(p["kind"] for p in c.pending), me.lock_actions, me.lock_items, op.lock_actions, op.lock_items,
+    )
+
+
+def beam_turn(model, root, pi, width, want_paths=True):
+    """Explore pi's turn from `root` (a determinised clone).
+    Returns a list of (end_state, path) with distinct end states; path is a
+    list of (sig before action, action) when want_paths."""
+    side = root.P[pi].side
+    beam = [(root, [])]
+    finals = []
+    for _ in range(MAX_DEPTH):
+        children, seen = [], set()
+        for s, path in beam:
+            s_sig = sig(s, pi) if want_paths else None
+            for a in s.legal_actions():
+                c = s.clone()
+                c.step(a)
+                p2 = path + [(s_sig, a)] if want_paths else path
+                if c.winner is not None or c.active != pi:
+                    finals.append((c, p2))
+                    continue
+                k = sig(c, pi)
+                if k in seen:
+                    continue
+                seen.add(k)
+                children.append((c, p2))
+        if not children:
+            break
+        if len(children) > width:
+            v = model.values(side, pi, [c for c, _ in children])
+            order = np.argsort(-v)[:width]
+            beam = [children[i] for i in order]
+        else:
+            beam = children
+    if not finals:
+        finals = beam[:1]
+    uniq, seen = [], set()
+    for c, p in finals:
+        if c.winner is not None:
+            k = ("win", c.winner, len(p))
+        else:
+            k = sig(c, pi)
+        if k not in seen:
+            seen.add(k)
+            uniq.append((c, p))
+    return uniq
+
+
+def greedy_turn(model, c, pi_opp):
+    """The opponent plays its turn one action at a time (1-ply)."""
+    side = c.P[pi_opp].side
+    n = 0
+    while c.winner is None and c.active == pi_opp and n < 200:
+        acts = c.legal_actions()
+        if len(acts) == 1:
+            c.step(acts[0])
+        else:
+            kids = []
+            for a in acts:
+                x = c.clone()
+                x.step(a)
+                kids.append(x)
+            v = model.values(side, pi_opp, kids)
+            c = kids[int(np.argmax(v))]
+        n += 1
+    return c
+
+
+def beam_opp_turn(model, c, pi_opp, width):
+    """The opponent reads its own whole turn (beam), no further lookahead."""
+    side = c.P[pi_opp].side
+    finals = beam_turn(model, c, pi_opp, width, want_paths=False)
+    for s, _ in finals:
+        if s.winner == pi_opp:
+            return s
+    v = model.values(side, pi_opp, [s for s, _ in finals])
+    return finals[int(np.argmax(v))][0]
+
+
+class SearchAgent2:
+    def __init__(self, model, width=8, topk=4, dets=3, opp_width=0, eps=0.0, rng=None,
+                 explore_turns=0, temp=0.0, mull_eps=0.0, opp_model=None):
+        self.model = model
+        self.opp_model = opp_model or model   # how I imagine the opponent plays
+        self.width, self.topk, self.dets, self.opp_width = width, topk, dets, opp_width
+        self.eps = eps
+        self.rng = rng or random.Random()
+        self.explore_turns = explore_turns
+        self.temp = temp
+        self.mull_eps = mull_eps
+        self.plan = []
+        self.last_mull = None
+        self.stats = {"plans": 0}
+
+    # ------------------------------------------------------------ mulligan
+    def mulligan(self, g):
+        pi = g.decider()
+        side = g.P[pi].side
+        hand = list(g.P[pi].hand)
+        cands = mull_candidates(hand)
+        if self.mull_eps and self.rng.random() < self.mull_eps:
+            j = self.rng.randrange(len(cands))
+        else:
+            q = self.model.mnets[side].predict([mull_feat(side, hand, c, g.first == pi) for c in cands])
+            j = int(np.argmax(q))
+        self.last_mull = (side, hand, cands[j], g.first == pi)
+        return cands[j]
+
+    # ---------------------------------------------------------------- act
+    def act(self, g):
+        pi = g.decider()
+        acts = g.legal_actions()
+        if len(acts) == 1:
+            self.plan = []
+            return acts[0]
+        if self.eps and self.rng.random() < self.eps:
+            self.plan = []
+            return self.rng.choice(acts)
+        if self.plan:
+            s, a = self.plan[0]
+            if s == sig(g, pi) and a in acts:
+                self.plan.pop(0)
+                return a
+        self.plan = self.plan_turn(g, pi)
+        s, a = self.plan.pop(0)
+        if a not in acts:      # should not happen
+            self.plan = []
+            return self.rng.choice(acts)
+        return a
+
+    def evaluate_plans(self, g, pi):
+        """Returns [(value, end_state, path)] for the candidate plans, best first."""
+        self.stats["plans"] += 1
+        side = g.P[pi].side
+        root = det_clone(g, pi)
+        uniq = beam_turn(self.model, root, pi, self.width)
+        wins = [(c, p) for c, p in uniq if c.winner == pi]
+        if wins:
+            return [(1.0, wins[0][0], wins[0][1])]
+        v_end = self.model.values(side, pi, [c for c, _ in uniq])
+        order = list(np.argsort(-v_end)[: self.topk])
+        if len(order) == 1 or self.dets == 0:
+            return [(float(v_end[i]), uniq[i][0], uniq[i][1]) for i in order]
+        res = []
+        for i in order:
+            c0, path = uniq[i]
+            if c0.winner is not None:
+                res.append((0.0, c0, path))
+                continue
+            vals = []
+            for _ in range(self.dets):
+                c = det_clone(c0, pi)
+                if self.opp_width > 0:
+                    c = beam_opp_turn(self.opp_model, c, 1 - pi, self.opp_width)
+                else:
+                    c = greedy_turn(self.opp_model, c, 1 - pi)
+                vals.append(c)
+            vv = self.model.values(side, pi, vals)
+            res.append((0.7 * float(np.mean(vv)) + 0.3 * float(v_end[i]), c0, path))
+        res.sort(key=lambda r: -r[0])
+        return res
+
+    def plan_turn(self, g, pi):
+        res = self.evaluate_plans(g, pi)
+        if (self.temp > 0 and len(res) > 1 and g.P[pi].turns_taken < self.explore_turns):
+            vs = np.array([r[0] for r in res])
+            w = np.exp((vs - vs.max()) / self.temp)
+            j = self.rng.choices(range(len(res)), weights=w)[0]
+            return list(res[j][2])
+        return list(res[0][2])
+
+
+def play_game2(agents, seed=None, first=None, log=False, record_feat=None, max_steps=4000):
+    """agents: dict side -> agent. record_feat: dict side -> featurizer; if
+    given, the position after each decision is recorded for that side.
+    Returns (game, samples, mulligans)."""
+    g = Game(seed=seed, first=first, log=log)
+    for p in g.P:
+        p.stats = {}
+    samples = {"ES": [], "RS": []}
+    mulls = []
+    for _ in range(2):
+        ag = agents[g.P[g.decider()].side]
+        put = ag.mulligan(g)
+        lm = getattr(ag, "last_mull", None)
+        if lm is not None:
+            mulls.append(lm)
+        g.do_mulligan(put)
+    n = 0
+    while g.winner is None and n < max_steps:
+        pi = g.decider()
+        side = g.P[pi].side
+        a = agents[side].act(g)
+        if log:
+            g.logs.append(f"T{g.turn} {g.P[g.active].side} L{g.P[0].lore}-{g.P[1].lore}: {g.describe(a)}")
+        g.step(a)
+        if record_feat is not None and g.winner is None:
+            samples[side].append(record_feat[side](g, pi))
+        n += 1
+    return g, samples, mulls

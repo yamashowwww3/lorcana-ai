@@ -106,12 +106,13 @@ DECK_KEYS = {s: sorted(set(v), key=lambda k: (DEFS[k].cost, k)) for s, v in DECK
 
 class Card:
     """A card on the board (character, item or location)."""
-    __slots__ = ("uid", "key", "exerted", "dry", "damage", "loc", "under",
+    __slots__ = ("uid", "key", "d", "exerted", "dry", "damage", "loc", "under",
                  "tmpS", "rush_t", "alert_t", "noquest_t")
 
     def __init__(self, uid, key):
         self.uid = uid
         self.key = key
+        self.d = DEFS[key]       # card definition (cached; a card's key never changes)
         self.exerted = False
         self.dry = False
         self.damage = 0
@@ -124,15 +125,11 @@ class Card:
 
     def clone(self):
         c = Card.__new__(Card)
-        c.uid = self.uid; c.key = self.key; c.exerted = self.exerted; c.dry = self.dry
+        c.uid = self.uid; c.key = self.key; c.d = self.d; c.exerted = self.exerted; c.dry = self.dry
         c.damage = self.damage; c.loc = self.loc; c.under = list(self.under)
         c.tmpS = self.tmpS; c.rush_t = self.rush_t; c.alert_t = self.alert_t
         c.noquest_t = self.noquest_t
         return c
-
-    @property
-    def d(self):
-        return DEFS[self.key]
 
 
 class Player:
@@ -203,7 +200,10 @@ class Game:
     # ------------------------------------------------------------ utilities
     def clone(self):
         g = Game.__new__(Game)
-        g.rng = random.Random(self.rng.random())
+        # The first clone of a real game gets its own generator (thinking never
+        # changes the real game's luck); clones of clones share it (cheaper).
+        g.rng = self.rng if getattr(self, "sim", False) else random.Random(self.rng.random())
+        g.sim = True
         g.P = [p.clone() for p in self.P]
         g.first = self.first; g.active = self.active; g.turn = self.turn
         g.winner = self.winner; g.win_reason = self.win_reason; g.uid = self.uid

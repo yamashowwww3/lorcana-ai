@@ -7,3 +7,4 @@ analysis/mull_rows.json
 checkpoints/model_latest.npz
 checkpoints/model_resume*.npz
 checkpoints/model_s_latest.npz
+selfplay/
