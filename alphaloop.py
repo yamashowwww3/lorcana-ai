@@ -15,6 +15,7 @@ Everything is written under selfplay/loop/ and checkpoints/loop/; the run
 resumes from state.json after a crash. Accepted models are committed and
 pushed to GitHub.
 """
+import blas1  # noqa: F401  (one BLAS thread per process; must come before numpy)
 import argparse
 import glob
 import json

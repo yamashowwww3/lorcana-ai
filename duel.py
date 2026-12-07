@@ -4,6 +4,7 @@ alternating). An agent is  path[:width,topk,dets,opp_width].
 Usage: python3 duel.py A B N [--record PREFIX]
 Prints one JSON line and appends it to analysis/duels.jsonl.
 """
+import blas1  # noqa: F401  (one BLAS thread per process; must come before numpy)
 import argparse
 import json
 import os

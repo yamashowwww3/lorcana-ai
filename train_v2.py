@@ -9,6 +9,7 @@ appear on both sides of the split).
 Usage:
   python3 train_v2.py OUT.npz [--init MODEL.npz] [--mull-from MODEL.npz] GLOB [GLOB ...]
 """
+import blas1  # noqa: F401  (one BLAS thread per process; must come before numpy)
 import argparse
 import glob
 import os

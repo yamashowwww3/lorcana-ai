@@ -8,6 +8,7 @@ is fitted on every recorded mulligan.
 
 Usage: python3 mull_fit2.py MODEL_IN.npz MODEL_OUT.npz "selfplay/loop/g*/*.json"
 """
+import blas1  # noqa: F401  (one BLAS thread per process; must come before numpy)
 import glob
 import json
 import math

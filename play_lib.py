@@ -8,6 +8,7 @@ A job plays `n` games, agent A on `side_a`, first player alternating, and
 each decision, for both sides, with the game result; and the mulligans.
 Each job writes its own file, so a crashed run resumes where it stopped.
 """
+import blas1  # noqa: F401  (one BLAS thread per process; must come before numpy)
 import json
 import os
 import random

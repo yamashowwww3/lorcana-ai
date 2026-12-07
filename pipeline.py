@@ -9,6 +9,7 @@ so the whole script can simply be started again after an interruption.
  D. AlphaZero-style loop (alphaloop.py; resumes from its state file)
  E. mulligan refit on the loop's games, final evaluation
 """
+import blas1  # noqa: F401  (one BLAS thread per process; must come before numpy)
 import json
 import os
 import subprocess

@@ -5,6 +5,7 @@ alternating). Prints the win-rate table and a Bradley-Terry (Elo-like)
 rating. The games are also recorded (version-2 features) as training data.
 Usage: python3 rr.py N_PER_PAIR name1 name2 ...   (names under checkpoints/)
 """
+import blas1  # noqa: F401  (one BLAS thread per process; must come before numpy)
 import itertools
 import json
 import math
