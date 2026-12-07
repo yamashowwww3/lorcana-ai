@@ -9,3 +9,4 @@ checkpoints/model_resume*.npz
 checkpoints/model_s_latest.npz
 selfplay/
 checkpoints/loop/cand_*.npz
+checkpoints/loop2/cand_*.npz
