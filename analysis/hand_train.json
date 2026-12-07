@@ -1,0 +1,22 @@
+{
+ "ES": {
+  "train_positions": 38010,
+  "val_positions": 4211,
+  "hidden_cards_per_position": 2.97,
+  "uniform_ce": 2.8799,
+  "model_ce": 2.6446,
+  "best_epoch": 11,
+  "true_card_prob_uniform": 0.0561,
+  "true_card_prob_model": 0.071
+ },
+ "RS": {
+  "train_positions": 38502,
+  "val_positions": 4267,
+  "hidden_cards_per_position": 4.3,
+  "uniform_ce": 2.7343,
+  "model_ce": 2.5543,
+  "best_epoch": 12,
+  "true_card_prob_uniform": 0.0649,
+  "true_card_prob_model": 0.0777
+ }
+}
