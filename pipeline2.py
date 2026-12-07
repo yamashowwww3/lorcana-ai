@@ -40,19 +40,32 @@ def main():
     v2_start = st1["best"] if "loop/best_" in st1["best"] else st1["trainee"]
     league = ["checkpoints/model_s10000.npz"] + [p for p in st1["league"] if p != "checkpoints/model_s10000.npz"]
     gens = int(os.environ.get("GENS2", "8"))
-    run(["alphaloop2.py", "--gens", str(gens), "--games", os.environ.get("GAMES2", "2000"), "--best", st1["best"],
+    # gate threshold 0.52 from generation 4 on: candidates kept scoring
+    # 0.49-0.52, a gain 600 games cannot separate at 0.53
+    run(["alphaloop2.py", "--gens", str(gens), "--games", os.environ.get("GAMES2", "2000"), "--gate-thr", "0.52",
+         "--best", st1["best"],
          "--trainees", "checkpoints/model_s10000.npz," + v2_start,
          "--league", ",".join(league)], "alphaloop2.out")
     st2 = json.load(open(os.path.join(HERE, "selfplay", "loop2", "state.json")))
     log(f"G done: second loop best {st2['best']}")
     # ---------------------------------------------------------------- H
+    # the last version-2 trainee may be better than the last accepted best:
+    # 1000 more games decide which one gets the new mulligan model
+    sp = ":8,4,3,0"
+    base = st2["best"]
+    last = [t for t in st2["trainees"] if t != st2["best"] and "cand_" in t and t.endswith("_t1.npz")]
+    if last:
+        r = duel(last[0] + sp, st2["best"] + sp, 1000)
+        log(f"H: last trainee {last[0]} vs best {st2['best']}: {r['win_a']:.3f} {r['by_side']}")
+        if r["win_a"] >= 0.52:
+            base = last[0]
+    log(f"H: final value nets from {base}")
     final = "checkpoints/model_loop2_final.npz"
     if not os.path.exists(os.path.join(HERE, final)):
-        run(["mull_fit2.py", st2["best"], final, "selfplay/loop*/g*/*.json"], "mull_fit2.out")
+        run(["mull_fit2.py", base, final, "selfplay/loop*/g*/*.json"], "mull_fit2.out")
     log("H done: mulligan refit")
     # ---------------------------------------------------------------- I
-    sp = ":8,4,3,0"
-    for a, b, n in [(final + sp, st2["best"] + sp, 600),
+    for a, b, n in [(final + sp, base + sp, 600),
                     (final + sp, "checkpoints/model_s10000.npz" + sp, 1000),
                     (final + ":12,6,6,0", final + sp, 400),
                     (final + sp, "checkpoints/model_final.npz" + sp, 400)]:
