@@ -23,16 +23,50 @@ from engine import Game
 MAX_DEPTH = 30
 
 
-def det_clone(g, pi):
+def det_clone(g, pi, hand=None, weights=None):
     """Clone in which pi sees nothing hidden: own deck order and the
-    opponent's hand/deck are re-dealt at random."""
+    opponent's hand/deck are re-dealt at random.
+    hand: None   every unseen card equally likely (the original search);
+          "known" cards known to be in the opponent's hand stay there,
+                 the other hand cards are re-dealt (with `weights`, a dict
+                 card -> relative weight, if given: hand reading);
+          "oracle" the opponent's true hand is kept (cheating: an upper
+                 bound for what hand reading can give)."""
     c = g.clone()
     me, op = c.P[pi], c.P[1 - pi]
     c.rng.shuffle(me.deck)
+    if hand == "oracle":
+        c.rng.shuffle(op.deck)
+        return c
     pool = op.deck + op.hand
-    c.rng.shuffle(pool)
-    n = len(op.hand)
-    op.hand, op.deck = pool[:n], pool[n:]
+    if hand is None:
+        c.rng.shuffle(pool)
+        n = len(op.hand)
+        op.hand, op.deck = pool[:n], pool[n:]
+        return c
+    known = []
+    for k in op.known:
+        if k in pool:
+            pool.remove(k)
+            known.append(k)
+    n = len(op.hand) - len(known)
+    if weights is None:
+        c.rng.shuffle(pool)
+        drawn = pool[:n]
+        pool = pool[n:]
+    else:
+        ws = [weights[k] for k in pool]
+        drawn = []
+        for _ in range(n):
+            r = c.rng.random() * sum(ws)
+            j = 0
+            while j < len(ws) - 1 and r >= ws[j]:
+                r -= ws[j]
+                j += 1
+            drawn.append(pool.pop(j))
+            ws.pop(j)
+        c.rng.shuffle(pool)
+    op.hand, op.deck, op.known = known + drawn, pool, known
     return c
 
 
@@ -150,7 +184,8 @@ def beam_opp_turn(model, c, pi_opp, width):
 
 class SearchAgent2:
     def __init__(self, model, width=8, topk=4, dets=3, opp_width=0, eps=0.0, rng=None,
-                 explore_turns=0, temp=0.0, mull_eps=0.0, opp_model=None, prior=0.0, opp_policy=False):
+                 explore_turns=0, temp=0.0, mull_eps=0.0, opp_model=None, prior=0.0, opp_policy=False,
+                 hand=None, hand_model=None):
         self.model = model
         self.opp_model = opp_model or model   # how I imagine the opponent plays
         self.width, self.topk, self.dets, self.opp_width = width, topk, dets, opp_width
@@ -161,6 +196,8 @@ class SearchAgent2:
         self.mull_eps = mull_eps
         self.prior = prior              # policy prior in my own beam (0 = off)
         self.opp_policy = opp_policy    # imagine the opponent's moves with its policy net
+        self.hand = hand                # how the opponent's hand is re-dealt (see det_clone)
+        self.hand_model = hand_model    # hand reading (hand.HandModel); needs hand="known"
         self.plan = []
         self.last_mull = None
         self.stats = {"plans": 0}
@@ -206,7 +243,8 @@ class SearchAgent2:
         """Returns [(value, end_state, path)] for the candidate plans, best first."""
         self.stats["plans"] += 1
         side = g.P[pi].side
-        root = det_clone(g, pi)
+        hw = self.hand_model.weights(g, pi) if self.hand_model is not None else None
+        root = det_clone(g, pi, self.hand, hw)
         uniq = beam_turn(self.model, root, pi, self.width, prior=self.prior)
         wins = [(c, p) for c, p in uniq if c.winner == pi]
         if wins:
@@ -223,7 +261,7 @@ class SearchAgent2:
                 continue
             vals = []
             for _ in range(self.dets):
-                c = det_clone(c0, pi)
+                c = det_clone(c0, pi, self.hand, hw)
                 if self.opp_width > 0:
                     c = beam_opp_turn(self.opp_model, c, 1 - pi, self.opp_width)
                 else:
@@ -295,18 +333,22 @@ def policy_sample(g, pi, feat):
 
 
 def play_game2(agents, seed=None, first=None, log=False, record_feat=None, max_steps=4000, teacher=None,
-               record_policy=None):
+               record_policy=None, record_hand=None):
     """agents: dict side -> agent. record_feat: dict side -> featurizer; if
     given, the position after each decision is recorded for that side
     (and, with a teacher model, the teacher's value of it under "tv_<side>").
     record_policy: dict side -> featurizer; if given, every decision with
     more than one legal move is recorded as (children features, index of the
     move played) under "P_<side>" (policy-net training data).
+    record_hand: a function (g, pi) -> sample; if given, called at the first
+    decision of each turn for the player to move (hand-reading training
+    data, under "H_<side>").
     Returns (game, samples, mulligans)."""
     g = Game(seed=seed, first=first, log=log)
     for p in g.P:
         p.stats = {}
-    samples = {"ES": [], "RS": [], "tv_ES": [], "tv_RS": [], "P_ES": [], "P_RS": []}
+    samples = {"ES": [], "RS": [], "tv_ES": [], "tv_RS": [], "P_ES": [], "P_RS": [], "H_ES": [], "H_RS": []}
+    last_turn = None
     mulls = []
     for _ in range(2):
         ag = agents[g.P[g.decider()].side]
@@ -319,6 +361,9 @@ def play_game2(agents, seed=None, first=None, log=False, record_feat=None, max_s
     while g.winner is None and n < max_steps:
         pi = g.decider()
         side = g.P[pi].side
+        if record_hand is not None and g.turn != last_turn and pi == g.active and not g.pending:
+            samples["H_" + side].append(record_hand(g, pi))
+            last_turn = g.turn
         if record_policy is not None:
             rows, acts = policy_sample(g, pi, record_policy[side])
         a = agents[side].act(g)

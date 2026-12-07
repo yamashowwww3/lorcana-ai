@@ -135,7 +135,8 @@ class Card:
 class Player:
     __slots__ = ("side", "deck", "hand", "ink", "ink_ready", "inked", "discard", "lore",
                  "chars", "items", "locs", "lock_actions", "lock_items",
-                 "ink_used", "ink_extra", "turns_taken", "stats")
+                 "ink_used", "ink_extra", "turns_taken", "stats",
+                 "known", "mull_n", "hist", "played")
 
     def __init__(self, side, deck):
         self.side = side
@@ -153,6 +154,17 @@ class Player:
         self.ink_extra = 0
         self.turns_taken = 0
         self.stats = None
+        # public information about the hand (for hand reading):
+        self.known = []          # cards everyone knows are in this hand (returned to hand, revealed)
+        self.mull_n = 0          # cards put back at the mulligan
+        self.hist = ()           # per own turn: (ink, ink left unused, hand size, inked, cards played)
+        self.played = 0          # cards played this turn
+
+    def lose(self, k):
+        """A card leaves the hand (played, inked, discarded)."""
+        self.hand.remove(k)
+        if k in self.known:
+            self.known.remove(k)
 
     def clone(self):
         p = Player.__new__(Player)
@@ -166,6 +178,7 @@ class Player:
         p.ink_used = self.ink_used; p.ink_extra = self.ink_extra
         p.turns_taken = self.turns_taken
         p.stats = None
+        p.known = list(self.known); p.mull_n = self.mull_n; p.hist = self.hist; p.played = self.played
         return p
 
 
@@ -317,6 +330,8 @@ class Game:
         zone.remove(c)
         p.hand.append(c.key)
         p.hand.extend(c.under)  # 8.9.7: cards underneath move to the same zone
+        p.known.append(c.key)
+        p.known.extend(c.under)
         if c.d.type == "char":
             pass
 
@@ -354,6 +369,7 @@ class Game:
 
     def mulligan(self, pi, put_back):
         p = self.P[pi]
+        p.mull_n = len(put_back)
         for k in put_back:
             p.hand.remove(k)
             p.deck.insert(0, k)  # bottom of deck
@@ -374,6 +390,7 @@ class Game:
         p = self.P[pi]
         o = self.P[1 - pi]
         p.turns_taken += 1
+        p.played = 0
         # ready
         for z in (p.chars, p.items, p.locs):
             for c in z:
@@ -399,6 +416,7 @@ class Game:
     def end_turn_finish(self):
         pi = self.active
         p = self.P[pi]
+        p.hist = p.hist + ((p.ink, p.ink_ready, len(p.hand), p.ink_used, p.played),)
         if self.log_on:
             self.snaps.append((self.turn, pi, self.P[0].lore, self.P[1].lore, self.P[0].ink, self.P[1].ink,
                                len(self.P[0].chars), len(self.P[1].chars), len(self.P[0].hand), len(self.P[1].hand)))
@@ -659,6 +677,7 @@ class Game:
                 p.ink_ready -= 1
                 p.discard.remove(v)
                 p.hand.append(v)
+                p.known.append(v)
         elif k == "coil":
             if v is not None:
                 _, _, c = self.find(v)
@@ -670,7 +689,7 @@ class Game:
                 self.draw(pi)
         elif k == "tamatoa_play":
             if v is not None:
-                p.hand.remove(v)
+                p.lose(v)
                 self._enter_item(pi, v)
         elif k == "elinor":
             if v is not None:
@@ -683,6 +702,7 @@ class Game:
             if v is not None:
                 cards.remove(v)
                 p.hand.append(v)
+                p.known.append(v)
             self.rng.shuffle(cards)
             for x in cards:
                 p.deck.insert(0, x)
@@ -690,6 +710,7 @@ class Game:
             if v is not None:
                 p.discard.remove(v)
                 p.hand.append(v)
+                p.known.append(v)
                 if pd.get("more", 0) > 0:
                     self.pending.insert(0, {"kind": "return_item", "more": pd["more"] - 1})
         elif k == "scar_ready":
@@ -713,7 +734,7 @@ class Game:
         pi = self.active
         p = self.P[pi]
         if t == "ink":
-            p.hand.remove(a[1])
+            p.lose(a[1])
             p.ink += 1
             p.ink_ready += 1
             p.ink_used += 1
@@ -805,7 +826,7 @@ class Game:
             if k == "sisu":
                 p.ink_ready -= 6
             else:
-                p.hand.remove(target)
+                p.lose(target)
                 p.discard.append(target)
         elif mode == "belle":
             self.banish(arg)
@@ -814,7 +835,8 @@ class Game:
             ready = sorted([i for i in p.items if not i.exerted], key=lambda i: order.index(i.key))
             for i in ready[:4]:
                 i.exerted = True
-        p.hand.remove(k)
+        p.lose(k)
+        p.played += 1
         self.ev("play", k, mode)
         if d.type == "char":
             c = self.new_card(k)
@@ -845,9 +867,10 @@ class Game:
         k = c.key
         if k == "ursula_dec":
             if "be_prepared" in o.hand:
-                o.hand.remove("be_prepared")
+                o.lose("be_prepared")
                 o.discard.append("be_prepared")
                 self.ev("discard_song", "be_prepared")
+            o.known = list(o.hand)   # the opponent revealed their hand
         elif k in ("toulouse", "pete"):
             o.lock_actions = True
         elif k == "max_goof":
@@ -984,7 +1007,7 @@ class Game:
                 c.tmpS -= 2
         elif k == "quill":
             it.exerted = True
-            p.hand.remove(tgt)
+            p.lose(tgt)
             p.ink += 1
             p.ink_ready += 1
             p.inked.append(tgt)

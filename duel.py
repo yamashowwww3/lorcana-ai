@@ -14,10 +14,14 @@ from play_lib import HERE, match_jobs, run_jobs, summarize
 
 
 def parse(s):
-    """path[:width,topk,dets,opp_width[,prior[,opp_policy]]] or path:policy /
-    path:greedy (no search: 1-ply with the policy net / the value net)."""
+    """path[:width,topk,dets,opp_width[,prior[,opp_policy]]][@hand] or
+    path:policy / path:greedy (no search: 1-ply with the policy net / the
+    value net). hand: known, oracle or a hand model file (hand reading)."""
+    s, _, hand = s.partition("@")
     path, _, p = s.partition(":")
     spec = {"path": path}
+    if hand:
+        spec["hand"] = hand
     if p in ("policy", "greedy"):
         spec.update(kind="oneply", use_policy=p == "policy")
     elif p:

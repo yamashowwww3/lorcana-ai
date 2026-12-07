@@ -40,13 +40,22 @@ class _BothFeatures:
 BOTH = {s: _BothFeatures(s) for s in ("ES", "RS")}
 
 DEFAULT = {"width": 8, "topk": 4, "dets": 3, "opp_width": 0, "temp": 0.0,
-           "explore_turns": 0, "mull_eps": 0.0, "eps": 0.0, "prior": 0.0, "opp_policy": False}
+           "explore_turns": 0, "mull_eps": 0.0, "eps": 0.0, "prior": 0.0, "opp_policy": False,
+           "hand": None}
 
 
 def get_model(path):
     p = path if os.path.isabs(path) else os.path.join(HERE, path)
     if p not in _CACHE:
         _CACHE[p] = Model.load(p)
+    return _CACHE[p]
+
+
+def get_hand_model(path):
+    from hand import HandModel
+    p = path if os.path.isabs(path) else os.path.join(HERE, path)
+    if p not in _CACHE:
+        _CACHE[p] = HandModel.load(p)
     return _CACHE[p]
 
 
@@ -57,9 +66,15 @@ def make_agent(spec, rng):
     if s.get("kind") == "oneply":           # no search: policy net (or value net) 1-ply
         return OnePlyAgent(m, use_policy=s.get("use_policy", True))
     om = get_model(s["opp_path"]) if s.get("opp_path") else None
+    # hand: None (uniform re-deal), "known", "oracle", or a hand model file (hand reading)
+    hand, hm = s["hand"], None
+    if hand not in (None, "known", "oracle"):
+        hm = get_hand_model(hand)
+        hand = "known"
     return SearchAgent2(m, s["width"], s["topk"], s["dets"], opp_width=s["opp_width"], eps=s["eps"],
                         rng=rng, explore_turns=s["explore_turns"], temp=s["temp"], mull_eps=s["mull_eps"],
-                        opp_model=om, prior=s["prior"], opp_policy=bool(s["opp_policy"]))
+                        opp_model=om, prior=s["prior"], opp_policy=bool(s["opp_policy"]),
+                        hand=hand, hand_model=hm)
 
 
 def run_job(job):
@@ -71,8 +86,12 @@ def run_job(job):
     side_b = "RS" if side_a == "ES" else "ES"
     record = job.get("record", False)
     teacher = get_model(job["teacher"]) if job.get("teacher") else None
-    data = {s: {"X": [], "X1": [], "win": [], "margin": [], "turn": [], "tv": [], "P": []} for s in ("ES", "RS")}
+    data = {s: {"X": [], "X1": [], "win": [], "margin": [], "turn": [], "tv": [], "P": [], "H": []}
+            for s in ("ES", "RS")}
     pol = bool(job.get("policy"))
+    rec_hand = None
+    if job.get("hand"):
+        from hand import record as rec_hand
     mulls, results = [], []
     wins_a = 0
     t0 = time.time()
@@ -80,7 +99,8 @@ def run_job(job):
         ag = {side_a: make_agent(job["a"], rng), side_b: make_agent(job["b"], rng)}
         g, samples, mu = play_game2(ag, seed=rng.random(), first=i % 2,
                                     record_feat=BOTH if record else None,
-                                    teacher=teacher, record_policy=FEAT2 if pol else None)
+                                    teacher=teacher, record_policy=FEAT2 if pol else None,
+                                    record_hand=rec_hand)
         if g.winner is None:
             continue
         wside = g.P[g.winner].side
@@ -95,6 +115,7 @@ def run_job(job):
             if teacher is not None:
                 d["tv"].extend(samples["tv_" + p.side])
             d["P"].extend(samples["P_" + p.side])
+            d["H"].extend(samples["H_" + p.side])
         for (side, hand, put, first, rnd) in mu:
             mulls.append((side, hand, put, first, 1.0 if wside == side else 0.0, rnd))
     res = {"a": job["a"], "b": job["b"], "side_a": side_a, "n": len(results), "wins_a": wins_a,
@@ -118,6 +139,13 @@ def run_job(job):
                                         else np.zeros((0, FEAT2[s].dim), np.float16))
                     arrs["P_off_" + s] = np.concatenate([[0], np.cumsum([len(r) for r, _ in P])]).astype(np.int32)
                     arrs["P_y_" + s] = np.asarray([y for _, y in P], np.int16)
+                if rec_hand is not None:
+                    from hand import HFEAT
+                    H = d["H"]
+                    n = HFEAT[s].n
+                    arrs["H_X_" + s] = np.asarray([x for x, _, _ in H], np.float16).reshape(-1, HFEAT[s].dim)
+                    arrs["H_u_" + s] = np.asarray([u for _, u, _ in H], np.int8).reshape(-1, n)
+                    arrs["H_y_" + s] = np.asarray([y for _, _, y in H], np.int8).reshape(-1, n)
             np.savez_compressed(out + ".tmp.npz", **arrs)
             os.replace(out + ".tmp.npz", out + ".npz")
         json.dump({**res, "results": results, "mulls": mulls}, open(out + ".tmp", "w"))
