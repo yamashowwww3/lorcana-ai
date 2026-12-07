@@ -182,7 +182,7 @@ def main():
             paths = [f"analysis/{args.name}_state.json"]
             if accept:
                 paths.append(st["best"])
-            git_push(f"Loop 2 generation {gen}: gates "
+            git_push(f"{args.name} generation {gen}: gates "
                      + ", ".join(f"v{c['fv']} {c['gate']['win_a']:.3f}" for c in cands)
                      + (", new best" if accept else ", best kept"), paths)
 

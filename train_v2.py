@@ -15,11 +15,14 @@ import glob
 import os
 import random
 import time
+import zlib
 
 import numpy as np
 
 from agent import SIDES
 from model import Model
+
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def label(win, margin):
@@ -90,10 +93,17 @@ def fit(net, X, y, Xv, yv, epochs=6, lr=1e-3, bs=512, seed=0, log=print, lr_min=
 def train_model(model, files, epochs=6, lr=1e-3, val_frac=0.05, seed=0, log=print, teacher_w=0.0, lr_min=1e-4, l2=1e-5):
     key = "X" if model.fv == 2 else "X1"
     files = sorted(files)
-    rnd = random.Random(seed)
-    rnd.shuffle(files)
-    nv = max(1, int(len(files) * val_frac)) if len(files) > 4 else 0
-    vfiles, tfiles = files[:nv], files[nv:]
+    # A file is a validation file or a training file for good, decided by a
+    # hash of its path. (The loops used to draw a new split every
+    # generation: files the net had trained on came back as validation, the
+    # untrained net looked best on them, and most generations ended with the
+    # weights they started with.)
+    k = max(2, round(1 / val_frac)) if val_frac > 0 else 0
+    if k and len(files) > 4:
+        vfiles = [f for f in files if zlib.crc32(os.path.relpath(f, HERE).encode()) % k == 0]
+        tfiles = [f for f in files if zlib.crc32(os.path.relpath(f, HERE).encode()) % k != 0]
+    else:
+        vfiles, tfiles = [], files
     tr = load_files(tfiles, teacher_w, key)
     va = load_files(vfiles, teacher_w, key) if vfiles else {s: (None, None) for s in SIDES}
     res = {}
