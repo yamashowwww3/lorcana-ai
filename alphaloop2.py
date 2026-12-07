@@ -58,6 +58,10 @@ def main():
     ap.add_argument("--teacher", default="checkpoints/model_s10000.npz")
     ap.add_argument("--teacher-w", type=float, default=0.3)
     ap.add_argument("--teacher-gens", type=int, default=2)
+    ap.add_argument("--val-new", type=int, default=1,
+                    help="validate only on this loop's own games (no net has trained on them)")
+    ap.add_argument("--keep-start", type=int, default=0,
+                    help="1: keep the starting weights when no epoch beats them on validation")
     args = ap.parse_args()
 
     loop = os.path.join(HERE, "selfplay", args.name)
@@ -144,7 +148,10 @@ def main():
             t1 = time.time()
             m = Model.load(full(tp))
             vloss = train_model(m, files, epochs=args.epochs, lr=args.lr, lr_min=args.lr / 10, seed=gen * 10 + i,
-                                log=lambda x: log("   " + x), teacher_w=tw, l2=args.l2)
+                                log=lambda x: log("   " + x), teacher_w=tw, l2=args.l2,
+                                val_frac=0.125 if args.val_new else 0.05,
+                                val_only=os.path.join(HERE, "selfplay", args.name) + os.sep if args.val_new else None,
+                                keep_start=bool(args.keep_start))
             cand = f"checkpoints/{args.name}/cand_g{gen:02d}_t{i}.npz"
             m.meta["gen"] = gen
             m.save(full(cand), val_loss=vloss)

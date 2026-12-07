@@ -65,12 +65,16 @@ def logloss(net, X, y, bs=8192):
     return float(-(y * np.log(p) + (1 - y) * np.log(1 - p)).mean())
 
 
-def fit(net, X, y, Xv, yv, epochs=6, lr=1e-3, bs=512, seed=0, log=print, lr_min=1e-4, l2=1e-5):
+def fit(net, X, y, Xv, yv, epochs=6, lr=1e-3, bs=512, seed=0, log=print, lr_min=1e-4, l2=1e-5, keep_start=True):
+    """Returns the best validation loss; the net ends with the weights of the
+    best epoch. keep_start: the starting weights count as a candidate too
+    (with keep_start=False the net always ends trained, and the gate judges)."""
     rng = np.random.default_rng(seed)
     n = len(y)
     steps = max(1, n // bs)
-    best = (logloss(net, Xv, yv) if Xv is not None else None, net.get())
-    log(f"  start val {best[0]}")
+    v0 = logloss(net, Xv, yv) if Xv is not None else None
+    best = (v0, net.get()) if keep_start else (None, None)
+    log(f"  start val {v0}")
     for ep in range(epochs):
         # cosine decay from lr to lr_min over all epochs
         perm = rng.permutation(n)
@@ -85,12 +89,16 @@ def fit(net, X, y, Xv, yv, epochs=6, lr=1e-3, bs=512, seed=0, log=print, lr_min=
         log(f"  epoch {ep + 1}: train {np.mean(losses[-200:]):.4f} val {v} ({time.time() - t:.0f}s)")
         if v is not None and (best[0] is None or v < best[0]):
             best = (v, net.get())
-    if best[0] is not None:
+    if best[1] is not None:
         net.set(best[1])
     return best[0]
 
 
-def train_model(model, files, epochs=6, lr=1e-3, val_frac=0.05, seed=0, log=print, teacher_w=0.0, lr_min=1e-4, l2=1e-5):
+def train_model(model, files, epochs=6, lr=1e-3, val_frac=0.05, seed=0, log=print, teacher_w=0.0, lr_min=1e-4, l2=1e-5,
+                val_only=None, keep_start=True):
+    """val_only: a substring of the paths of the files that may be validation
+    files (the games of the running loop: no net has trained on them yet).
+    Older files then all go to training."""
     key = "X" if model.fv == 2 else "X1"
     files = sorted(files)
     # A file is a validation file or a training file for good, decided by a
@@ -100,8 +108,12 @@ def train_model(model, files, epochs=6, lr=1e-3, val_frac=0.05, seed=0, log=prin
     # weights they started with.)
     k = max(2, round(1 / val_frac)) if val_frac > 0 else 0
     if k and len(files) > 4:
-        vfiles = [f for f in files if zlib.crc32(os.path.relpath(f, HERE).encode()) % k == 0]
-        tfiles = [f for f in files if zlib.crc32(os.path.relpath(f, HERE).encode()) % k != 0]
+        def is_val(f):
+            if val_only and val_only not in os.path.abspath(f):
+                return False
+            return zlib.crc32(os.path.relpath(f, HERE).encode()) % k == 0
+        vfiles = [f for f in files if is_val(f)]
+        tfiles = [f for f in files if not is_val(f)]
     else:
         vfiles, tfiles = [], files
     tr = load_files(tfiles, teacher_w, key)
@@ -115,7 +127,8 @@ def train_model(model, files, epochs=6, lr=1e-3, val_frac=0.05, seed=0, log=prin
             res[s] = None
             continue
         log(f"{s}: {len(y)} train positions, {0 if yv is None else len(yv)} validation")
-        res[s] = fit(model.nets[s], X, y, Xv, yv, epochs=epochs, lr=lr, seed=seed, log=log, lr_min=lr_min, l2=l2)
+        res[s] = fit(model.nets[s], X, y, Xv, yv, epochs=epochs, lr=lr, seed=seed, log=log, lr_min=lr_min, l2=l2,
+                     keep_start=keep_start)
     return res
 
 
