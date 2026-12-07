@@ -19,3 +19,4 @@
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0@oracle", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 1000, "win_a": 0.569, "by_side": {"ES": 0.626, "RS": 0.512}, "sec": 286}
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0@known", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 2000, "win_a": 0.4915, "by_side": {"ES": 0.52, "RS": 0.463}, "sec": 589}
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0@checkpoints/hand_model.npz", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 2000, "win_a": 0.519, "by_side": {"ES": 0.551, "RS": 0.487}, "sec": 583}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0@checkpoints/hand_model.npz", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 2000, "win_a": 0.5115, "by_side": {"ES": 0.558, "RS": 0.465}, "sec": 809}
