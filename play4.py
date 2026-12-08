@@ -42,6 +42,16 @@ def get_model(path):
 def make_agent(spec, rng):
     s = dict(DEFAULT)
     s.update(spec)
+    if s.get("kind") == "v2":
+        # an ES/RS model of the earlier loops (features2), for ES vs RS games only
+        from model import Model
+        from search2 import SearchAgent2
+        p = s["path"] if os.path.isabs(s["path"]) else os.path.join(HERE, s["path"])
+        if ("v2", p) not in _CACHE:
+            _CACHE[("v2", p)] = Model.load(p)
+        return SearchAgent2(_CACHE[("v2", p)], s["width"], s["topk"], s["dets"], opp_width=s["opp_width"],
+                            eps=s["eps"], rng=rng, explore_turns=s["explore_turns"], temp=s["temp"],
+                            mull_eps=s["mull_eps"], alt_p=s["alt_p"], hold_p=s["hold_p"])
     m = get_model(s["path"])
     return SearchAgent4(m, s["width"], s["topk"], s["dets"], opp_width=s["opp_width"], eps=s["eps"], rng=rng,
                         explore_turns=s["explore_turns"], temp=s["temp"], mull_eps=s["mull_eps"],
@@ -78,7 +88,10 @@ def run_job(job):
             for x in samples[pi]:
                 X.append(x); win.append(w); margin.append(mg); turn.append(g.turn)
                 side.append(SIDE_ID[p.side]); opp.append(SIDE_ID[g.P[1 - pi].side]); first.append(g.first == pi)
-        for pi, (s_me, s_op, hand, put, fst, rnd) in mu:
+        for pi, lm in mu:
+            if len(lm) == 5:                 # an earlier ES/RS agent: (side, hand, put, first, rnd)
+                lm = (lm[0], g.P[1 - pi].side) + tuple(lm[1:])
+            s_me, s_op, hand, put, fst, rnd = lm
             mulls.append((s_me, s_op, hand, put, fst, 1.0 if g.winner == pi else 0.0, rnd))
     res = {"a": job["a"], "b": job["b"], "deck_a": da, "deck_b": db, "n": len(results), "wins_a": wins_a,
            "sec": round(time.time() - t0, 1)}

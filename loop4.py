@@ -39,6 +39,9 @@ def main():
     ap.add_argument("--pool-games", type=int, default=800)
     ap.add_argument("--gate-games", type=int, default=800)
     ap.add_argument("--bench-games", type=int, default=320)
+    ap.add_argument("--champion", default="checkpoints/league1/best_g02.npz",
+                    help="ES/RS model of the earlier loops: the best plays it in ES vs RS (yardstick)")
+    ap.add_argument("--champ-games", type=int, default=200)
     ap.add_argument("--gate-thr", type=float, default=0.52)
     ap.add_argument("--gate-margin", type=float, default=0.02)
     ap.add_argument("--max-files", type=int, default=900)
@@ -166,6 +169,14 @@ def main():
             bench = summarize(run_jobs(bj))
             log(f"gen {gen}: benchmark vs heuristic {bench['win_a']:.3f} by deck {bench['by_deck']} "
                 f"({time.time() - t3:.0f}s)")
+            if args.champion and args.champ_games:
+                t4 = time.time()
+                cj = match_jobs(spec(st["best"]), dict(spec(args.champion), kind="v2"), args.champ_games,
+                                seed=9600, out_prefix=os.path.join(gdir, "champ"), pairs=[("ES", "RS"), ("RS", "ES")])
+                ch = summarize(run_jobs(cj))
+                bench["champion"] = ch
+                log(f"gen {gen}: vs the ES/RS champion {args.champion} in ES vs RS: {ch['win_a']:.3f} "
+                    f"by deck {ch['by_deck']} ({time.time() - t4:.0f}s)")
         st["history"].append({"gen": gen, "gate": gs, "accept": accept, "best": st["best"], "bench": bench,
                               "val": vloss, "mull_val": mloss, "files": len(files)})
         st["gen"] = gen + 1
