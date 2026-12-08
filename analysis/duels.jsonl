@@ -30,3 +30,5 @@
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz~heuristic", "n": 400, "win_a": 0.97, "by_side": {"ES": 0.965, "RS": 0.975}, "sec": 45}
 {"a": "checkpoints/exp/ctrl_m02.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 1000, "win_a": 0.514, "by_side": {"ES": 0.534, "RS": 0.494}, "sec": 263}
 {"a": "checkpoints/exp/pure_m00.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 1000, "win_a": 0.54, "by_side": {"ES": 0.58, "RS": 0.5}, "sec": 270}
+{"a": "checkpoints/exp/pure_m00.npz:8,4,3,0", "b": "checkpoints/exp/ctrl_m02.npz:8,4,3,0", "n": 1000, "win_a": 0.508, "by_side": {"ES": 0.556, "RS": 0.46}, "sec": 244}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0+redraw=1", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 1000, "win_a": 0.496, "by_side": {"ES": 0.524, "RS": 0.468}, "sec": 217}
