@@ -1,5 +1,5 @@
 {
- "gen": 1,
+ "gen": 2,
  "best": "checkpoints/league1/best_g00.npz",
  "pool": [
   "checkpoints/model_s10000.npz:8,4,3,0",
@@ -80,6 +80,36 @@
     "checkpoints/exploit1/best_g03.npz:8,4,3,0": 0.5225,
     "checkpoints/exp/pure_m00.npz:8,4,3,0": 0.5175
    }
+  },
+  {
+   "gen": 1,
+   "best_before": "checkpoints/league1/best_g00.npz",
+   "cand": "checkpoints/league1/cand_g01.npz",
+   "alloc": {
+    "checkpoints/loop3/best_g04.npz:8,4,3,0": 262,
+    "checkpoints/exp/pure_m00.npz:8,4,3,0": 234,
+    "checkpoints/exploit1/best_g03.npz:8,4,3,0": 230,
+    "checkpoints/loop2/best_g04.npz:8,4,3,0": 224,
+    "checkpoints/loop3/best_g04.npz:8,4,3,0~hoard*0.5": 210,
+    "checkpoints/loop3/best_g04.npz:8,4,3,0~race*0.5": 208,
+    "checkpoints/loop3/best_g04.npz:8,4,3,0~balanced*1.0": 190,
+    "checkpoints/loop3/best_g04.npz:8,4,3,0~control*0.5": 170,
+    "checkpoints/loop/best_g01.npz:8,4,3,0": 168,
+    "checkpoints/model_s10000.npz:8,4,3,0": 104
+   },
+   "gate": {
+    "n": 1000,
+    "win_a": 0.49,
+    "by_side": {
+     "ES": 0.552,
+     "RS": 0.428
+    }
+   },
+   "val_loss": {
+    "ES": 0.3921910428147133,
+    "RS": 0.36648066009760055
+   },
+   "accept": false
   }
  ]
 }
