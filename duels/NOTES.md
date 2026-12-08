@@ -402,3 +402,60 @@ card fields: []
 - 「再戦」はページ全体を読み直すので、extract.js と `__lorcanaBridge()` は毎回入れ直す
 - ホバーのポップアップが隣の札にかぶる。ロケーションの上のキャラは札が重なる。
   一度マウスを遠くへ動かしてから、要素の座標（getBoundingClientRect）でホバーする
+
+---
+
+## 10. 66239f5 での続き（2026-12-09、AI 3戦目まで）
+
+- AI は `checkpoints/league1/best_g00.npz`。Bot RS（ノーマル、Infinity）に3連勝:
+  - 2戦目 20–3（先手、9ターン）gameId `01a25645-0a24-7ef4-8db4-cc0e6c5cbd0e`
+  - 3戦目 21–6（後手、11ターン）gameId `01a2564d-aa5f-79af-90b4-7e945256ef56`。5ターン目は勝率 0.05 だった
+- 直った点として確認できたもの:
+  - Ursula - Deceiver of All の2回目の歌の対象、Touch the Sky のキャラとロケーションの選択は `choose` で正しく出た
+  - samples_check: game1 と1戦目の記録は差分 0
+  - 「ID の無い札は名前で探す」（`find`）の step も出た
+- このセッションの Claude Code には `lorcana` の MCP が読み込まれていないので、前回と同じく
+  `mcp_server.advise/check` をローカル HTTP 経由で呼んだ
+
+### samples_check
+
+```
+2戦目: 117 states, 47 in my main phase, 3 with differences
+     3  singers 持つんだ熱い心: duels 1, engine 0
+     2  play 持つんだ熱い心: duels True (None), engine False
+3戦目: 175 states, 83 in my main phase, 0 with differences
+```
+2戦目の差分は6ターン目。相手の場にキャラがいない（アイテムだけ）とき、duels.ink は Strength of a Raging Fire
+（キャラ1体に3ダメージ）を、自分のキャラ（The Huntsman）を対象にしてプレイ・歌唱できるとしている。
+エンジンはプレイできないとしている。
+
+### AI の答えの問題
+
+1. **Ursula - Deceiver of All の WHAT A DEAL**: 「解決」のあと、捨て札から歌を選ぶ `select_card`（WHAT A DEAL）で
+   `判断できませんでした（'song'）。任意なら断る。`（`answer: decline`）。KeyError のように見える。
+   プランは歌い直す前提だったので、手で Let the Storm Rage On を選んだ。その後の対象選択は `choose` が出た（3戦目8ターン目）
+2. **Ursula - Deceiver の YOU'LL NEVER EVEN MISS IT**（相手の手札から歌を1枚捨てさせる、必須の `select_card`。
+   メッセージは `chooseCardToDiscard`）が「AIの対応外」。候補は相手の公開手札。このときは選べる札が1枚だけだった（3戦目10ターン目）
+3. **Elinor の COORDINATED EFFORTS**（ターン終了時の対象）:
+   - `select_trigger` と `select_target` が同時に出ているとき、3戦目6ターン目は「必須の選択…AIの対応外」（`answer: manual`）。
+     直前のプランでは Scrooge を選ぶことになっていた
+   - 10ターン目は `say` に対象が出るが、`choose` も `answer` も付かない
+   - Elinor が2体いて相手にキャラがいないとき、`answer: decline` だが、画面は「すべて解決／解決／解決」で「断る」が無い。
+     解決したら、何も対象にせず済んだ
+4. **Max Goof の PERSONAL SOUNDTRACK**（2戦目4ターン目）: `chooseTriggerOrder` では「解決（…戻してよい: 風よ吹け）」だったが、
+   「1インク支払って選ぶ」を押したあとの `select_card` では「使わない（断る）」になった。プランに合わせて戻した。
+   3戦目10ターン目は食い違いが無かったが、`select_card` に `choose` が付かない（`say` に名前だけ）
+5. プランの中身が step ごとに大きく変わる（例: 3戦目8ターン目、「インク: ディアブロ／石使いの召使い」と「シフト」が出たり消えたり）。
+   探索のばらつきだと思うが、記録しておく
+
+### 画面の操作
+
+- **シフト（捨てるコスト付き）**: 手札の札をシフト先のキャラにドラッグ →「捨てるカードを選択」で捨てる札をクリック →「Confirm Shift」。
+  `availableActions` に `shiftDiscardRequirement`、`validDiscardCards` が出る。シフトしたキャラはその手番にクエストできた
+- **相手の手札を見る効果**（Diablo - Maleficent's Spy の SCOUT AHEAD など）では「対戦相手の手札を見ました」のモーダルが出る。
+  「閉じる」を押すまでドラッグが効かない。同じ「閉じる」ボタンがシフトの捨て札選択にもあるので、押し分けに注意
+- このモーダルが開いている間、相手の公開手札も `[data-hand-card-id]` で取れてしまう（画面外の y がマイナスの位置）
+- ターン終了の確認ダイアログが続けて2回出ることがある（インクが余っているとき？）
+- クエスト・チャレンジ・移動のポップアップは、カード要素に `pointerover`/`mouseover` などのイベントを JS で送っても開く
+  （マウスを動かさなくてよい。重なった札でも確実）
+- 「後攻」を選ぶと「後攻にする」の確認が出る
