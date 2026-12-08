@@ -41,7 +41,7 @@ BOTH = {s: _BothFeatures(s) for s in ("ES", "RS")}
 
 DEFAULT = {"width": 8, "topk": 4, "dets": 3, "opp_width": 0, "temp": 0.0,
            "explore_turns": 0, "mull_eps": 0.0, "eps": 0.0, "prior": 0.0, "opp_policy": False,
-           "hand": None, "redraw": False}
+           "hand": None, "redraw": False, "alt_p": 0.0, "hold_p": 0.0}
 
 
 def get_model(path):
@@ -83,7 +83,8 @@ def make_agent(spec, rng):
     return SearchAgent2(m, s["width"], s["topk"], s["dets"], opp_width=s["opp_width"], eps=s["eps"],
                         rng=rng, explore_turns=s["explore_turns"], temp=s["temp"], mull_eps=s["mull_eps"],
                         opp_model=om, prior=s["prior"], opp_policy=bool(s["opp_policy"]),
-                        hand=hand, hand_model=hm, redraw=bool(s["redraw"]))
+                        hand=hand, hand_model=hm, redraw=bool(s["redraw"]),
+                        alt_p=s["alt_p"], hold_p=s["hold_p"])
 
 
 def run_job(job):

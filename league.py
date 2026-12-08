@@ -47,6 +47,9 @@ def main():
     ap.add_argument("--measure-games", type=int, default=400)
     ap.add_argument("--gate-games", type=int, default=1000)
     ap.add_argument("--gate-thr", type=float, default=0.52)
+    ap.add_argument("--gate-margin", type=float, default=0.02,
+                    help="after the first gate games: clear pass above thr+margin, clear fail below thr-margin, "
+                         "otherwise as many games again and the total decides")
     ap.add_argument("--guard-k", type=int, default=3)
     ap.add_argument("--guard-games", type=int, default=600)
     ap.add_argument("--guard-tol", type=float, default=0.03)
@@ -60,6 +63,8 @@ def main():
     ap.add_argument("--temp", type=float, default=0.03)
     ap.add_argument("--explore-turns", type=int, default=3)
     ap.add_argument("--mull-eps", type=float, default=0.1)
+    ap.add_argument("--alt-p", type=float, default=0.05, help="exploration: take the 2nd/3rd best plan")
+    ap.add_argument("--hold-p", type=float, default=0.05, help="exploration: hold one playable card for a turn")
     ap.add_argument("--push", type=int, default=1)
     args = ap.parse_args()
 
@@ -82,7 +87,8 @@ def main():
     def spec(agent, explore=False):
         s = parse(agent)
         if explore:
-            s.update(temp=args.temp, explore_turns=args.explore_turns, mull_eps=args.mull_eps)
+            s.update(temp=args.temp, explore_turns=args.explore_turns, mull_eps=args.mull_eps,
+                     alt_p=args.alt_p, hold_p=args.hold_p)
         return s
 
     def save():
@@ -152,6 +158,11 @@ def main():
         gj = match_jobs(spec(me(cand)), spec(me(st["best"])), args.gate_games, seed=8300 + gen,
                         out_prefix=os.path.join(gdir, "gate"), record=True)
         gs = summarize(run_jobs(gj))
+        if abs(gs["win_a"] - args.gate_thr) < args.gate_margin:     # unclear: play as many again
+            log(f"gen {gen}: gate {gs['win_a']:.3f} unclear, {args.gate_games} more games")
+            gj += match_jobs(spec(me(cand)), spec(me(st["best"])), args.gate_games, seed=8350 + gen,
+                             out_prefix=os.path.join(gdir, "gate2"), record=True)
+            gs = summarize(run_jobs(gj))
         rec = {"gen": gen, "best_before": st["best"], "cand": cand, "alloc": alloc, "gate": gs,
                "val_loss": vloss}
         log(f"gen {gen}: gate {gs['win_a']:.3f} (ES {gs['by_side']['ES']:.2f}, RS {gs['by_side']['RS']:.2f}) "

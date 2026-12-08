@@ -86,12 +86,14 @@ def sig(c, pi):
     )
 
 
-def beam_turn(model, root, pi, width, want_paths=True, prior=0.0):
+def beam_turn(model, root, pi, width, want_paths=True, prior=0.0, ban=None):
     """Explore pi's turn from `root` (a determinised clone).
     Returns a list of (end_state, path) with distinct end states; path is a
     list of (sig before action, action) when want_paths.
     prior > 0 (needs policy nets): the beam keeps the children with the best
-    value + prior * log(policy probability of the move among its siblings)."""
+    value + prior * log(policy probability of the move among its siblings).
+    ban: a card key that is neither played nor inked this turn (exploration:
+    "hold this card")."""
     side = root.P[pi].side
     use_prior = prior > 0 and model.pnets is not None
     beam = [(root, [])]
@@ -100,7 +102,11 @@ def beam_turn(model, root, pi, width, want_paths=True, prior=0.0):
         children, parent, seen = [], [], set()
         for bi, (s, path) in enumerate(beam):
             s_sig = sig(s, pi) if want_paths else None
-            for a in s.legal_actions():
+            acts = s.legal_actions()
+            if ban is not None:
+                kept = [a for a in acts if not (a[0] in ("play", "ink") and a[1] == ban)]
+                acts = kept or acts
+            for a in acts:
                 c = s.clone()
                 c.step(a)
                 p2 = path + [(s_sig, a)] if want_paths else path
@@ -185,7 +191,7 @@ def beam_opp_turn(model, c, pi_opp, width):
 class SearchAgent2:
     def __init__(self, model, width=8, topk=4, dets=3, opp_width=0, eps=0.0, rng=None,
                  explore_turns=0, temp=0.0, mull_eps=0.0, opp_model=None, prior=0.0, opp_policy=False,
-                 hand=None, hand_model=None, redraw=False):
+                 hand=None, hand_model=None, redraw=False, alt_p=0.0, hold_p=0.0):
         self.model = model
         self.opp_model = opp_model or model   # how I imagine the opponent plays
         self.width, self.topk, self.dets, self.opp_width = width, topk, dets, opp_width
@@ -205,6 +211,12 @@ class SearchAgent2:
         # turn is played 1-ply with what was drawn. Plans that rely on a lucky
         # draw lose value; drawing first and then choosing gains it.
         self.redraw = redraw
+        # exploration for self-play: with probability alt_p a plan is taken
+        # among the 2nd/3rd best; with probability hold_p per turn one card
+        # that could be played is held back for the whole turn (tries
+        # "waiting", which the search otherwise never does)
+        self.alt_p, self.hold_p = alt_p, hold_p
+        self.hold = (None, None)
         self.plan = []
         self.last_mull = None
         self.stats = {"plans": 0}
@@ -246,13 +258,13 @@ class SearchAgent2:
             return self.rng.choice(acts)
         return a
 
-    def evaluate_plans(self, g, pi):
+    def evaluate_plans(self, g, pi, ban=None):
         """Returns [(value, end_state, path)] for the candidate plans, best first."""
         self.stats["plans"] += 1
         side = g.P[pi].side
         hw = self.hand_model.weights(g, pi) if self.hand_model is not None else None
         root = det_clone(g, pi, self.hand, hw)
-        uniq = beam_turn(self.model, root, pi, self.width, prior=self.prior)
+        uniq = beam_turn(self.model, root, pi, self.width, prior=self.prior, ban=ban)
         wins = [(c, p) for c, p in uniq if c.winner == pi]
         if wins and not (self.redraw and self.dets > 0):
             return [(1.0, wins[0][0], wins[0][1])]
@@ -305,7 +317,19 @@ class SearchAgent2:
         return c
 
     def plan_turn(self, g, pi):
-        res = self.evaluate_plans(g, pi)
+        ban = None
+        if self.hold_p:
+            if self.hold[0] != g.turn and not g.pending:
+                card = None
+                if self.rng.random() < self.hold_p:
+                    cards = sorted({a[1] for a in g.legal_actions() if a[0] == "play"})
+                    card = self.rng.choice(cards) if cards else None
+                self.hold = (g.turn, card)
+            if self.hold[0] == g.turn:
+                ban = self.hold[1]
+        res = self.evaluate_plans(g, pi, ban=ban)
+        if self.alt_p and len(res) > 1 and self.rng.random() < self.alt_p:
+            return list(res[self.rng.randrange(1, min(3, len(res)))][2])
         if (self.temp > 0 and len(res) > 1 and g.P[pi].turns_taken < self.explore_turns):
             vs = np.array([r[0] for r in res])
             w = np.exp((vs - vs.max()) / self.temp)
