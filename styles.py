@@ -15,6 +15,12 @@ different idea of what matters:
 They play the decks competently (the search finds combos and lethal) but
 with priorities unlike the learned AI. The mulligan uses the base model's
 mulligan nets.
+
+Pure styles turned out weak (the learned AI beats them 93-100%), so a
+style can also be laid on top of a learned net: "race*0.5" judges a
+position by the net's opinion plus 0.5 x the race formula (in logit
+units). These are strong players with a different personality: more
+eager to race, to fight for the board, or to keep cards.
 """
 import math
 
@@ -68,10 +74,14 @@ def score(style, g, pi):
 
 
 class StyleModel:
-    """Drop-in replacement for model.Model inside SearchAgent2."""
+    """Drop-in replacement for model.Model inside SearchAgent2.
+    style: "race" (formula only) or "race*0.5" (base net + 0.5 x formula)."""
 
     def __init__(self, style, base):
-        self.style = style
+        name, _, lam = style.partition("*")
+        self.style = name
+        self.lam = float(lam) if lam else None
+        self.base = base
         self.mnets = base.mnets
         self.pnets = None
         self.fv = base.fv
@@ -80,10 +90,16 @@ class StyleModel:
 
     def values(self, side, pi, states):
         out = np.zeros(len(states))
+        if self.lam is not None:
+            v = np.clip(self.base.values(side, pi, states), 1e-4, 1 - 1e-4)
+            z = np.log(v / (1 - v))
         for i, c in enumerate(states):
             if c.winner is not None:
                 out[i] = 1.0 if c.winner == pi else 0.0
-            else:
-                out[i] = 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, score(self.style, c, pi)))))
+                continue
+            x = score(self.style, c, pi)
+            if self.lam is not None:
+                x = z[i] + self.lam * x
+            out[i] = 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, x))))
         self.n_evals += len(states)
         return out

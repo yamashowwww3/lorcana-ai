@@ -33,6 +33,16 @@ POOL = [
     B + ":8,4,3,0~balanced",
     B + "~heuristic",
 ]
+# Strong players with another personality: the learned net plus a style
+# formula (styles.py). The pure styles above lose 93-100% to the learned AI.
+STYLED = [
+    B + ":8,4,3,0~race*0.5",
+    B + ":8,4,3,0~control*0.5",
+    B + ":8,4,3,0~hoard*0.5",
+    B + ":8,4,3,0~balanced*1.0",
+    "checkpoints/loop/best_g01.npz:8,4,3,0",      # first loop's best (another ancestor)
+]
+POOLS = {"base": POOL, "styled": STYLED, "all": POOL[:3] + STYLED}
 
 
 def main():
@@ -40,10 +50,10 @@ def main():
     ap.add_argument("agent")
     ap.add_argument("--n", type=int, default=400)
     ap.add_argument("--tag", required=True)
-    ap.add_argument("--pool", default=";".join(POOL), help="agents separated by ;")
+    ap.add_argument("--pool", default="base", help="a pool name (base, styled, all) or agents separated by ;")
     ap.add_argument("--seed", type=int, default=31)
     args = ap.parse_args()
-    pool = [p for p in args.pool.split(";") if p]
+    pool = POOLS.get(args.pool) or [p for p in args.pool.split(";") if p]
     out_json = os.path.join(HERE, "analysis", f"bench_{args.tag}.json")
     rows = []
     for j, opp in enumerate(pool):

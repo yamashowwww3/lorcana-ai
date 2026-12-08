@@ -25,3 +25,6 @@
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/model_final.npz:8,4,3,0", "n": 400, "win_a": 0.7325, "by_side": {"ES": 0.745, "RS": 0.72}, "sec": 64}
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0~race", "n": 400, "win_a": 0.9275, "by_side": {"ES": 0.955, "RS": 0.9}, "sec": 49}
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0~control", "n": 400, "win_a": 0.9275, "by_side": {"ES": 0.925, "RS": 0.93}, "sec": 53}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0~hoard", "n": 400, "win_a": 0.9975, "by_side": {"ES": 1.0, "RS": 0.995}, "sec": 44}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0~balanced", "n": 400, "win_a": 0.885, "by_side": {"ES": 0.88, "RS": 0.89}, "sec": 60}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz~heuristic", "n": 400, "win_a": 0.97, "by_side": {"ES": 0.965, "RS": 0.975}, "sec": 45}
