@@ -265,6 +265,14 @@ look_select_multi_type, scry_choice, order_cards, reveal_compare_conditional_pla
   自分のデッキに戻すには「ボット戦を終了」→ ホームの「ボットと対戦」から選び直す
 - Judy Hopps - Lead Detective（自分の手番中、探偵に Resist +2）がいると、`challengeTargetInfo` の
   `damageToAttacker` / `attackerResistReduction` に反映される
+- 4戦目（gameId `01a25606-d254-71f5-8b7b-9b4a5c619a0d`、replayId `01a25606-d256-7bee-9ed0-d7b193ce19d8`）は
+  es で打ち、7–21 で負けた。Bot のデッキは `bot-meta-ja-pawpsicles-aggro`（Lilo - Bundled Up ×2、Alice - Savvy Sailor、
+  Splatter Phoenix、Pete、Calhoun、Pawpsicle）。「ランダムデッキ」は毎回違うデッキになる
+- Malicious, Mean, and Scary（相手キャラ全員にダメージ・カウンター1つ）は、Lilo - Bundled Up の
+  「相手のターン中、最初にダメージを受けるとき受けない」で防がれた（このエンジンではカウンターを置くのもダメージ扱い）。
+  そのかわり盾は消費されるので、続けて Let the Storm Rage On を撃てば落とせた
+- 手札が減ると手札の座標が変わり、直前にホバーしていた札が持ち上がったままだとドラッグが空振りする。
+  ドラッグの前にマウスを遠くへ動かしてから `__hand()` で座標を取り直す
 - ポップアップがほかのカードの上に開いたままだと、隣のカードにホバーしても前のカードのポップアップが残る。
   一度遠くへマウスを動かして閉じてからホバーし直す
 - Space キーでのターン終了は効かなかった（設定が必要かもしれない）
