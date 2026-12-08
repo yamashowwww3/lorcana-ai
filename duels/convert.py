@@ -1,0 +1,727 @@
+"""duels.ink <-> engine.py.
+
+* `compact(game)`: a duels.ink game state (the `game` of a `game_update`
+  WebSocket message, or the `game` prop of the board's React component)
+  -> a small JSON of what the AI needs ("compact state", version 1).
+  duels/extract.js builds the same JSON inside the page.
+* `to_engine(state)`: compact state (or a raw duels.ink game) -> an engine
+  Game seen from my side, plus the table instanceId <-> engine uid.
+  Hidden cards (the opponent's hand and deck, face-down ink, my deck order)
+  are dealt at random from the deck lists; the search re-deals them anyway.
+* `step_info(...)`: an engine action -> what to do on duels.ink (Japanese
+  text, instanceIds, the duels.ink action JSON).
+* `check(state)`: compares the engine's legal moves with duels.ink's
+  `availableActions` (rule differences and conversion bugs show up here).
+
+Only the 39 cards of the two decks (Emerald/Steel, Ruby/Sapphire) exist in
+the engine; any other card raises UnsupportedCard.
+
+Field names marked "unverified" below are guesses from the bundle and
+must be checked against recorded states (duels/samples/).
+"""
+import difflib
+import json
+import os
+import random
+import re
+import sys
+from collections import Counter
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+from engine import DECKS, DEFS, KEYS, Card, Game  # noqa: E402
+
+DATA = os.path.join(HERE, "data")
+
+
+class UnsupportedCard(Exception):
+    pass
+
+
+# ------------------------------------------------------------------ card names and ids
+EN = {
+    "diablo_spy": "Diablo - Maleficent's Spy",
+    "ursula_dec": "Ursula - Deceiver",
+    "diablo_servant": "Diablo - Stone Servant",
+    "toulouse": "Toulouse - Rough and Tumble",
+    "ancient_ways": "Keep the Ancient Ways",
+    "touch_sky": "Touch the Sky",
+    "ursula_all": "Ursula - Deceiver of All",
+    "max_goof": "Max Goof - Rebellious Teen",
+    "huntsman": "The Huntsman - On the Queen's Orders",
+    "diablo_herald": "Diablo - Devoted Herald",
+    "pete": "Pete - Games Referee",
+    "malicious": "Malicious, Mean, and Scary",
+    "raging_fire": "Strength of a Raging Fire",
+    "storm": "Let the Storm Rage On",
+    "muses": "The Muses - Proclaimers of Heroes",
+    "elinor": "Elinor - Renowned Diplomat",
+    "paradise": "Paradise Falls - Exotic Destination",
+    "orb": "Vitalisphere",
+    "pawpsicle": "Pawpsicle",
+    "liquidator": "Liquidator - Iced Over",
+    "jebidiah": "Jebidiah Farnsworth - Cookie",
+    "hide_away": "Hide Away",
+    "azurite": "Sail the Azurite Sea",
+    "basil": "Basil's Magnifying Glass",
+    "coil": "Sapphire Coil",
+    "inkrunner": "Inkrunner",
+    "trap": "Hidden Trap",
+    "belle": "Belle - Apprentice Inventor",
+    "brawl": "Brawl",
+    "quill": "Fishbone Quill",
+    "maurice": "Maurice's Workshop",
+    "scrooge": "Scrooge McDuck - Resourceful Miser",
+    "ariel": "Ariel - Collector of Oddities",
+    "tamatoa_gorgeous": "Tamatoa - Happy as a Clam",
+    "scar": "Scar - Vicious Cheater",
+    "be_prepared": "Be Prepared",
+    "dime": "Lucky Dime",
+    "sisu": "Sisu - Empowered Sibling",
+    "tamatoa_shiny": "Tamatoa - So Shiny!",
+}
+
+
+def norm(s):
+    return re.sub(r"[\W_]+", "", str(s)).lower()
+
+
+def _file_name(f):
+    """'071_DLCS4_CEC_Diablo_MaleficentsSpy_JA' -> 'diablomaleficentsspy'."""
+    parts = f.split("_")[2:-1]
+    if parts and re.fullmatch(r"[A-Z]{2,5}", parts[0]):
+        parts = parts[1:]
+    return norm("".join(parts))
+
+
+NAME2KEY = {}
+for _f, _k in KEYS.items():
+    NAME2KEY[_file_name(_f)] = _k
+for _k, _n in EN.items():
+    NAME2KEY[norm(_n)] = _k
+for _k, _d in DEFS.items():
+    NAME2KEY[norm(_d.jp)] = _k                     # Japanese: card name + version
+    NAME2KEY.setdefault(norm(_d.jp.replace("／", "")), _k)
+
+# definitionId = "<set>-<number>" in English numbering. Guesses from the
+# card data (sets_order // 100, collector_number), checked: 4-71.
+# Learned pairs (an id seen together with a name) go to duels/idmap.json.
+ID2KEY = {}
+for _fn in ("emerald_steel.json", "ruby_sapphire.json"):
+    for _raw in json.load(open(os.path.join(DATA, _fn), encoding="utf-8"))["cards"]:
+        if _raw["sets_order"] % 100 == 0:
+            ID2KEY[f"{_raw['sets_order'] // 100}-{_raw['collector_number']}"] = KEYS[_raw["card_file"]]
+IDMAP_FILE = os.path.join(HERE, "duels", "idmap.json")
+if os.path.exists(IDMAP_FILE):
+    ID2KEY.update(json.load(open(IDMAP_FILE, encoding="utf-8")))
+
+
+BASE2KEYS = {}
+for _k, _n in EN.items():
+    BASE2KEYS.setdefault(norm(_n.split(" - ")[0]), []).append(_k)
+
+
+def key_by_name(name, cost=None):
+    """Engine key from an English or Japanese card name. Falls back to a
+    close spelling, then to the character name alone when only one of the
+    39 cards has it (English versions are not all verified), with the cost
+    to tell versions apart."""
+    n = norm(name)
+    if n in NAME2KEY:
+        return NAME2KEY[n]
+    close = difflib.get_close_matches(n, list(NAME2KEY), n=1, cutoff=0.85)
+    if close:
+        return NAME2KEY[close[0]]
+    ks = BASE2KEYS.get(norm(str(name).split(" - ")[0]), [])
+    if cost is not None:
+        ks = [k for k in ks if DEFS[k].cost == cost]
+    return ks[0] if len(ks) == 1 else None
+
+
+def card_key(def_id, name=None, names=None):
+    """Engine key of a duels.ink card (by name when known, else by id).
+    names: definitionId -> name, or -> [name, cost]."""
+    name = name or (names or {}).get(def_id)
+    cost = None
+    if isinstance(name, (list, tuple)):
+        name, cost = name[0], (name[1] if len(name) > 1 else None)
+    if name:
+        k = key_by_name(name, cost)
+        if k is None:
+            raise UnsupportedCard(f"{name} ({def_id})")
+        if def_id and ID2KEY.get(def_id) != k:
+            ID2KEY[def_id] = k
+            _LEARNED[def_id] = k
+        return k
+    if def_id in ID2KEY:
+        return ID2KEY[def_id]
+    raise UnsupportedCard(f"unknown definitionId {def_id} (no name given)")
+
+
+_LEARNED = {}
+
+
+def save_learned():
+    """Writes id -> key pairs learned from names (duels/idmap.json)."""
+    if not _LEARNED:
+        return
+    cur = json.load(open(IDMAP_FILE, encoding="utf-8")) if os.path.exists(IDMAP_FILE) else {}
+    cur.update(_LEARNED)
+    json.dump(dict(sorted(cur.items())), open(IDMAP_FILE, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    _LEARNED.clear()
+
+
+def jp(k):
+    return DEFS[k].jp
+
+
+def label(k):
+    return f"{DEFS[k].jp}（{EN[k]}）"
+
+
+# ------------------------------------------------------------------ duels.ink game -> compact state
+LOC_FIELDS = ("locationInstanceId", "atLocationInstanceId", "atLocationId", "locationId", "atLocation",
+              "location")   # unverified: which one duels.ink uses
+
+
+def _name_of(c):
+    for f in ("fullName", "name", "cardName"):
+        if c.get(f):
+            return c[f]
+    d = c.get("definition") or c.get("cardDefinition")
+    if isinstance(d, dict):
+        return _name_of(d)
+    return None
+
+
+def _def_of(c):
+    if isinstance(c, str):
+        return c
+    for f in ("definitionId", "cardId", "defId"):
+        if c.get(f):
+            return c[f]
+    d = c.get("definition") or c.get("card")
+    if isinstance(d, dict):
+        return _def_of(d)
+    return None
+
+
+def _card(c, names):
+    if isinstance(c, dict) and isinstance(c.get("card"), dict) and "instanceId" not in c:
+        c = c["card"]
+    d = _def_of(c)
+    n = _name_of(c) if isinstance(c, dict) else None
+    if d and n:
+        names[d] = [n, c.get("cost")] if isinstance(c.get("cost"), int) else n
+    if not isinstance(c, dict):
+        return {"d": d}
+    loc = None
+    for f in LOC_FIELDS:
+        v = c.get(f)
+        if v:
+            loc = v.get("instanceId") if isinstance(v, dict) else v
+            break
+    under = []
+    for u in c.get("cardsUnder") or []:
+        ud = _def_of(u)
+        un = _name_of(u) if isinstance(u, dict) else None
+        if ud and un:
+            names[ud] = un
+        under.append(ud)
+    out = {"d": d, "i": c.get("instanceId"), "dmg": c.get("damage") or 0, "ex": bool(c.get("exerted")),
+           "new": bool(c.get("justPlayed")), "u": under, "loc": loc}
+    if c.get("appliedEffects"):
+        out["eff"] = c["appliedEffects"]
+    return out
+
+
+def _ink(x, names):
+    if isinstance(x, dict) and x.get("hidden") is False and x.get("card"):
+        return {"d": _card(x["card"], names)["d"], "ex": bool(x.get("exerted"))}
+    if isinstance(x, dict) and "hidden" not in x and _def_of(x):
+        return {"d": _card(x, names)["d"], "ex": bool(x.get("exerted"))}
+    return {"d": None, "ex": bool(x.get("exerted")) if isinstance(x, dict) else False}
+
+
+def _player(p, names, me):
+    out = {"lore": p.get("lore", 0), "deckCount": p.get("deckCount"),
+           "field": [_card(c, names) for c in p.get("field") or []],
+           "items": [_card(c, names) for c in p.get("items") or []],
+           "locations": [_card(c, names) for c in p.get("locations") or []],   # unverified (maybe in field)
+           "inkwell": [_ink(x, names) for x in p.get("inkwell") or []],
+           "discard": [_card(c, names)["d"] for c in p.get("discard") or []]}
+    if me:
+        out["hand"] = [_card(c, names) for c in p.get("hand") or []]
+    else:
+        out["handCount"] = p.get("handCount", len(p.get("hand") or []))
+        rh = p.get("revealedHand")
+        out["revealedHand"] = [_card(c, names)["d"] for c in rh] if rh else None
+        if p.get("activePlayRestrictions"):
+            out["restrictions"] = p["activePlayRestrictions"]
+    return out
+
+
+def compact(game):
+    """Raw duels.ink game (WebSocket or React form) -> compact state."""
+    if game.get("v") == 1:
+        return game
+    if "game" in game and isinstance(game["game"], dict):
+        game = game["game"]
+    names = {}
+    st = {"v": 1, "id": game.get("id"), "stateVersion": game.get("stateVersion"), "status": game.get("status"),
+          "viewingAs": game.get("viewingAs"), "currentPlayer": game.get("currentPlayer"),
+          "firstPlayer": game.get("firstPlayer"), "turnNumber": game.get("turnNumber"),
+          "hasInkedThisTurn": bool(game.get("hasInkedThisTurn")), "winner": game.get("winner"),
+          "me": _player(game.get("myPlayer") or {}, names, True),
+          "opp": _player(game.get("opponent") or {}, names, False),
+          "aa": game.get("availableActions") or {},
+          "prompts": game.get("pendingPrompts") or [],
+          "mull": game.get("mulliganState")}
+    st["names"] = names
+    return st
+
+
+# ------------------------------------------------------------------ compact state -> engine
+class Conv:
+    """Result of to_engine: the game and the instanceId <-> uid tables."""
+
+    def __init__(self):
+        self.g = None
+        self.me = None              # my player index in the engine (0 = ES, 1 = RS)
+        self.uid2iid = {}
+        self.iid2uid = {}
+        self.hand_iids = {}         # key -> [instanceIds of my hand cards with that key]
+        self.iid2key = {}
+        self.warnings = []
+
+
+def _keys_of(cards, names):
+    return [card_key(c["d"], None, names) for c in cards]
+
+
+def _side_of(keys):
+    es = sum(1 for k in keys if k in DECKS["ES"])
+    rs = sum(1 for k in keys if k in DECKS["RS"])
+    return "ES" if es >= rs else "RS"
+
+
+def _minus(pool, keys, conv, who):
+    pool = Counter(pool)
+    for k in keys:
+        if pool[k] > 0:
+            pool[k] -= 1
+        else:
+            conv.warnings.append(f"{who}: more {k} seen than in the deck list")
+    return list(pool.elements())
+
+
+def to_engine(state, seed=0):
+    st = compact(state)
+    names = st.get("names") or {}
+    conv = Conv()
+    rng = random.Random(seed)
+    me, op = st["me"], st["opp"]
+    mine_seen = (_keys_of(me["hand"], names) + _keys_of(me["field"] + me["items"] + me["locations"], names)
+                 + [card_key(d, None, names) for d in me["discard"] if d])
+    my_side = _side_of(mine_seen)
+    op_side = "RS" if my_side == "ES" else "ES"
+    pm = 0 if my_side == "ES" else 1
+    conv.me = pm
+    g = Game(seed=seed)
+    g.rng = random.Random(seed + 1)
+    g.sim = False
+    g.phase = "main" if st.get("status") != "mulligan" else "mulligan"
+    g.pending = []
+    g.ending = False
+    g.winner = None
+    va = st.get("viewingAs") or 1
+    side_of_seat = lambda seat: pm if seat == va else 1 - pm   # noqa: E731
+    g.first = side_of_seat(st.get("firstPlayer") or va)
+    g.active = side_of_seat(st.get("currentPlayer") or va)
+    k = max(1, st.get("turnNumber") or 1)
+    g.turn = 2 * (k - 1) + (1 if g.active == g.first else 2)
+    if st.get("winner"):
+        g.winner = side_of_seat(st["winner"])
+    g.uid = 0
+    aa = st.get("aa") or {}
+    acards = aa.get("cards") or {}
+
+    for pi, side, P, mine in ((pm, my_side, me, True), (1 - pm, op_side, op, False)):
+        p = g.P[pi]
+        p.side = side
+        p.lore = P.get("lore") or 0
+        p.chars, p.items, p.locs = [], [], []
+        board = P["field"] + P["items"] + P["locations"]
+        seen = []
+        for c in board:
+            key = card_key(c["d"], None, names)
+            card = Card(0, key)
+            g.uid += 1
+            card.uid = g.uid
+            conv.uid2iid[card.uid] = c.get("i")
+            conv.iid2uid[c.get("i")] = card.uid
+            conv.iid2key[c.get("i")] = key
+            card.exerted = bool(c.get("ex"))
+            card.damage = int(c.get("dmg") or 0)
+            card.dry = not c.get("new")
+            card.under = [card_key(u, None, names) for u in c.get("u") or [] if u]
+            seen += [key] + card.under
+            {"char": p.chars, "item": p.items, "loc": p.locs, "action": p.chars}[DEFS[key].type].append(card)
+        p.discard = [card_key(d, None, names) for d in P["discard"] if d]
+        seen += p.discard
+        ink_known = [card_key(x["d"], None, names) for x in P["inkwell"] if x.get("d")]
+        n_hidden_ink = sum(1 for x in P["inkwell"] if not x.get("d"))
+        seen += ink_known
+        if mine:
+            p.hand = _keys_of(P["hand"], names)
+            for c in P["hand"]:
+                conv.hand_iids.setdefault(card_key(c["d"], None, names), []).append(c.get("i"))
+                conv.iid2key[c.get("i")] = card_key(c["d"], None, names)
+            seen += p.hand
+            p.known = []
+        else:
+            rh = [card_key(d, None, names) for d in (P.get("revealedHand") or []) if d]
+            seen += rh
+        unseen = _minus(DECKS[side], seen, conv, side)
+        rng.shuffle(unseen)
+        # face-down ink: inkable cards from the unseen ones
+        hidden_ink = []
+        for x in list(unseen):
+            if len(hidden_ink) >= n_hidden_ink:
+                break
+            if DEFS[x].inkable:
+                hidden_ink.append(x)
+                unseen.remove(x)
+        p.inked = ink_known + hidden_ink
+        p.ink = len(P["inkwell"])
+        if not mine:
+            n = int(P.get("handCount") or 0)
+            extra = max(0, n - len(rh))
+            p.hand = rh + unseen[:extra]
+            p.known = list(rh)
+            unseen = unseen[extra:]
+        dc = P.get("deckCount")
+        if dc is not None and dc != len(unseen):
+            conv.warnings.append(f"{side}: deck {len(unseen)} by the list, {dc} on duels.ink")
+            if dc < len(unseen):
+                unseen = unseen[:dc]
+            else:
+                pad = list(DECKS[side])
+                while len(unseen) < dc:
+                    unseen.append(rng.choice(pad))
+        p.deck = unseen
+        p.ink_ready = sum(1 for x in P["inkwell"] if not x.get("ex"))
+        p.ink_used = 0
+        p.ink_extra = 0
+        p.lock_actions = p.lock_items = False
+        p.played = 0
+        p.mull_n = 0
+        p.hist = ()
+        p.stats = None
+    # who has taken how many turns
+    other = 1 - g.active
+    g.P[g.active].turns_taken = k
+    g.P[other].turns_taken = k if other == g.first else k - 1
+    _fix_locations(g, conv, st)
+    # my turn: ink, locks, temporary effects from availableActions
+    mine = g.P[pm]
+    if g.active == pm:
+        if "availableInk" in aa:
+            mine.ink_ready = int(aa["availableInk"])
+        mine.ink_used = 1 if st.get("hasInkedThisTurn") else 0
+        if "remainingInkActions" in aa:
+            mine.ink_extra = max(0, int(aa["remainingInkActions"]) + mine.ink_used - 1)
+        for r in aa.get("activePlayRestrictions") or []:
+            bt = r.get("blockedTypes") or []
+            mine.lock_actions |= "action" in bt
+            mine.lock_items |= "item" in bt
+        _temp_effects(g, conv, acards)
+        # locks I put on the opponent this turn (they last through its turn)
+        o = g.P[1 - pm]
+        for c in mine.chars:
+            if c.key in ("pete", "toulouse") and not c.dry:
+                o.lock_actions = True
+    for r in (st["opp"].get("restrictions") or []):
+        bt = r.get("blockedTypes") or []
+        g.P[1 - pm].lock_actions |= "action" in bt
+        g.P[1 - pm].lock_items |= "item" in bt
+    conv.g = g
+    return conv
+
+
+def _fix_locations(g, conv, st):
+    """Characters at a location (the location's uid in Card.loc)."""
+    for P in (st["me"], st["opp"]):
+        for c in P["field"]:
+            if c.get("loc") and c.get("i") in conv.iid2uid:
+                lu = conv.iid2uid.get(c["loc"])
+                _, _, card = g.find(conv.iid2uid[c["i"]])
+                if card is not None and lu is not None:
+                    card.loc = lu
+
+
+def _temp_effects(g, conv, acards):
+    """Strength changes, Rush, Alert and "can't quest" of my characters,
+    read back from availableActions (they are not in the card data)."""
+    pm = conv.me
+    o = g.P[1 - pm]
+    opp_tmp = {}
+    for c in g.P[pm].chars:
+        a = acards.get(conv.uid2iid.get(c.uid)) or {}
+        if "effectiveStrength" in a:
+            c.tmpS = 0
+            c.tmpS = int(a["effectiveStrength"]) - g.strength(pm, c)
+        if a.get("canChallenge") and not c.dry and not c.d.rush:
+            c.rush_t = True
+        targets = set(a.get("validChallengeTargets") or [])
+        if not c.d.evasive:
+            for t in o.chars:
+                if t.d.evasive and conv.uid2iid.get(t.uid) in targets:
+                    c.alert_t = True
+        if (not c.exerted and c.dry and not c.d.reckless and a and a.get("canQuest") is False
+                and "canQuest" in a):
+            c.noquest_t = True
+        for info in a.get("challengeTargetInfo") or []:
+            if "damageToAttacker" in info:
+                opp_tmp[info.get("instanceId")] = int(info["damageToAttacker"])
+    for t in o.chars:
+        iid = conv.uid2iid.get(t.uid)
+        if iid in opp_tmp:
+            t.tmpS = 0
+            t.tmpS = opp_tmp[iid] - max(0, g.strength(1 - pm, t))
+
+
+# ------------------------------------------------------------------ engine action -> duels.ink step
+def _iid(conv, uid):
+    if uid is None:
+        return None
+    return conv.uid2iid.get(uid) or f"new:{uid}"
+
+
+def _uname(g, uid, en=True):
+    """Name of a card on the board; with its place (n-th of that name,
+    in the order duels.ink lists them) when there are several."""
+    pi, zone, c = g.find(uid)
+    if c is None:
+        return str(uid)
+    same = [x for x in zone if x.key == c.key]
+    tag = f"〔{same.index(c) + 1}枚目〕" if len(same) > 1 else ""
+    return (label(c.key) if en else jp(c.key)) + tag
+
+
+def _text(g, a):
+    """Short Japanese text of an action (like Game.describe, with places)."""
+    n = lambda u: _uname(g, u, en=False)   # noqa: E731
+    t = a[0]
+    if t == "ink":
+        return f"インク: {jp(a[1])}"
+    if t == "play":
+        _, k, mode, arg, target = a
+        m = {"ink": "", "sing": f"（{n(arg)}が歌う）", "shift": f"（{n(arg)}にシフト）",
+             "belle": f"（{n(arg)}を退場させて）", "scrooge": "（アイテム4つをエグザートして）"}[mode]
+        tg = ""
+        if target is not None and mode != "shift":
+            tg = (f" 対象:{n(target[0])}→{n(target[1])}" if isinstance(target, tuple) else f" 対象:{n(target)}")
+        if mode == "shift" and k == "diablo_herald" and target:
+            tg = f" 捨てる:{jp(target)}"
+        return f"プレイ: {jp(k)}{m}{tg}"
+    if t == "quest":
+        return f"クエスト: {n(a[1])}"
+    if t == "challenge":
+        return f"チャレンジ: {n(a[1])} → {n(a[2])}"
+    if t == "move":
+        return f"移動: {n(a[1])} → {n(a[2])}"
+    if t == "act":
+        _, _, it = g.find(a[1])
+        tg = "" if a[2] is None else (f" 対象:{jp(a[2])}" if isinstance(a[2], str) else f" 対象:{n(a[2])}")
+        return f"起動: {n(a[1])}{tg}"
+    if t == "end":
+        return "ターン終了"
+    return g.describe(a)
+
+
+class HandIds:
+    """Hands out my hand cards' instanceIds as a plan uses them."""
+
+    def __init__(self, conv):
+        self.free = {k: list(v) for k, v in conv.hand_iids.items()}
+
+    def take(self, key):
+        v = self.free.get(key) or []
+        return v.pop(0) if v else f"drawn:{key}"
+
+
+def step_info(g, conv, a, hand):
+    """Describes engine action `a` (legal in g, before it is played)."""
+    t = a[0]
+    out = {"engine": repr(a), "text": _text(g, a)}
+    if t == "ink":
+        iid = hand.take(a[1])
+        out.update(op="インク", card=label(a[1]), cardInstanceId=iid,
+                   duels={"type": "ADD_TO_INK", "cardInstanceId": iid},
+                   how="手札のこの札を、インク置き場左端の点線枠へドラッグ")
+    elif t == "play":
+        _, k, mode, arg, target = a
+        iid = hand.take(k)
+        act = {"type": "PLAY_CARD", "cardInstanceId": iid}
+        out.update(op="プレイ", card=label(k), cardInstanceId=iid, how="手札のこの札を自分の場へドラッグ")
+        if mode == "sing":
+            act["singerInstanceIds"] = [_iid(conv, arg)]
+            out.update(op="歌う", singer=_uname(g, arg), singerInstanceId=_iid(conv, arg),
+                       how="歌の札を、歌い手のキャラの上へドラッグ")
+        elif mode == "shift":
+            act["shiftTargetInstanceId"] = _iid(conv, arg)
+            out.update(op="シフト", shiftTarget=_uname(g, arg), shiftTargetInstanceId=_iid(conv, arg),
+                       how="手札の札を、シフト先（場の同名キャラ）の上へドラッグ")
+            if k == "diablo_herald" and target:
+                did = hand.take(target)
+                act["discardedCardIds"] = [did]
+                out.update(discard=label(target), discardInstanceId=did,
+                           note="シフトのコストとして、このアクションを捨てる")
+        elif mode == "belle":
+            out.update(op="プレイ（別コスト）", note=f"別コスト: 自分のアイテム {_uname(g, arg)} を退場させる",
+                       itemInstanceId=_iid(conv, arg))
+            act["alternativePlayCost"] = {"banishItemInstanceId": _iid(conv, arg)}   # unverified
+        elif mode == "scrooge":
+            out.update(op="プレイ（別コスト）", note="別コスト: 自分のアイテム4つをエグザート")
+            act["alternativePlayCost"] = "exert_items"                              # unverified
+        if DEFS[k].type == "action" and target is not None and mode != "shift":
+            out.update(_target_info(g, conv, k, target))
+        out["duels"] = act
+    elif t == "quest":
+        out.update(op="クエスト", card=_uname(g, a[1]), cardInstanceId=_iid(conv, a[1]),
+                   duels={"type": "QUEST", "cardInstanceId": _iid(conv, a[1])},
+                   how="場のこのキャラにマウスを乗せ、ポップアップの「[Q] クエスト」")
+    elif t == "challenge":
+        out.update(op="チャレンジ", card=_uname(g, a[1]), cardInstanceId=_iid(conv, a[1]),
+                   target=_uname(g, a[2]), targetInstanceId=_iid(conv, a[2]),
+                   duels={"type": "ATTACK", "attackerInstanceId": _iid(conv, a[1]),
+                          "targetInstanceId": _iid(conv, a[2])},
+                   how="キャラにマウスを乗せ「[C] チャレンジ」→ 対象をクリック")
+    elif t == "move":
+        out.update(op="移動", card=_uname(g, a[1]), cardInstanceId=_iid(conv, a[1]),
+                   location=_uname(g, a[2]), locationInstanceId=_iid(conv, a[2]),
+                   duels={"type": "MOVE_TO_LOCATION", "characterInstanceId": _iid(conv, a[1]),
+                          "locationInstanceId": _iid(conv, a[2])})
+    elif t == "act":
+        _, iu, tgt = a
+        _, _, it = g.find(iu)
+        act = {"type": "ACTIVATE_ABILITY", "cardInstanceId": _iid(conv, iu)}
+        out.update(op="起動", card=_uname(g, iu), cardInstanceId=_iid(conv, iu))
+        if it is not None and it.key == "quill":
+            hid = hand.take(tgt)
+            out.update(target=label(tgt), targetInstanceId=hid, note="手札のこの札をインクにする")
+            act["targetCardInstanceId"] = hid                                         # unverified
+        elif tgt is not None:
+            out.update(target=_uname(g, tgt), targetInstanceId=_iid(conv, tgt))
+            act["targetCharacterInstanceId"] = _iid(conv, tgt)
+        out["duels"] = act
+    elif t == "end":
+        out.update(op="ターン終了", duels={"type": "END_TURN"}, how="右下「ターンを終了」→ 確認の「ターンを終了」")
+    elif t == "choose":
+        kind = g.pending[0]["kind"] if g.pending else "?"
+        out.update(op="選択", pending_kind=kind, prompt=PROMPT_TEXT.get(kind, kind),
+                   choice=_choice_text(g, conv, kind, a[1], hand))
+        v = a[1]
+        if isinstance(v, int) and not isinstance(v, bool):
+            out["targetInstanceId"] = _iid(conv, v)
+        elif isinstance(v, tuple) and len(v) > 1 and isinstance(v[1], int):
+            out["targetInstanceId"] = _iid(conv, v[1])
+        out["text"] = f"選択: {out['choice']}"
+    return out
+
+
+def _target_info(g, conv, k, target):
+    if k == "touch_sky":
+        cu, lu = target
+        return {"target": _uname(g, cu), "targetInstanceId": _iid(conv, cu),
+                "location": _uname(g, lu), "locationInstanceId": _iid(conv, lu)}
+    return {"target": _uname(g, target), "targetInstanceId": _iid(conv, target)}
+
+
+PROMPT_TEXT = {
+    "muse": "ミューズ（歌を出したとき）: 強さ2以下のキャラ1体を持ち主の手札に戻してよい",
+    "ursula_replay": "アースラ（七つの海の騙し屋）: 歌った歌をもう一度使ってよい（その後デッキの下へ）",
+    "maxgoof": "マックス・グーフ: 1インク払って、捨て札のコスト3以下の歌を手札に戻してよい",
+    "coil": "サファイア・コイル（インクに置いたとき）: キャラ1体の強さ-2（このターン）",
+    "maurice": "モーリスの工房（ほかのアイテムが出たとき）: 1インク払って1枚引いてよい",
+    "tamatoa_play": "タマトア（ゴージャス！クエスト時）: 手札のアイテム1枚を無料で出してよい",
+    "elinor": "エリノア（ターン終了時）: 相手キャラ1体に1ダメージ、ロア+1、1枚引く",
+    "search": "デッキの上を見て、アイテム1枚を手札に加えてよい",
+    "return_item": "捨て札のアイテム1枚を手札に戻してよい",
+    "scar_ready": "スカー: 相手キャラを退場させた → レディにしてよい（このターンはクエスト不可）",
+}
+
+
+def _choice_text(g, conv, kind, v, hand):
+    if v is None:
+        return "使わない（断る）"
+    if kind in ("maxgoof", "tamatoa_play", "search", "return_item"):
+        return label(v)
+    if kind == "maurice":
+        return "1インク払って引く"
+    if kind == "scar_ready":
+        return "レディにする"
+    if kind == "ursula_replay":
+        t = v[1]
+        if isinstance(t, tuple):
+            return f"もう一度使う: 対象 {_uname(g, t[0])} → {_uname(g, t[1])}"
+        return "もう一度使う" + (f": 対象 {_uname(g, t)}（{_iid(conv, t)}）" if t is not None else "")
+    return f"{_uname(g, v)}（{_iid(conv, v)}）"
+
+
+# ------------------------------------------------------------------ legality check vs availableActions
+def check(state):
+    """Differences between the engine's legal moves and duels.ink's
+    availableActions, for my main phase. Returns a list of strings."""
+    st = compact(state)
+    conv = to_engine(st)
+    g = conv.g
+    pm = conv.me
+    out = list(conv.warnings)
+    if g.active != pm or st.get("prompts") or st.get("status") != "playing" or g.winner is not None:
+        return out
+    acts = g.legal_actions()
+    aa = st.get("aa") or {}
+    cards = aa.get("cards") or {}
+    p = g.P[pm]
+    ink_keys = {a[1] for a in acts if a[0] == "ink"}
+    play_keys = {a[1] for a in acts if a[0] == "play" and a[2] == "ink"}
+    sing = {}
+    shift = {}
+    for a in acts:
+        if a[0] == "play" and a[2] == "sing":
+            sing.setdefault(a[1], set()).add(conv.uid2iid.get(a[3]))
+        if a[0] == "play" and a[2] == "shift":
+            shift.setdefault(a[1], set()).add(conv.uid2iid.get(a[3]))
+    for c in st["me"]["hand"]:
+        k = conv.iid2key[c["i"]]
+        x = cards.get(c["i"]) or {}
+        if "canInk" in x and bool(x["canInk"]) != (k in ink_keys):
+            out.append(f"ink {jp(k)}: duels {x['canInk']}, engine {k in ink_keys}")
+        if "canPlay" in x and bool(x["canPlay"]) != (k in play_keys):
+            out.append(f"play {jp(k)}: duels {x['canPlay']} ({x.get('playBlockedReason')}), engine {k in play_keys}")
+        if "validSingers" in x and set(x["validSingers"] or []) != sing.get(k, set()) and DEFS[k].song:
+            out.append(f"singers {jp(k)}: duels {len(x['validSingers'] or [])}, engine {len(sing.get(k, ()))}")
+        if "validShiftTargets" in x and set(x["validShiftTargets"] or []) != shift.get(k, set()):
+            out.append(f"shift {jp(k)}: duels {len(x['validShiftTargets'] or [])}, engine {len(shift.get(k, ()))}")
+    quest = {conv.uid2iid.get(a[1]) for a in acts if a[0] == "quest"}
+    chal = {}
+    for a in acts:
+        if a[0] == "challenge":
+            chal.setdefault(conv.uid2iid.get(a[1]), set()).add(conv.uid2iid.get(a[2]))
+    for c in p.chars:
+        iid = conv.uid2iid.get(c.uid)
+        x = cards.get(iid) or {}
+        if "canQuest" in x and bool(x["canQuest"]) != (iid in quest):
+            out.append(f"quest {jp(c.key)}: duels {x['canQuest']}, engine {iid in quest}")
+        if "validChallengeTargets" in x or "canChallenge" in x:
+            dt = set(x.get("validChallengeTargets") or []) if x.get("canChallenge") else set()
+            if dt != chal.get(iid, set()):
+                out.append(f"challenge {jp(c.key)}: duels {sorted(map(str, dt))}, "
+                           f"engine {sorted(map(str, chal.get(iid, set())))}")
+    if "canEndTurn" in aa and bool(aa["canEndTurn"]) != any(a[0] == "end" for a in acts):
+        out.append(f"end turn: duels {aa['canEndTurn']}, engine {any(a[0] == 'end' for a in acts)}")
+    return out
