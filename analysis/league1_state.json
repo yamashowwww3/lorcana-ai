@@ -1,0 +1,27 @@
+{
+ "gen": 0,
+ "best": "checkpoints/exp/pure_m00.npz",
+ "pool": [
+  "checkpoints/model_s10000.npz:8,4,3,0",
+  "checkpoints/loop/best_g01.npz:8,4,3,0",
+  "checkpoints/loop2/best_g04.npz:8,4,3,0",
+  "checkpoints/loop3/best_g04.npz:8,4,3,0",
+  "checkpoints/loop3/best_g04.npz:8,4,3,0~race*0.5",
+  "checkpoints/loop3/best_g04.npz:8,4,3,0~control*0.5",
+  "checkpoints/loop3/best_g04.npz:8,4,3,0~hoard*0.5",
+  "checkpoints/loop3/best_g04.npz:8,4,3,0~balanced*1.0",
+  "checkpoints/exploit1/best_g03.npz:8,4,3,0"
+ ],
+ "rates": {
+  "checkpoints/model_s10000.npz:8,4,3,0": 0.67,
+  "checkpoints/loop/best_g01.npz:8,4,3,0": 0.6125,
+  "checkpoints/loop2/best_g04.npz:8,4,3,0": 0.505,
+  "checkpoints/loop3/best_g04.npz:8,4,3,0": 0.4825,
+  "checkpoints/loop3/best_g04.npz:8,4,3,0~race*0.5": 0.58,
+  "checkpoints/loop3/best_g04.npz:8,4,3,0~control*0.5": 0.5825,
+  "checkpoints/loop3/best_g04.npz:8,4,3,0~hoard*0.5": 0.5675,
+  "checkpoints/loop3/best_g04.npz:8,4,3,0~balanced*1.0": 0.61,
+  "checkpoints/exploit1/best_g03.npz:8,4,3,0": 0.5075
+ },
+ "history": []
+}
