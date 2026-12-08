@@ -38,6 +38,9 @@ AUTO = {
     "pawpsicle": "出たとき: デッキが7枚以上なら引く（解決）、6枚以下なら断る",
     "diablo_spy": "相手の手札を見る（解決）",
 }
+# ability names on duels.ink prompts -> card
+ABILITY = {"PERSONAL SOUNDTRACK": "max_goof", "WHAT A DEAL": "ursula_all", "COORDINATED EFFORTS": "elinor",
+           "YOU'LL NEVER EVEN MISS IT": "ursula_dec", "SCOUT AHEAD": "diablo_spy", "CIRCLE FAR AND WIDE": "diablo_herald"}
 # cards whose choices the engine leaves to the player (pending decisions)
 PENDING = {"muses": "muse", "ursula_all": "ursula_replay", "max_goof": "maxgoof", "coil": "coil",
            "maurice": "maurice", "elinor": "elinor", "scar": "scar_ready", "tamatoa_shiny": "return_item"}
@@ -64,7 +67,8 @@ class Advisor:
         self.search = tuple(int(x) for x in search.split(","))
         self.model_name, self.model = get_model(model)
         self.rng = random.Random(seed)
-        self.last = None            # last plan given: (stateVersion, steps)
+        self.last = None            # last plan given: ((game, turn), steps)
+        self.cache = {}             # answers already given (same prompt / same state)
 
     # -------------------------------------------------------------- entry
     def advise(self, state):
@@ -80,15 +84,30 @@ class Advisor:
             return {**head, "kind": "over", "say": "試合は終わっています。"}
         if st.get("status") == "mulligan":
             return {**head, **self.mulligan(st, conv)}
+        if self.cache.get("game") != st.get("id"):
+            self.cache = {"game": st.get("id")}
         prompts = [p for p in st.get("prompts") or [] if p.get("player") in (None, st.get("viewingAs"))]
         if prompts:
-            return {**head, **self.prompt(st, conv, prompts[0])}
+            # the trigger stays listed while its own choices (pay ink?, which card,
+            # which target) are asked: answer those first
+            subs = [p for p in prompts if p.get("type") != "select_trigger"]
+            pr = subs[0] if subs else prompts[0]
+            ck = ("p", pr.get("id"), pr.get("type"), pr.get("message"))
+            if pr.get("id") and ck in self.cache:
+                return {**head, **self.cache[ck], "repeat": True}
+            out = self.prompt(st, conv, pr)
+            self.cache[ck] = out
+            return {**head, **out}
         if g.active != pm:
             return {**head, "kind": "wait", "say": "相手の手番です。自分の手番か、選択（誘発など）が来たら呼んでください。"}
-        out = {**head, **self.turn(st, conv)}
+        ck = ("t", st.get("stateVersion"))
+        if st.get("stateVersion") is not None and ck in self.cache:   # same state asked again: same answer
+            return {**head, **self.cache[ck], "repeat": True}
+        out = self.turn(st, conv)
         out["mismatch"] = [x for x in C.check(st) if "deck list" not in x]
         out["sec"] = round(time.time() - t0, 2)
-        return out
+        self.cache[ck] = out
+        return {**head, **out}
 
     # ----------------------------------------------------------- mulligan
     def mulligan(self, st, conv):
@@ -157,82 +176,120 @@ class Advisor:
 
     # ------------------------------------------------------------- prompt
     def prompt(self, st, conv, pr):
-        """A choice duels.ink asks of me (trigger, target...)."""
+        """A choice duels.ink asks of me: a trigger (resolve or decline),
+        paying ink (boolean), a card (select_card) or a target (select_target)."""
         ptype = pr.get("type")
         trig = (pr.get("triggers") or [{}])[0]
-        src = trig.get("sourceCardId") or pr.get("sourceCardId")
-        name = trig.get("sourceCardName") or pr.get("sourceCardName")
-        key = None
-        try:
-            key = C.card_key(src, name, st.get("names")) if (src or name) else None
-        except C.UnsupportedCard:
-            key = None
-        base = {"kind": "prompt", "prompt_type": ptype, "source": C.label(key) if key else name}
-        # 1. the plan of this turn already chose: a trigger of the same card
-        #    (resolve or decline), or a target among the ones duels.ink offers
-        #    (by instanceId; by card name for cards that entered play during the plan)
-        plan = self.last[1] if self.last and self.last[0] == (st.get("id"), st.get("turnNumber")) else []
-        if ptype == "select_trigger":
-            for s in plan:
-                used = s.setdefault("_used", [])
-                if (s.get("op") == "選択" and "trigger" not in used and key is not None
-                        and PENDING.get(key) == s.get("pending_kind")):
-                    used.append("trigger")
-                    if s["answer"] == "decline":
-                        used += ["target", "location"]
-                    return {**base, "say": ("断る" if s["answer"] == "decline" else "解決") + f"（{s['prompt']}: {s['choice']}）",
-                            "answer": s["answer"], "from_plan": True}
+        g, pm = conv.g, conv.me
+        src_i = trig.get("sourceCardInstanceId") or pr.get("sourceCardInstanceId")
+        key = conv.iid2key.get(src_i)
+        if key is None:
+            src = trig.get("sourceCardId") or pr.get("sourceCardId")
+            name = trig.get("sourceCardName") or pr.get("sourceCardName")
+            try:
+                key = C.card_key(src, name, st.get("names")) if (src or name) else None
+            except C.UnsupportedCard:
+                key = None
+        key = key or ABILITY.get(pr.get("sourceAbility") or trig.get("abilityName"))
+        base = {"kind": "prompt", "prompt_type": ptype, "source": C.label(key) if key else trig.get("sourceCardName")}
         valid = [v for v in (pr.get("validTargets") or pr.get("cardInstanceIds") or [])
                  if v not in set(pr.get("nonSelectableCardIds") or [])]
+        vkey = {v: conv.iid2key.get(v) for v in valid}
+        plan = self.last[1] if self.last and self.last[0] == (st.get("id"), st.get("turnNumber")) else []
+        kind = PENDING.get(key)
+
+        def yes_no(s, field):
+            s.setdefault("_used", []).append(field)
+            ans = s["answer"]
+            if ans == "decline":
+                s["_used"] += ["trigger", "bool", "target", "location", "song"]
+            word = {"trigger": ("解決", "断る"), "bool": ("はい（払う）", "いいえ")}[field][ans == "decline"]
+            return {**base, "say": f"{word}（{s['prompt']}: {s['choice']}）", "answer": ans, "from_plan": True}
+
+        # 1. this turn's plan already decided it
+        if ptype in ("select_trigger", "boolean"):
+            field = "trigger" if ptype == "select_trigger" else "bool"
+            for s in plan:
+                if s.get("op") == "選択" and kind and s.get("pending_kind") == kind and field not in s.get("_used", []):
+                    return yes_no(s, field)
         if valid:
-            vkey = {v: conv.iid2key.get(v) for v in valid}
             want_loc = "location" in str(pr.get("message", "")).lower()
-            # steps whose targets duels.ink asks for after the move (not challenges, moves:
-            # their target is part of the move); the step of the prompt's source card first
-            src_i = pr.get("sourceCardInstanceId") or trig.get("sourceCardInstanceId")
-            src_k = conv.iid2key.get(src_i)
+            fields = ("location", "target") if want_loc else ("song", "target", "location")
             cands = [s for s in plan if s.get("op") in ("プレイ", "歌う", "選択", "起動", "プレイ（別コスト）")]
             cands.sort(key=lambda s: 0 if (src_i and s.get("cardInstanceId") == src_i)
-                       or (src_k and s.get("cardKey") == src_k) else 1)
+                       or (kind and s.get("pending_kind") == kind) else 1)
             for s in cands:
                 used = s.setdefault("_used", [])
-                for f in (("location", "target") if want_loc else ("target", "location")):
+                for f in fields:
                     if f in used or f + "Key" not in s:
                         continue
                     iid, k = s.get(f + "InstanceId"), s.get(f + "Key")
                     pick = iid if iid in valid else None
-                    if pick is None and k is not None and iid not in valid:
+                    if pick is None and k is not None:
                         same = [v for v in valid if vkey.get(v) == k]
                         pick = same[0] if same else None
                     if pick is not None:
                         used.append(f)
                         if s.get("op") == "選択":
-                            used.append("trigger")
-                        return {**base, "say": f"選ぶ: {s.get(f)}（{pick}）", "choose": pick, "from_plan": True}
+                            used += ["trigger", "bool"]
+                        return {**base, "say": f"選ぶ: {s.get(f)}（{pick}）", "choose": pick, "answer": "resolve",
+                                "from_plan": True}
         # 2. decided by the engine's own rule
-        g, pm = conv.g, conv.me
-        if key in AUTO:
+        if key in AUTO and ptype == "select_trigger":
             deck = len(g.P[pm].deck)
             ok = deck > 6 if key in ("diablo_herald", "pawpsicle") else True
             return {**base, "say": ("解決" if ok else "断る") + f"（{AUTO[key]}）",
                     "answer": "resolve" if ok else "decline"}
-        # 3. a choice the AI makes: search with the decision pending
-        if key in PENDING and g.active == pm:
-            g.pending = [{"kind": PENDING[key]}]
+        if key == "ursula_dec" and valid:        # the opponent discards a song: Be Prepared if offered
+            bp = [v for v in valid if vkey.get(v) == "be_prepared"] or valid
+            return {**base, "say": f"選ぶ: {C.label(vkey[bp[0]]) if vkey.get(bp[0]) else bp[0]}", "choose": bp[0],
+                    "answer": "resolve"}
+        # 3. a choice the AI makes now: search with the decision pending
+        if kind and g.active == pm:
+            pd = {"kind": kind}
             if key == "scar":
-                g.pending[0]["uid"] = next((c.uid for c in g.P[pm].chars if c.key == "scar"), None)
+                pd["uid"] = next((c.uid for c in g.P[pm].chars if c.key == "scar"), None)
+            if key == "ursula_all":
+                songs = [vkey[v] for v in valid if vkey.get(v) and C.DEFS[vkey[v]].song]
+                if not songs:
+                    songs = [k for k in g.P[pm].discard if C.DEFS[k].song]
+                if not songs:
+                    return self._fallback(base, pr, trig, valid)
+                pd["song"] = songs[0]
+            if key == "max_goof" and ptype == "select_card":
+                g.P[pm].ink_ready += 1           # the ink was paid before this choice
+            g.pending = [pd]
             try:
                 ag = SearchAgent2(self.model, *self.search[:3], opp_width=self.search[3], rng=self.rng)
                 _, _, path = ag.evaluate_plans(g, pm)[0]
-                a = path[0][1]
-                info = C.step_info(g, conv, a, C.HandIds(conv))
-                return {**base, "say": f"{info.get('prompt')}: {info.get('choice')}", "step": info}
+                info = C.step_info(g, conv, path[0][1], C.HandIds(conv))
             except Exception as e:     # noqa: BLE001
-                return {**base, "say": f"判断できませんでした（{e}）。任意なら断る。", "answer": "decline"}
-        if trig.get("optional") is False or pr.get("required"):
+                out = self._fallback(base, pr, trig, valid)
+                out["say"] = f"判断できませんでした（{type(e).__name__}: {e}）。" + out["say"]
+                return out
+            out = {**base, "say": f"{info.get('prompt')}: {info.get('choice')}", "answer": info.get("answer")}
+            if valid and info.get("answer") == "resolve":
+                pick = info.get("targetInstanceId") if info.get("targetInstanceId") in valid else None
+                if pick is None and info.get("targetKey"):
+                    same = [v for v in valid if vkey.get(v) == info["targetKey"]]
+                    pick = same[0] if same else None
+                if pick is None and key == "ursula_all":
+                    same = [v for v in valid if vkey.get(v) == pd["song"]]
+                    pick = same[0] if same else None
+                if pick is not None:
+                    out.update(choose=pick, say=f"選ぶ: {C.label(vkey[pick]) if vkey.get(pick) else pick}（{pick}）")
+            if ptype == "boolean":
+                out["say"] = ("はい（払う）" if out["answer"] == "resolve" else "いいえ") + f"（{out['say']}）"
+            return out
+        return self._fallback(base, pr, trig, valid)
+
+    def _fallback(self, base, pr, trig, valid):
+        required = trig.get("optional") is False or pr.get("required")
+        if valid and len(valid) == 1:
+            return {**base, "say": f"候補は1つだけ: それを選ぶ（{valid[0]}）", "choose": valid[0], "answer": "resolve"}
+        if required:
             return {**base, "say": "必須の選択です。光っている候補から選んでください（AIの対応外）。", "answer": "manual"}
         return {**base, "say": "AIの対応外の選択です。解決してください。", "answer": "resolve"}
-
 
 def main():
     import argparse

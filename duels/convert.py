@@ -598,6 +598,7 @@ class HandIds:
     def __init__(self, conv):
         self.free = {k: list(v) for k, v in conv.hand_iids.items()}
         self.disc = {k: list(v) for k, v in conv.discard_iids.items()}
+        self.taken = {}             # key -> ids handed out (a song played earlier in the plan)
 
     def take(self, key):
         """A hand card of this name; else one from my discard (it can come
@@ -605,12 +606,15 @@ class HandIds:
         during the plan: find it by name)."""
         v = self.free.get(key) or []
         if v:
+            self.taken.setdefault(key, []).append(v[0])
             return v.pop(0)
         v = self.disc.get(key) or []
         return v[-1] if v else None
 
     def discard(self, key):
-        v = self.disc.get(key) or []
+        """A card of this name in my discard: one played earlier in the plan,
+        else one that was already there."""
+        v = self.taken.get(key) or self.disc.get(key) or []
         return v[-1] if v else None
 
 
@@ -684,8 +688,13 @@ def step_info(g, conv, a, hand):
     elif t == "choose":
         kind = g.pending[0]["kind"] if g.pending else "?"
         v = a[1]
+        # Elinor's trigger happens anyway (lore, draw): None = no character to damage
         out.update(op="選択", pending_kind=kind, prompt=PROMPT_TEXT.get(kind, kind),
-                   choice=_choice_text(g, conv, kind, v, hand), answer="decline" if v is None else "resolve")
+                   choice=_choice_text(g, conv, kind, v, hand),
+                   answer="decline" if v is None and kind != "elinor" else "resolve")
+        if kind == "ursula_replay" and v is not None and g.pending:
+            song = g.pending[0].get("song")
+            out.update(song=label(song), songInstanceId=hand.discard(song), songKey=song)
         if isinstance(v, int) and not isinstance(v, bool):
             out.update(_ref(g, conv, v, "target"))
         elif isinstance(v, tuple) and v and v[0] == "replay" and v[1] is not None:
@@ -728,7 +737,7 @@ PROMPT_TEXT = {
 
 def _choice_text(g, conv, kind, v, hand):
     if v is None:
-        return "使わない（断る）"
+        return "対象なしで解決（ロア+1、1枚引く）" if kind == "elinor" else "使わない（断る）"
     if kind in ("maxgoof", "tamatoa_play", "search", "return_item"):
         return label(v)
     if kind == "maurice":
@@ -777,6 +786,8 @@ def check(state):
         x = cards.get(c["i"]) or {}
         if "canInk" in x and bool(x["canInk"]) != (k in ink_keys):
             out.append(f"ink {jp(k)}: duels {x['canInk']}, engine {k in ink_keys}")
+        if k == "raging_fire" and not g.P[1 - pm].chars:
+            continue    # known simplification: the engine never aims it at its own characters
         if "canPlay" in x and bool(x["canPlay"]) != (k in play_keys):
             out.append(f"play {jp(k)}: duels {x['canPlay']} ({x.get('playBlockedReason')}), engine {k in play_keys}")
         if "validSingers" in x and set(x["validSingers"] or []) != sing.get(k, set()) and DEFS[k].song:
