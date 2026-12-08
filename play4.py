@@ -1,0 +1,145 @@
+"""Batches of four-deck games between two agents, in parallel, restart-safe
+(play_lib for engine4).
+
+A spec describes one agent: {"path": "checkpoints/four/best_g00.npz" or
+"heuristic", "width": 8, "topk": 4, "dets": 3, "opp_width": 0, "temp": 0,
+"explore_turns": 0, "mull_eps": 0, "eps": 0, "alt_p": 0, "hold_p": 0}.
+A job plays n games of one pairing: A with deck_a against B with deck_b,
+first player alternating. Recorded: features4 of the position after each
+decision (float16) with the game result, and the mulligans.
+"""
+import blas1  # noqa: F401  (one BLAS thread per process; must come before numpy)
+import json
+import os
+import random
+import time
+from multiprocessing import Pool
+
+import numpy as np
+
+from engine4 import SIDES
+from features4 import FEAT4
+from model4 import HeuristicModel4, Model4
+from search4 import SearchAgent4, play_game4
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SIDE_ID = {s: i for i, s in enumerate(SIDES)}
+_CACHE = {}
+
+DEFAULT = {"width": 8, "topk": 4, "dets": 3, "opp_width": 0, "temp": 0.0, "explore_turns": 0,
+           "mull_eps": 0.0, "eps": 0.0, "alt_p": 0.0, "hold_p": 0.0}
+
+
+def get_model(path):
+    if path == "heuristic":
+        return HeuristicModel4()
+    p = path if os.path.isabs(path) else os.path.join(HERE, path)
+    if p not in _CACHE:
+        _CACHE[p] = Model4.load(p)
+    return _CACHE[p]
+
+
+def make_agent(spec, rng):
+    s = dict(DEFAULT)
+    s.update(spec)
+    m = get_model(s["path"])
+    return SearchAgent4(m, s["width"], s["topk"], s["dets"], opp_width=s["opp_width"], eps=s["eps"], rng=rng,
+                        explore_turns=s["explore_turns"], temp=s["temp"], mull_eps=s["mull_eps"],
+                        alt_p=s["alt_p"], hold_p=s["hold_p"])
+
+
+def run_job(job):
+    out = job.get("out")
+    if out and os.path.exists(out + ".json"):
+        return json.load(open(out + ".json"))
+    rng = random.Random(job["seed"])
+    da, db = job["deck_a"], job["deck_b"]
+    record = job.get("record", False)
+    X, win, margin, turn, side, opp, first = [], [], [], [], [], [], []
+    mulls, results = [], []
+    wins_a = 0
+    t0 = time.time()
+    for i in range(job["n"]):
+        a_seat = i % 2                       # A is player 0 in even games
+        agents = [None, None]
+        agents[a_seat] = make_agent(job["a"], rng)
+        agents[1 - a_seat] = make_agent(job["b"], rng)
+        decks = (da, db) if a_seat == 0 else (db, da)
+        g, samples, mu = play_game4(agents, decks, seed=rng.random(), first=(i // 2) % 2,
+                                    record=FEAT4 if record else None)
+        if g.winner is None:
+            continue
+        wins_a += g.winner == a_seat
+        results.append((g.winner == a_seat, g.first == a_seat, g.turn, g.win_reason,
+                        g.P[a_seat].lore, g.P[1 - a_seat].lore))
+        for pi, p in enumerate(g.P):
+            w = 1.0 if g.winner == pi else 0.0
+            mg = p.lore - g.P[1 - pi].lore
+            for x in samples[pi]:
+                X.append(x); win.append(w); margin.append(mg); turn.append(g.turn)
+                side.append(SIDE_ID[p.side]); opp.append(SIDE_ID[g.P[1 - pi].side]); first.append(g.first == pi)
+        for pi, (s_me, s_op, hand, put, fst, rnd) in mu:
+            mulls.append((s_me, s_op, hand, put, fst, 1.0 if g.winner == pi else 0.0, rnd))
+    res = {"a": job["a"], "b": job["b"], "deck_a": da, "deck_b": db, "n": len(results), "wins_a": wins_a,
+           "sec": round(time.time() - t0, 1)}
+    if out:
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        if record:
+            np.savez_compressed(out + ".tmp.npz",
+                                X=np.asarray(X, np.float16).reshape(-1, FEAT4.dim),
+                                win=np.asarray(win, np.float32), margin=np.asarray(margin, np.float32),
+                                turn=np.asarray(turn, np.int16), side=np.asarray(side, np.int8),
+                                opp=np.asarray(opp, np.int8), first=np.asarray(first, np.int8))
+            os.replace(out + ".tmp.npz", out + ".npz")
+        json.dump({**res, "results": results, "mulls": mulls}, open(out + ".tmp", "w"))
+        os.replace(out + ".tmp", out + ".json")
+    return res
+
+
+def run_jobs(jobs, workers=4, log=None):
+    with Pool(workers) as pool:
+        res = []
+        for r in pool.imap_unordered(run_job, jobs):
+            res.append(r)
+            if log:
+                log(r)
+    return res
+
+
+def pairings(decks=SIDES):
+    return [(a, b) for a in decks for b in decks]
+
+
+def match_jobs(spec_a, spec_b, n, seed, out_prefix=None, record=False, chunk=10, pairs=None):
+    """A against B over all pairings (16 with the four decks, mirrors
+    included): n games in all, as even as possible, seats and first player
+    alternating."""
+    pairs = pairs or pairings()
+    per = max(2, n // len(pairs))
+    per += per % 2
+    jobs, k = [], 0
+    for da, db in pairs:
+        left = per
+        while left > 0:
+            m = min(chunk, left)
+            jobs.append({"a": spec_a, "b": spec_b, "deck_a": da, "deck_b": db, "n": m,
+                         "seed": seed * 1000 + k, "record": record,
+                         "out": f"{out_prefix}_{k:03d}" if out_prefix else None})
+            left -= m
+            k += 1
+    return jobs
+
+
+def summarize(results):
+    """Win rate of A overall, per deck of A, and per pairing."""
+    n = sum(r["n"] for r in results)
+    w = sum(r["wins_a"] for r in results)
+    by_deck, by_pair = {}, {}
+    for r in results:
+        d = by_deck.setdefault(r["deck_a"], [0, 0])
+        d[0] += r["wins_a"]; d[1] += r["n"]
+        p = by_pair.setdefault(f"{r['deck_a']}-{r['deck_b']}", [0, 0])
+        p[0] += r["wins_a"]; p[1] += r["n"]
+    return {"n": n, "win_a": w / n if n else None,
+            "by_deck": {k: round(v[0] / v[1], 3) for k, v in by_deck.items() if v[1]},
+            "by_pair": {k: round(v[0] / v[1], 3) for k, v in by_pair.items() if v[1]}}
