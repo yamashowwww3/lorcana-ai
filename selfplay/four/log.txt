@@ -53,3 +53,23 @@
 21:33:49 gen 1: ACCEPT checkpoints/four/best_g01.npz
 21:35:52 gen 1: benchmark vs heuristic 0.741 by deck {'ES': 0.75, 'RS': 0.55, 'AE': 0.875, 'AR': 0.787} (124s)
 21:37:19 gen 1: vs the ES/RS champion checkpoints/league1/best_g02.npz in ES vs RS: 0.140 by deck {'ES': 0.16, 'RS': 0.12} (87s)
+22:44:44 gen 2: 3230 games (2400 self-play, 800 vs checkpoints/four/best_g00.npz, heuristic) (4041s)
+22:44:48    value: 773370 train positions, 79779 validation (819+81 files)
+22:44:49      start val 0.4929603338241577
+22:45:27      epoch 1: train 0.3285 val 0.4417332492849958 (38s)
+22:46:10      epoch 2: train 0.2827 val 0.46702746132577166 (43s)
+22:46:50      epoch 3: train 0.2602 val 0.4873110659001393 (40s)
+22:46:50    mulligan: 16144 train, 1594 validation
+22:46:50      start val 0.6827695369720459
+22:46:50      epoch 1: train 0.6357 val 0.6632614699727181 (0s)
+22:46:50      epoch 2: train 0.6317 val 0.6629363116391515 (0s)
+22:46:50      epoch 3: train 0.6303 val 0.6616827714002544 (0s)
+22:46:51      epoch 4: train 0.6290 val 0.6606105590106972 (0s)
+22:46:51      epoch 5: train 0.6285 val 0.6604790642739803 (0s)
+22:46:51      epoch 6: train 0.6279 val 0.6603756204404133 (0s)
+22:46:51 gen 2: trained on 900 files, val 0.4417332492849958, mulligan val 0.6603756204404133 (127s)
+23:06:13 gen 2: gate 0.532 unclear, 800 more games
+23:26:31 gen 2: gate 0.540 vs checkpoints/four/best_g01.npz by deck {'ES': 0.512, 'RS': 0.409, 'AE': 0.615, 'AR': 0.623} (2380s)
+23:26:31 gen 2: ACCEPT checkpoints/four/best_g02.npz
+23:29:25 gen 2: benchmark vs heuristic 0.769 by deck {'ES': 0.8, 'RS': 0.675, 'AE': 0.838, 'AR': 0.762} (174s)
+23:31:12 gen 2: vs the ES/RS champion checkpoints/league1/best_g02.npz in ES vs RS: 0.125 by deck {'ES': 0.12, 'RS': 0.13} (108s)
