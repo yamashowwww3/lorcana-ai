@@ -285,3 +285,120 @@ look_select_multi_type, scry_choice, order_cards, reveal_compare_conditional_pla
   （`availableInk` が増えない）。インクを置く判断に効く
 - WebSocket に自前で行動を送るような自動操作は、サイトの利用規約を確認してから。
   少なくともランク戦・他人との対戦ではやらない
+
+---
+
+## 9. MCP（duels/MCP.md）での実行記録（2026-12-09）
+
+### 準備
+
+- `duels` に main を取り込んだ（マージコミット 57ddca7）
+- MCP サーバー `lorcana` を Claude Code のユーザー設定（`~/.claude.json` の `mcpServers`）に登録した:
+  `py C:/Users/astra/src/lorcana-ai/duels/mcp_server.py`。`claude` コマンドが PATH に無かったので手で書いた。
+  読み込まれるのは Claude Code を開き直してから。今回のセッションでは同じ関数（`mcp_server.advise/check`）を
+  小さなローカル HTTP サーバー経由で呼んで代用した（中身は同じ。ブリッジも 8765 で同じものを起動）
+- duels.ink のアカウント D4C に、エンジンの `DECKS` から（英語名で）デッキ「ES」（60枚）と「RS」（61枚）を作った（非公開）。
+  デッキ画面の「Import」で、テキスト欄に1枚ずつ打つとタブが固まったので、値を JS で一度に入れて input イベントを出した
+- Bot のデッキ選択は形式で絞られる。先に形式を Infinity にしてから「あなたのデッキ」の RS を選ぶ。
+  このとき `botGameConfig` に `mirrorCardIds` が入る
+- https のページから `http://127.0.0.1` への通信は Chrome の「ローカル ネットワークへのアクセス」の許可が要る
+  （初回に許可ダイアログ。許可するまで fetch が pending のまま）
+
+### 1) game_update の記録 → `duels/samples/game1.jsonl`
+
+- 自分 ES（手で打った）、Bot RS（ノーマル、Infinity）。10–20 で負け。
+  gameId `01a25628-994a-71cb-bfcd-fa220e602a26`、replayId `01a25628-994e-7a94-8880-338ab7558b39`
+- WebSocket のコンストラクタを包んで、`game_update` を含むメッセージを 124 件記録した（約 1 MB）
+
+### 2) samples_check
+
+`py duels\samples_check.py duels\samples\game1.jsonl`（1回目、`duels/idmap.json` が無い状態）:
+```
+124 states, 9 in my main phase, 2 with differences
+    97  unsupported card: unknown definitionId 3-91 (no name given)
+     1  RS: deck 49 by the list, 45 on duels.ink
+     1  RS: deck 48 by the list, 45 on duels.ink
+game fields: ['activeChallenge', 'allowFreeUndo', 'animationQueue', 'availableActions', 'botGameConfig', 'canCancelInProgressAbility', 'canInitRematch', 'canRequestUndo', 'canRewindAbilityChoice', 'canUndoChoice', 'choiceUndoAbilityName', 'choiceUndoIsLastStep', 'currentPlayer', 'firstPlayer', 'gameEndedAt', 'gameStartedAt', 'hasInkedThisTurn', 'id', 'isBotGame', 'isMatchmaking', 'mulliganInks', 'mulliganState', 'myPlayer', 'nextUndoHasRevealedInfo', 'opponent', 'opponentHasPendingPrompts', 'opponentPlayRestrictions', 'opponentPromptSources', 'opponents', 'pendingPrompts', 'playerCinematicsData', 'playerNames', 'playerUserIds', 'preferences', 'promptSourceCard', 'rematchEnabled', 'replayId', 'stateVersion', 'status', 'triggerBagView', 'turnGateState', 'turnNumber', 'undoDeclineLimitReached', 'victoryReason', 'viewingAs', 'waitingForOpponent', 'winner']
+player fields: ['deckCount', 'discard', 'field', 'hand', 'handCount', 'inkDrops', 'inkwell', 'items', 'lore', 'revealKey', 'revealSource', 'revealedCardsThisTurn', 'revealedHand']
+card fields: ['abilityCounters', 'appliedEffects', 'cardsUnder', 'damage', 'definitionId', 'exerted', 'hasQuestedThisTurn', 'instanceId', 'justPlayed']
+```
+
+`3-91` は Ursula - Deceiver of All（英語版の番号。ID2KEY の推定は日本版の番号 95 で外れる）。
+AI の対戦で extract.js が名前を送ったので `duels/idmap.json`（`3-90` ursula_dec、`3-91` ursula_all、`9-75` max_goof）が
+できた。そのあとの2回目:
+```
+124 states, 40 in my main phase, 12 with differences
+     1  RS: deck 49 by the list, 45 on duels.ink
+     1  RS: deck 48 by the list, 45 on duels.ink
+     1  RS: deck 47 by the list, 44 on duels.ink
+     1  RS: deck 45 by the list, 42 on duels.ink
+     1  RS: deck 44 by the list, 42 on duels.ink
+     1  RS: deck 40 by the list, 37 on duels.ink
+     1  RS: deck 39 by the list, 37 on duels.ink
+     1  RS: deck 38 by the list, 35 on duels.ink
+     1  RS: deck 37 by the list, 35 on duels.ink
+     1  ES: deck 46 by the list, 45 on duels.ink
+     1  RS: deck 36 by the list, 33 on duels.ink
+     1  RS: deck 35 by the list, 33 on duels.ink
+game fields: ['activeChallenge', 'allowFreeUndo', 'animationQueue', 'availableActions', 'botGameConfig', 'canCancelInProgressAbility', 'canInitRematch', 'canRequestUndo', 'canRewindAbilityChoice', 'canUndoChoice', 'choiceUndoAbilityName', 'choiceUndoIsLastStep', 'currentPlayer', 'firstPlayer', 'gameEndedAt', 'gameStartedAt', 'hasInkedThisTurn', 'id', 'isBotGame', 'isMatchmaking', 'mulliganInks', 'mulliganState', 'myPlayer', 'nextUndoHasRevealedInfo', 'opponent', 'opponentHasPendingPrompts', 'opponentPlayRestrictions', 'opponentPromptSources', 'opponents', 'pendingPrompts', 'playerCinematicsData', 'playerNames', 'playerUserIds', 'preferences', 'promptSourceCard', 'rematchEnabled', 'replayId', 'stateVersion', 'status', 'triggerBagView', 'turnGateState', 'turnNumber', 'undoDeclineLimitReached', 'victoryReason', 'viewingAs', 'waitingForOpponent', 'winner']
+player fields: ['deckCount', 'discard', 'field', 'hand', 'handCount', 'inkDrops', 'inkwell', 'items', 'lore', 'revealKey', 'revealSource', 'revealedCardsThisTurn', 'revealedHand']
+card fields: ['abilityCounters', 'appliedEffects', 'cardsUnder', 'damage', 'definitionId', 'exerted', 'hasQuestedThisTurn', 'instanceId', 'justPlayed']
+```
+
+- 未対応カードのエラーは消えた。残りは山札枚数の警告だけ（RS で 2〜4 枚、ES で 1 枚、リストの計算のほうが多い）
+- duels.ink 側の枚数（手札＋場＋アイテム＋インク＋捨て札＋山札）は毎ターン ES 60、RS 61 で合っている。
+  ずれているのは `convert.py` の「見えた札をリストから引く」計算のほう。たぶん引けていない札がある
+  （自分のインクが `d: null` で届いていた件、下を参照）
+
+### 3) AI に1戦打たせた
+
+- 自分 ES（先手、AI の指示どおりに画面で操作）、Bot RS（ノーマル、Infinity）。**AI が 20–5 で勝った（10ターン目）**。
+  gameId `01a2562f-f536-7422-96d5-6dbeeaedaca3`、replayId `01a2562f-f539-7b87-a7e3-30cb6f7921c4`。
+  記録は `duels/logs/01a2562f-f536-7422-96d5-6dbeeaedaca3.jsonl`（84 局面）
+- 毎回の `lorcana_check` は `mismatch: []`
+- この記録に samples_check をかけた結果:
+```
+84 states, 36 in my main phase, 11 with differences
+     3  shift ディアブロ／忠実なる使い魔: duels 1, engine 0
+     2  ES: deck 45 by the list, 44 on duels.ink
+     2  ES: deck 40 by the list, 39 on duels.ink
+     1  ES: deck 51 by the list, 50 on duels.ink
+     1  RS: deck 49 by the list, 46 on duels.ink
+     1  RS: deck 47 by the list, 44 on duels.ink
+     1  ES: deck 46 by the list, 45 on duels.ink
+game fields: []
+player fields: []
+card fields: []
+```
+  `shift ディアブロ／忠実なる使い魔: duels 1, engine 0` は誤検出。duels.ink は Diablo - Devoted Herald の
+  `validShiftTargets` に場の Diablo - Stone Servant を入れているが、`canShift: false`、
+  `shiftDiscardRequirement: {count: 1, cardType: "action"}`（シフトの代わりにアクションを1枚捨てる。手札にアクションが無かった）。
+  `convert.check` は `canShift` が true のときだけ `validShiftTargets` を比べるべき
+
+#### つまずいた点
+
+- **extract.js が全部 `d: null`** → advise が `unknown definitionId None`。React の game オブジェクトのカードは
+  定義 ID を `id`（"9-75" の形）に持つ（WebSocket の game_update は `definitionId`）。`defOf` が `id` も読むように直した（extract.js）
+- 自分のインクウェルが `d: null` で届く（表向きの自分のインクでも）。山札枚数の警告の原因の候補
+- 「ES: deck N by the list, N-1 on duels.ink」の警告がほぼ毎回出る
+- **AI の対応外**と出たもの:
+  - Ursula - Deceiver of All の WHAT A DEAL（歌をもう一度使う）で、2回目の歌の対象選択（select_target）
+  - Touch the Sky（ロケーションを選ぶ: chooseYourLocation）
+  これらは画面で手で選んだ
+- 6ターン目、AI はクエストせずにターン終了を指示した（勝率 0.106。3体ともクエストは 0.074）。
+  探索時間 0.04 秒、モデル `checkpoints/exp/pure_m00.npz`。理由は見ていない
+- steps に出た変な ID:
+  - 捨て札から手札に戻した歌が `drawn:storm`
+  - MOVE_TO_LOCATION の `locationInstanceId` が `new:7`
+  - Touch the Sky の対象が `ew:8`（`new:8` の先頭が欠けている）
+  - 「選択」の step で対象 ID が空
+- Elinor の終了時の対象（COORDINATED EFFORTS）は「ターン終了」の後の step として出て、そのとおりで動いた
+- Max Goof の PERSONAL SOUNDTRACK: 「解決」→「1インク支払って選ぶ」→ 捨て札から選ぶ →「確定」
+- ロケーションへの移動は画面で確認した: キャラにホバー → ポップアップの「移動」→ ロケーションの札をクリック。
+  移動したキャラに `locationInstanceId` が付く。送信形式（WebSocket）は取れていない
+- マリガンは手札の div ではなく `aria-label="Select <名前> for mulligan"` のボタンを1枚ずつ押して
+  「カードN枚を入れ替える」
+- 捨て札から選ぶ画面は、札をクリック →「確定」
+- 「再戦」はページ全体を読み直すので、extract.js と `__lorcanaBridge()` は毎回入れ直す
+- ホバーのポップアップが隣の札にかぶる。ロケーションの上のキャラは札が重なる。
+  一度マウスを遠くへ動かしてから、要素の座標（getBoundingClientRect）でホバーする
