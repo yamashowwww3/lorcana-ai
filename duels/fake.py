@@ -5,6 +5,7 @@ MCP server without the site; real recorded states replace it once they
 exist (duels/samples/).
 
   python3 duels/fake.py --games 30      round trip: engine -> duels JSON -> engine
+  python3 duels/fake.py --pairs AE-AR,AR-ES --games 30   other decks (engine4)
 """
 import argparse
 import os
@@ -15,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import convert as C  # noqa: E402
-from engine import DEFS  # noqa: E402
+from engine4 import DEFS, SIDES  # noqa: E402
 
 KEY2ID = {}
 for _d, _k in C.ID2KEY.items():
@@ -89,6 +90,8 @@ def available(g, pi, hand_ids):
         res["cards"][iid(c.uid)] = {"canQuest": ("quest", c.uid) in acts, "canChallenge": bool(t),
                                     "validChallengeTargets": t, "challengeTargetInfo": info,
                                     "effectiveStrength": g.strength(pi, c)}
+    for l in p.locs:      # field name unverified (convert._turn_state)
+        res["cards"][iid(l.uid)] = {"canActivate": any(a[0] == "act" and a[1] == l.uid for a in acts)}
     del o
     return res
 
@@ -136,8 +139,9 @@ def public_view(g, pi):
     def chars(pl, own):
         # not recoverable from availableActions, and no effect on this turn's moves: an opponent
         # character's temporary strength while it cannot be challenged; "can't quest" of a wet one
+        # strength as it is now (Kida's -S until a next turn comes back as this turn's change)
         return sorted((c.key, c.exerted, c.damage, c.loc is not None, c.dry,
-                       c.tmpS if (own or c.exerted) else 0,
+                       g.strength(g.owner_of(c.uid), c) if (own or c.exerted) else 0,
                        c.rush_t if own else 0, c.alert_t if own else 0, (c.noquest_t and c.dry) if own else 0,
                        tuple(sorted(c.under))) for c in pl.chars)
     return {
@@ -146,7 +150,8 @@ def public_view(g, pi):
         "hand": sorted(me.hand), "op_hand": len(op.hand), "deck": (len(me.deck), len(op.deck)),
         "ink": (me.ink, me.ink_ready, me.ink_used, me.ink_extra, op.ink), "lore": (me.lore, op.lore),
         "chars": chars(me, True), "op_chars": chars(op, False),
-        "items": sorted((c.key, c.exerted) for c in me.items), "op_items": sorted((c.key, c.exerted) for c in op.items),
+        "items": sorted((c.key, c.exerted, c.loc is not None) for c in me.items),
+        "op_items": sorted((c.key, c.exerted) for c in op.items),
         "locs": sorted((c.key, c.damage) for c in me.locs), "op_locs": sorted((c.key, c.damage) for c in op.locs),
         "discard": sorted(me.discard), "op_discard": sorted(op.discard),
         "locks": (me.lock_actions, me.lock_items, op.lock_actions),
@@ -161,20 +166,41 @@ def norm_actions(g, conv_uid2iid, acts):
     return out
 
 
+class RandomAgent:
+    """Random legal moves, ending the turn only now and then (busy boards)."""
+
+    def __init__(self, rng):
+        self.rng = rng
+
+    def act(self, g):
+        acts = g.legal_actions()
+        busy = [a for a in acts if a[0] != "end"]
+        if busy and self.rng.random() < 0.85:
+            # ink first while it is allowed, so that cards get played
+            ink = [a for a in busy if a[0] == "ink"]
+            return self.rng.choice(ink if ink and self.rng.random() < 0.6 else busy)
+        return self.rng.choice(acts)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--games", type=int, default=20)
     ap.add_argument("--names", type=int, default=1)
+    ap.add_argument("--show", type=int, default=5)
+    ap.add_argument("--pairs", default="ES-RS", help="comma list of A-B deck pairs, or 'all' (16)")
     args = ap.parse_args()
-    from agent import HeuristicAgent
-    from engine import Game
+    from engine4 import Game
+    pairs = ([(a, b) for a in SIDES for b in SIDES] if args.pairs == "all"
+             else [tuple(x.split("-")) for x in args.pairs.split(",")])
     rng = random.Random(1)
     n_pos = n_bad = n_check = n_act = 0
+    seen = {}
     for gi in range(args.games):
-        g = Game(seed=gi)
-        ag = [HeuristicAgent(random.Random(gi * 2 + s)) for s in (0, 1)]
+        decks = pairs[gi % len(pairs)]
+        g = Game(seed=gi, decks=decks)
+        ag = [RandomAgent(random.Random(gi * 2 + s)) for s in (0, 1)]
         for _ in range(2):
-            g.do_mulligan(ag[g.decider()].mulligan(g))
+            g.do_mulligan(())
         steps = 0
         while g.winner is None and steps < 3000:
             pi = g.decider()
@@ -192,8 +218,10 @@ def main():
                     diff["actions"] = (sorted(map(str, la - lb))[:5], sorted(map(str, lb - la))[:5])
                 if diff:
                     n_bad += 1
-                    if n_bad <= 5:
-                        print(f"game {gi} turn {g.turn}: {diff}")
+                    for k in diff:
+                        seen[k] = seen.get(k, 0) + 1
+                    if n_bad <= args.show:
+                        print(f"game {gi} {decks} turn {g.turn}: {diff}")
                 chk = C.check(gj)
                 chk = [x for x in chk if "deck list" not in x]
                 if chk:
@@ -203,6 +231,8 @@ def main():
             g.step(ag[pi].act(g))
             steps += 1
     print(f"{n_pos} positions, {n_bad} differ ({n_act} in legal moves), {n_check} with check() messages")
+    if seen:
+        print("differences by field:", seen)
 
 
 if __name__ == "__main__":

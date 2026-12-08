@@ -4,7 +4,10 @@
                      the answer to a prompt (trigger / target choice)
 
 `state` is a duels.ink game (raw, or compact from duels/extract.js).
-The model is the one named in checkpoints/current.txt (the current best).
+Decks: found from the cards seen (convert.decks_of). ES vs RS uses the
+ES/RS model named in checkpoints/current.txt; any other pairing (the
+Amber decks, mirrors) the four-deck model (checkpoints/current4.txt, else
+the four-deck loop's best, else the heuristic).
 
 Re-planning: a plan reads my whole turn, but cards drawn mid-turn are not
 known in advance. Steps up to the first draw are safe to play
@@ -23,9 +26,11 @@ import numpy as np  # noqa: E402
 
 import convert as C  # noqa: E402
 from agent import mull_candidates, mull_feat  # noqa: E402
-from engine import DEFS  # noqa: E402
+from engine4 import DEFS  # noqa: E402,F401
 from model import Model  # noqa: E402
+from model4 import HeuristicModel4, Model4  # noqa: E402
 from search2 import SearchAgent2  # noqa: E402
+from search4 import SearchAgent4  # noqa: E402
 
 ROOT = C.HERE
 DEFAULT_MODEL = "checkpoints/loop3/best_g04.npz"
@@ -43,7 +48,17 @@ ABILITY = {"PERSONAL SOUNDTRACK": "max_goof", "WHAT A DEAL": "ursula_all", "COOR
            "YOU'LL NEVER EVEN MISS IT": "ursula_dec", "SCOUT AHEAD": "diablo_spy", "CIRCLE FAR AND WIDE": "diablo_herald"}
 # cards whose choices the engine leaves to the player (pending decisions)
 PENDING = {"muses": "muse", "ursula_all": "ursula_replay", "max_goof": "maxgoof", "coil": "coil",
-           "maurice": "maurice", "elinor": "elinor", "scar": "scar_ready", "tamatoa_shiny": "return_item"}
+           "maurice": "maurice", "elinor": "elinor", "scar": "scar_ready", "tamatoa_shiny": "return_item",
+           # Amber/Emerald
+           "bobby": "bobby", "finnick": "finnick", "kit": "kit", "lilo": "lilo", "tramp_enterprising": "tramp_pump",
+           "nani": "search", "lady_park": "return_cheap", "tramp_street": "tramp_draw",
+           # Amber/Ruby
+           "rapunzel": "rapunzel", "islands": "islands", "minnie": "minnie", "balloons": "balloons",
+           "speedway_finish": "finish"}
+# pending decisions that are about a card of mine in play (its uid in the decision)
+PENDING_UID = {"scar_ready", "tramp_pump", "tramp_draw", "finish", "balloons"}
+# triggers that draw, then make me discard: the discard is its own choice
+DRAW_DISCARD = {"bobby", "tramp_street"}
 
 
 def model_path():
@@ -62,22 +77,59 @@ def get_model(path=None):
     return path, _MODELS[path]
 
 
+def model4_path():
+    f = os.path.join(ROOT, "checkpoints", "current4.txt")
+    if os.path.exists(f):
+        p = open(f).read().split()[0]
+        if os.path.exists(os.path.join(ROOT, p)):
+            return p
+    f = os.path.join(ROOT, "analysis", "four_state.json")
+    if os.path.exists(f):
+        p = (json.load(open(f)) or {}).get("best")
+        if p and os.path.exists(os.path.join(ROOT, p)):
+            return p
+    return "heuristic"
+
+
+def get_model4(path=None):
+    path = path or model4_path()
+    if path not in _MODELS:
+        _MODELS[path] = HeuristicModel4() if path == "heuristic" else Model4.load(os.path.join(ROOT, path))
+    return path, _MODELS[path]
+
+
+def is_v2(sides):
+    """ES vs RS: the ES/RS models of the earlier loops."""
+    return sorted(sides) == ["ES", "RS"]
+
+
 class Advisor:
-    def __init__(self, search="8,4,3,0", model=None, seed=None):
+    def __init__(self, search="8,4,3,0", model=None, seed=None, model4=None):
         self.search = tuple(int(x) for x in search.split(","))
         self.model_name, self.model = get_model(model)
+        self.model4_name, self.model4 = get_model4(model4)
         self.rng = random.Random(seed)
         self.last = None            # last plan given: ((game, turn), steps)
         self.cache = {}             # answers already given (same prompt / same state)
+        self.opp_hint = None        # the opponent's deck before any of its cards is seen
+        self.hint_game = None
 
     # -------------------------------------------------------------- entry
-    def advise(self, state):
+    def advise(self, state, opp_deck=None):
         t0 = time.time()
         st = C.compact(state)
-        conv = C.to_engine(st, seed=self.rng.randrange(1 << 30))
+        if st.get("id") != self.hint_game:      # the hint is for one game
+            self.opp_hint, self.hint_game = None, st.get("id")
+        if opp_deck:
+            if opp_deck not in C.SIDES:
+                raise ValueError(f"opp_deck は {', '.join(C.SIDES)} のどれか")
+            self.opp_hint = opp_deck
+        conv = C.to_engine(st, seed=self.rng.randrange(1 << 30), opp_hint=self.opp_hint)
         g, pm = conv.g, conv.me
         me = g.P[pm]
-        head = {"model": self.model_name, "my_side": me.side,
+        self.v2 = is_v2((me.side, g.P[1 - pm].side))
+        head = {"model": self.model_name if self.v2 else self.model4_name, "my_side": me.side,
+                "opp_side": g.P[1 - pm].side,
                 "score": f"自分 {me.lore} - 相手 {g.P[1 - pm].lore}",
                 "warnings": conv.warnings}
         if g.winner is not None:
@@ -104,10 +156,15 @@ class Advisor:
         if st.get("stateVersion") is not None and ck in self.cache:   # same state asked again: same answer
             return {**head, **self.cache[ck], "repeat": True}
         out = self.turn(st, conv)
-        out["mismatch"] = [x for x in C.check(st) if "deck list" not in x]
+        out["mismatch"] = [x for x in C.check(st, self.opp_hint) if "deck list" not in x]
         out["sec"] = round(time.time() - t0, 2)
         self.cache[ck] = out
         return {**head, **out}
+
+    def agent(self, w, k, d, ow):
+        if self.v2:
+            return SearchAgent2(self.model, w, k, d, opp_width=ow, rng=self.rng)
+        return SearchAgent4(self.model4, w, k, d, opp_width=ow, rng=self.rng)
 
     # ----------------------------------------------------------- mulligan
     def mulligan(self, st, conv):
@@ -116,7 +173,10 @@ class Advisor:
         hand = list(g.P[pm].hand)
         first = g.first == pm
         cands = mull_candidates(hand)
-        q = self.model.mnets[side].predict([mull_feat(side, hand, c, first) for c in cands])
+        if self.v2:
+            q = self.model.mnets[side].predict([mull_feat(side, hand, c, first) for c in cands])
+        else:
+            q = np.asarray(self.model4.mull_values(side, g.P[1 - pm].side, hand, cands, first))
         order = list(np.argsort(-q))
         best = cands[order[0]]
         ids = C.HandIds(conv)
@@ -134,7 +194,7 @@ class Advisor:
     def turn(self, st, conv):
         g, pm = conv.g, conv.me
         w, k, d, ow = self.search
-        ag = SearchAgent2(self.model, w, k, d, opp_width=ow, rng=self.rng)
+        ag = self.agent(w, k, d, ow)
         res = ag.evaluate_plans(g, pm)
         value, _, path = res[0]
         steps, do_now = self.describe(g, conv, path)
@@ -197,6 +257,9 @@ class Advisor:
         vkey = {v: conv.iid2key.get(v) for v in valid}
         plan = self.last[1] if self.last and self.last[0] == (st.get("id"), st.get("turnNumber")) else []
         kind = PENDING.get(key)
+        hand_iids = {i for v in conv.hand_iids.values() for i in v}
+        if key in DRAW_DISCARD and valid and all(v in hand_iids for v in valid):
+            kind = "discard"
 
         def yes_no(s, field):
             s.setdefault("_used", []).append(field)
@@ -241,14 +304,22 @@ class Advisor:
             return {**base, "say": ("解決" if ok else "断る") + f"（{AUTO[key]}）",
                     "answer": "resolve" if ok else "decline"}
         if key == "ursula_dec" and valid:        # the opponent discards a song: Be Prepared if offered
-            bp = [v for v in valid if vkey.get(v) == "be_prepared"] or valid
+            songs = sorted((v for v in valid if vkey.get(v) in C.DEFS),
+                           key=lambda v: -C.DEFS[vkey[v]].cost)       # else the costliest song
+            bp = [v for v in valid if vkey.get(v) == "be_prepared"] or songs or valid
             return {**base, "say": f"選ぶ: {C.label(vkey[bp[0]]) if vkey.get(bp[0]) else bp[0]}", "choose": bp[0],
                     "answer": "resolve"}
         # 3. a choice the AI makes now: search with the decision pending
         if kind and g.active == pm:
             pd = {"kind": kind}
-            if key == "scar":
-                pd["uid"] = next((c.uid for c in g.P[pm].chars if c.key == "scar"), None)
+            if kind in PENDING_UID:
+                pd["uid"] = conv.iid2uid.get(src_i) or next(
+                    (c.uid for c in g.P[pm].chars + g.P[pm].items + g.P[pm].locs if c.key == key), None)
+            if kind == "search":                 # Nani: the cards looked at, if duels.ink names them
+                pd["f"] = "char2"
+                pd["cards"] = [vkey[v] for v in valid if vkey.get(v)]
+                if not pd["cards"]:
+                    return self._fallback(base, pr, trig, valid)
             if key == "ursula_all":
                 songs = [vkey[v] for v in valid if vkey.get(v) and C.DEFS[vkey[v]].song]
                 if not songs:
@@ -258,9 +329,11 @@ class Advisor:
                 pd["song"] = songs[0]
             if key == "max_goof" and ptype == "select_card":
                 g.P[pm].ink_ready += 1           # the ink was paid before this choice
+            if key == "finnick" and ptype in ("select_card", "select_target"):
+                g.P[pm].ink_ready += 2           # (assumed) the 2 ink was paid before the target
             g.pending = [pd]
             try:
-                ag = SearchAgent2(self.model, *self.search[:3], opp_width=self.search[3], rng=self.rng)
+                ag = self.agent(*self.search[:3], self.search[3])
                 _, _, path = ag.evaluate_plans(g, pm)[0]
                 info = C.step_info(g, conv, path[0][1], C.HandIds(conv))
             except Exception as e:     # noqa: BLE001
@@ -296,9 +369,10 @@ def main():
     ap = argparse.ArgumentParser(description="advice for one duels.ink state (JSON file)")
     ap.add_argument("state")
     ap.add_argument("--search", default="8,4,3,0")
+    ap.add_argument("--opp-deck", default=None, help="ES, RS, AE or AR (before the opponent shows a card)")
     args = ap.parse_args()
     st = json.load(open(args.state, encoding="utf-8"))
-    print(json.dumps(Advisor(args.search).advise(st), ensure_ascii=False, indent=1))
+    print(json.dumps(Advisor(args.search).advise(st, args.opp_deck), ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

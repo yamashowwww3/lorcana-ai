@@ -1,10 +1,12 @@
-"""MCP server: the Lorcana AI (Emerald/Steel vs Ruby/Sapphire) as tools for
-Claude, to play on duels.ink.
+"""MCP server: the Lorcana AI as tools for Claude, to play on duels.ink.
+Decks: ES (Emerald/Steel), RS (Ruby/Sapphire), AE (Amber/Emerald) and AR
+(Amber/Ruby), in any pairing; found from the cards seen.
 
 Tools
-  lorcana_advise(state)  what to do now: mulligan / my turn's moves / the answer to a prompt.
+  lorcana_advise(state, opp_deck)  what to do now: mulligan / my turn's moves / the answer to a prompt.
                          state = the duels.ink game as JSON (what duels/extract.js returns),
                          or empty to use the latest state the page sent to the bridge.
+                         opp_deck = ES/RS/AE/AR if known before the opponent shows a card.
   lorcana_check(state)   engine's legal moves vs duels.ink's availableActions (debugging)
   lorcana_status()       model in use, bridge, games logged
 
@@ -70,14 +72,15 @@ def _parse(state):
     return state
 
 
-def advise(state=None):
+def advise(state=None, opp_deck=None):
     try:
         st = _parse(state)
-        out = adv().advise(st)
+        out = adv().advise(st, opp_deck or None)
         C.save_learned()      # definitionId -> card learned from names (duels/idmap.json)
     except C.UnsupportedCard as e:
         out = {"kind": "error", "say": f"このAIが知らないカードがあります: {e}。"
-                                       "ES（エメラルド/スティール）対 RS（ルビー/サファイア）の試合だけ扱えます。"}
+                                       "ES（エメラルド/スティール）・RS（ルビー/サファイア）・AE（アンバー/エメラルド）・"
+                                       "AR（アンバー/ルビー）の4デッキ同士の試合だけ扱えます。"}
         st = state if isinstance(state, dict) else None
     except Exception as e:   # noqa: BLE001  (the tool must answer, not crash)
         out = {"kind": "error", "say": f"{type(e).__name__}: {e}"}
@@ -99,7 +102,8 @@ def check(state=None):
 def status():
     with _LOCK:
         st, t = _LATEST["state"], _LATEST["t"]
-    return {"model": advisor.model_path(), "search": SEARCH, "bridge_port": PORT,
+    return {"model": advisor.model_path(), "model_four_decks": advisor.model4_path(), "search": SEARCH,
+            "bridge_port": PORT,
             "bridge_last_state": None if st is None else {
                 "game": st.get("id"), "stateVersion": st.get("stateVersion"),
                 "seconds_ago": round(time.time() - t, 1)},
@@ -165,8 +169,9 @@ def build_server():
     server = Server("lorcana")
 
     @server.tool()
-    def lorcana_advise(state: str = "") -> dict:
-        """Lorcana AI (Emerald/Steel vs Ruby/Sapphire) for a duels.ink game: what to do now.
+    def lorcana_advise(state: str = "", opp_deck: str = "") -> dict:
+        """Lorcana AI for a duels.ink game: what to do now. Decks: ES (Emerald/Steel),
+        RS (Ruby/Sapphire), AE (Amber/Emerald), AR (Amber/Ruby), in any pairing.
 
         state: the JSON returned by duels/extract.js's __lorcanaState() in the game tab
         (or the raw duels.ink `game` object). Leave empty if __lorcanaBridge() runs in
@@ -177,8 +182,11 @@ def build_server():
         instanceIds, `how` to do it on screen, and the duels.ink action JSON) and
         `do_now` = how many steps to play before calling again (after a draw the
         rest of the plan changes). Call again after those steps, after every
-        prompt, and at the start of each of your turns."""
-        return advise(state)
+        prompt, and at the start of each of your turns.
+
+        opp_deck: ES, RS, AE or AR when the opponent's deck is known before it
+        shows a card (else the AI assumes ES<->RS, AE<->AR); kept for the game."""
+        return advise(state, opp_deck)
 
     @server.tool()
     def lorcana_check(state: str = "") -> dict:

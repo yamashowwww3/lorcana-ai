@@ -1,6 +1,7 @@
 # duels.ink で AI に打たせる（MCP サーバー）
 
-このリポジトリの AI（ES＝エメラルド/スティール 対 RS＝ルビー/サファイア 専用）を、
+このリポジトリの AI（ES＝エメラルド/スティール、RS＝ルビー/サファイア、AE＝アンバー/エメラルド、
+AR＝アンバー/ルビーの4デッキ。組み合わせは自由、ミラーも可）を、
 PC の Claude から「道具（MCP ツール）」として呼べるようにしたもの。
 Claude が Chrome で duels.ink の画面を読み、AI に手を聞き、画面で操作する。
 
@@ -61,7 +62,9 @@ claude mcp add lorcana -- py duels/mcp_server.py
 
 ## 3. 対戦の流れ
 
-1. duels.ink で Bot 戦を始める（自分 ES、Bot RS。形式は Infinity）。
+1. duels.ink で Bot 戦を始める（4デッキのどれか同士。形式は Infinity）。
+   デッキは見えた札から自動で判定する。相手がまだ1枚も見せていない間は ES↔RS、AE↔AR と仮定するので、
+   相手のデッキが分かっていれば `lorcana_advise` の `opp_deck`（ES / RS / AE / AR）で教える（その試合の間は有効）。
 2. ゲームのタブで `duels/extract.js` の中身をまるごと実行する（Claude in Chrome の JavaScript 実行）。
    `"lorcana extract ready"` と返る。
 3. 続けて `__lorcanaBridge()` を実行する。以後、局面が変わるたびに MCP サーバーへ自動で送られる。
@@ -80,14 +83,24 @@ claude mcp add lorcana -- py duels/mcp_server.py
      - `prompt`: `say` のとおりに答える。`answer` が resolve なら「解決」、decline なら「断る」。
        `choose` があれば、その instanceId の札を選ぶ（対象・ロケーション・捨て札の札）。
      - `wait`: 相手の手番。数秒おいて、また `lorcana_advise`。
-     - `error`: `say` を読む（知らないカード＝ES/RS 以外の相手、など）。
+     - `error`: `say` を読む（知らないカード＝4デッキ以外の相手、など）。
    - 画面と `steps` が食い違ったら（札が見つからない等）、何もせずにもう一度 `lorcana_advise`。
 5. 試合後: 勝敗と replayId を `duels/results.md` に1行追記。
    `duels/logs/<gameId>.jsonl`（局面と AI の答えの記録）と一緒に `duels` ブランチへ push。
 
 ## 注意
 
-- AI は ES 対 RS の 39 種類のカードしか知らない。それ以外のカードが出ると `error` になる。
+- AI は4デッキの 70 種類のカードしか知らない。それ以外のカードが出ると `error` になる。
+- 使うモデル: ES 対 RS は従来の ES/RS 専用モデル（`checkpoints/current.txt`）。それ以外の組み合わせは
+  4デッキ共通モデル（`checkpoints/current4.txt`、無ければ 4デッキ学習ループの最良、それも無ければヒューリスティック）。
+  `lorcana_status` の `model_four_decks` で確認できる。
+- 4デッキの新しい札の未確認点（duels.ink で確かめたい）:
+  - ロケーションの起動（スタートライン・カールの家）、合唱（`<合唱>`）、バンチ・オブ・バルーンの送信形式。画面の操作（`how`）で行う。
+  - 「このターンもう使ったか」（ロケーション起動・グランドマザー・ウィロウの軽減）は、
+    availableActions の `canActivate`（仮の名前）と「出せる／出せない」から逆算している。
+  - ルールの仮定: レディ（決断力ある犬）は自分自身の登場でも +1、ウィロウの軽減はどのキャラを出しても消費、
+    マイクの公開でキャラは必ず手札へ、ティース・アンド・アンビションの2つ目の対象は相手キャラのみ、
+    ミニーのターン1回は捨て札にロケーションがあるときだけ消費。
 - 誘発の「〜してよい」のうち、エンジンが自動で決めているもの（Diablo の「引いてよい」など）は、
   `prompt` の答えもエンジンの決め方に合わせてある。
 - アイテム起動・Belle と Scrooge の別コストは、duels.ink での送信形式が未確認。画面の操作（`how`）で行う。
