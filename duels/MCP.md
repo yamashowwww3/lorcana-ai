@@ -74,9 +74,11 @@ claude mcp add lorcana -- py duels/mcp_server.py
      - `mulligan`: `put_back` の札を1枚ずつクリック → 「カードN枚を入れ替える」（空なら「手札をキープ」）
      - `turn`: `steps` を上から `do_now` 個だけ、画面で実行する（各 step の `how` に操作方法）。
        札は `cardInstanceId` で特定できる（手札 `[data-hand-card-id="…"]`、場 `[data-field-card-id="…"]`）。
-       `new:` で始まる ID は、このターンに出した札（名前で探す）。同名の札が複数あるときは名前に〔N枚目〕が付く。
+       ID が null の札（`find_by_name` が付く）は、プランの途中で場や手札に入った札。名前で探す。
+       同名の札が複数あるときは、名前に〔N枚目〕（duels.ink が並べる順）が付く。
        終わったらもう一度 `lorcana_advise`。最後の step が「ターン終了」なら、それで手番終わり。
-     - `prompt`: `say` のとおりに答える（解決／断る／対象）。
+     - `prompt`: `say` のとおりに答える。`answer` が resolve なら「解決」、decline なら「断る」。
+       `choose` があれば、その instanceId の札を選ぶ（対象・ロケーション・捨て札の札）。
      - `wait`: 相手の手番。数秒おいて、また `lorcana_advise`。
      - `error`: `say` を読む（知らないカード＝ES/RS 以外の相手、など）。
    - 画面と `steps` が食い違ったら（札が見つからない等）、何もせずにもう一度 `lorcana_advise`。
@@ -88,7 +90,7 @@ claude mcp add lorcana -- py duels/mcp_server.py
 - AI は ES 対 RS の 39 種類のカードしか知らない。それ以外のカードが出ると `error` になる。
 - 誘発の「〜してよい」のうち、エンジンが自動で決めているもの（Diablo の「引いてよい」など）は、
   `prompt` の答えもエンジンの決め方に合わせてある。
-- ロケーションへの移動・アイテム起動・Belle と Scrooge の別コストは、duels.ink での送信形式が未確認。
-  画面の操作（`how`）で行う。
+- アイテム起動・Belle と Scrooge の別コストは、duels.ink での送信形式が未確認。画面の操作（`how`）で行う。
+- 山札枚数の小さなずれ（4枚まで）は、見ている途中の札（Scrooge・Basil）や解決中のアクションの分なので無視してよい。
 - `mismatch` が空でないときは、エンジンと duels.ink のルール判定が違う。
   `duels/logs` を push してもらえれば、こちらで直す。

@@ -84,8 +84,8 @@ def advise(state=None):
         st = state if isinstance(state, dict) else None
     if isinstance(st, dict):
         log(C.compact(st) if st.get("v") != 1 else st, out)
-    for s in out.get("steps") or []:
-        s.pop("_used", None)
+    if out.get("steps"):
+        out = dict(out, steps=[{k: v for k, v in s.items() if k != "_used"} for s in out["steps"]])
     return out
 
 

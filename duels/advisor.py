@@ -168,20 +168,47 @@ class Advisor:
         except C.UnsupportedCard:
             key = None
         base = {"kind": "prompt", "prompt_type": ptype, "source": C.label(key) if key else name}
-        # 1. the plan of this turn already chose (a trigger of the same card,
-        #    or a target among the ones duels.ink offers)
-        valid = set(pr.get("validTargets") or [])
-        if self.last and self.last[0] == (st.get("id"), st.get("turnNumber")):
-            for s in self.last[1]:
-                if s.get("_used"):
-                    continue
-                same_kind = s.get("op") == "選択" and key is not None and PENDING.get(key) == s.get("pending_kind")
-                target_ok = valid and s.get("targetInstanceId") in valid
-                if same_kind or target_ok:
-                    s["_used"] = True
-                    say = (f"{s['prompt']}: {s['choice']}" if s.get("op") == "選択"
-                           else f"対象: {s.get('target')}（{s.get('targetInstanceId')}）")
-                    return {**base, "say": say, "from_plan": True, "targetInstanceId": s.get("targetInstanceId")}
+        # 1. the plan of this turn already chose: a trigger of the same card
+        #    (resolve or decline), or a target among the ones duels.ink offers
+        #    (by instanceId; by card name for cards that entered play during the plan)
+        plan = self.last[1] if self.last and self.last[0] == (st.get("id"), st.get("turnNumber")) else []
+        if ptype == "select_trigger":
+            for s in plan:
+                used = s.setdefault("_used", [])
+                if (s.get("op") == "選択" and "trigger" not in used and key is not None
+                        and PENDING.get(key) == s.get("pending_kind")):
+                    used.append("trigger")
+                    if s["answer"] == "decline":
+                        used += ["target", "location"]
+                    return {**base, "say": ("断る" if s["answer"] == "decline" else "解決") + f"（{s['prompt']}: {s['choice']}）",
+                            "answer": s["answer"], "from_plan": True}
+        valid = [v for v in (pr.get("validTargets") or pr.get("cardInstanceIds") or [])
+                 if v not in set(pr.get("nonSelectableCardIds") or [])]
+        if valid:
+            vkey = {v: conv.iid2key.get(v) for v in valid}
+            want_loc = "location" in str(pr.get("message", "")).lower()
+            # steps whose targets duels.ink asks for after the move (not challenges, moves:
+            # their target is part of the move); the step of the prompt's source card first
+            src_i = pr.get("sourceCardInstanceId") or trig.get("sourceCardInstanceId")
+            src_k = conv.iid2key.get(src_i)
+            cands = [s for s in plan if s.get("op") in ("プレイ", "歌う", "選択", "起動", "プレイ（別コスト）")]
+            cands.sort(key=lambda s: 0 if (src_i and s.get("cardInstanceId") == src_i)
+                       or (src_k and s.get("cardKey") == src_k) else 1)
+            for s in cands:
+                used = s.setdefault("_used", [])
+                for f in (("location", "target") if want_loc else ("target", "location")):
+                    if f in used or f + "Key" not in s:
+                        continue
+                    iid, k = s.get(f + "InstanceId"), s.get(f + "Key")
+                    pick = iid if iid in valid else None
+                    if pick is None and k is not None and iid not in valid:
+                        same = [v for v in valid if vkey.get(v) == k]
+                        pick = same[0] if same else None
+                    if pick is not None:
+                        used.append(f)
+                        if s.get("op") == "選択":
+                            used.append("trigger")
+                        return {**base, "say": f"選ぶ: {s.get(f)}（{pick}）", "choose": pick, "from_plan": True}
         # 2. decided by the engine's own rule
         g, pm = conv.g, conv.me
         if key in AUTO:

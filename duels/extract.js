@@ -59,7 +59,8 @@
     const o = {
       lore: p.lore || 0, deckCount: p.deckCount,
       field: (p.field || []).map(card), items: (p.items || []).map(card), locations: (p.locations || []).map(card),
-      inkwell: (p.inkwell || []).map(ink), discard: (p.discard || []).map(c => card(c).d),
+      inkwell: (p.inkwell || []).map(ink),
+      discard: (p.discard || []).map(c => { const x = card(c); return { d: x.d, i: x.i || null }; }),
     };
     if (me) o.hand = (p.hand || []).map(card);
     else {
@@ -82,6 +83,7 @@
       me: player(g.myPlayer, true), opp: player(g.opponent, false),
       aa: strip(g.availableActions) || {}, prompts: strip(g.pendingPrompts) || [], mull: strip(g.mulliganState),
     };
+    if (g.opponentPlayRestrictions && g.opponentPlayRestrictions.length) st.opp.restrictions = g.opponentPlayRestrictions;
     st.names = names;
     return asObject ? st : JSON.stringify(st);
   };

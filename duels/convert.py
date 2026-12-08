@@ -105,14 +105,14 @@ for _k, _d in DEFS.items():
     NAME2KEY[norm(_d.jp)] = _k                     # Japanese: card name + version
     NAME2KEY.setdefault(norm(_d.jp.replace("／", "")), _k)
 
-# definitionId = "<set>-<number>" in English numbering. Guesses from the
-# card data (sets_order // 100, collector_number), checked: 4-71.
+# definitionId = "<set>-<number>" in English numbering. The card file name
+# carries both ("090_DLCS3_..." = 3-90); collector_number is the Japanese
+# number, which differs in set 3. Checked on duels.ink: 3-90, 3-91, 4-71, 9-75.
 # Learned pairs (an id seen together with a name) go to duels/idmap.json.
 ID2KEY = {}
-for _fn in ("emerald_steel.json", "ruby_sapphire.json"):
-    for _raw in json.load(open(os.path.join(DATA, _fn), encoding="utf-8"))["cards"]:
-        if _raw["sets_order"] % 100 == 0:
-            ID2KEY[f"{_raw['sets_order'] // 100}-{_raw['collector_number']}"] = KEYS[_raw["card_file"]]
+for _f, _k in KEYS.items():
+    _m = re.match(r"(\d+)_DLCS(\d+)_", _f)
+    ID2KEY[f"{int(_m.group(2))}-{int(_m.group(1))}"] = _k
 IDMAP_FILE = os.path.join(HERE, "duels", "idmap.json")
 if os.path.exists(IDMAP_FILE):
     ID2KEY.update(json.load(open(IDMAP_FILE, encoding="utf-8")))
@@ -237,6 +237,16 @@ def _card(c, names):
     return out
 
 
+def _disc(c, names):
+    x = _card(c, names)
+    return {"d": x["d"], "i": x.get("i")}
+
+
+def _dk(x):
+    """definitionId of a discard entry (compact: {"d", "i"}; older: the id)."""
+    return x.get("d") if isinstance(x, dict) else x
+
+
 def _ink(x, names):
     if isinstance(x, dict) and x.get("hidden") is False and x.get("card"):
         return {"d": _card(x["card"], names)["d"], "ex": bool(x.get("exerted"))}
@@ -251,7 +261,7 @@ def _player(p, names, me):
            "items": [_card(c, names) for c in p.get("items") or []],
            "locations": [_card(c, names) for c in p.get("locations") or []],   # unverified (maybe in field)
            "inkwell": [_ink(x, names) for x in p.get("inkwell") or []],
-           "discard": [_card(c, names)["d"] for c in p.get("discard") or []]}
+           "discard": [_disc(c, names) for c in p.get("discard") or []]}
     if me:
         out["hand"] = [_card(c, names) for c in p.get("hand") or []]
     else:
@@ -279,6 +289,8 @@ def compact(game):
           "aa": game.get("availableActions") or {},
           "prompts": game.get("pendingPrompts") or [],
           "mull": game.get("mulliganState")}
+    if game.get("opponentPlayRestrictions"):
+        st["opp"]["restrictions"] = game["opponentPlayRestrictions"]
     st["names"] = names
     return st
 
@@ -294,7 +306,9 @@ class Conv:
         self.iid2uid = {}
         self.hand_iids = {}         # key -> [instanceIds of my hand cards with that key]
         self.iid2key = {}
+        self.discard_iids = {}      # key -> [instanceIds of my discard cards]
         self.warnings = []
+        self.info = []
 
 
 def _keys_of(cards, names):
@@ -324,7 +338,7 @@ def to_engine(state, seed=0):
     rng = random.Random(seed)
     me, op = st["me"], st["opp"]
     mine_seen = (_keys_of(me["hand"], names) + _keys_of(me["field"] + me["items"] + me["locations"], names)
-                 + [card_key(d, None, names) for d in me["discard"] if d])
+                 + [card_key(_dk(d), None, names) for d in me["discard"] if _dk(d)])
     my_side = _side_of(mine_seen)
     op_side = "RS" if my_side == "ES" else "ES"
     pm = 0 if my_side == "ES" else 1
@@ -367,10 +381,17 @@ def to_engine(state, seed=0):
             card.damage = int(c.get("dmg") or 0)
             card.dry = not c.get("new")
             card.under = [card_key(u, None, names) for u in c.get("u") or [] if u]
+            _effects(card, c.get("eff"))
             seen += [key] + card.under
             {"char": p.chars, "item": p.items, "loc": p.locs, "action": p.chars}[DEFS[key].type].append(card)
-        p.discard = [card_key(d, None, names) for d in P["discard"] if d]
+        p.discard = [card_key(_dk(d), None, names) for d in P["discard"] if _dk(d)]
         seen += p.discard
+        if mine:
+            for d in P["discard"]:
+                if isinstance(d, dict) and d.get("i") and d.get("d"):
+                    k_ = card_key(d["d"], None, names)
+                    conv.discard_iids.setdefault(k_, []).append(d["i"])
+                    conv.iid2key[d["i"]] = k_
         ink_known = [card_key(x["d"], None, names) for x in P["inkwell"] if x.get("d")]
         n_hidden_ink = sum(1 for x in P["inkwell"] if not x.get("d"))
         seen += ink_known
@@ -404,7 +425,11 @@ def to_engine(state, seed=0):
             unseen = unseen[extra:]
         dc = P.get("deckCount")
         if dc is not None and dc != len(unseen):
-            conv.warnings.append(f"{side}: deck {len(unseen)} by the list, {dc} on duels.ink")
+            # a few cards can be out of every zone for a moment (cards being looked
+            # at by Scrooge/Basil, an action being resolved): not an error
+            limbo = 0 < len(unseen) - dc <= 4
+            (conv.info if limbo else conv.warnings).append(
+                f"{side}: deck {len(unseen)} by the list, {dc} on duels.ink")
             if dc < len(unseen):
                 unseen = unseen[:dc]
             else:
@@ -451,6 +476,23 @@ def to_engine(state, seed=0):
     return conv
 
 
+def _effects(card, effs):
+    """Effects for this turn from duels.ink's appliedEffects (permanent and
+    static ones, e.g. Stone Servant's +2, the engine computes itself)."""
+    for e in effs or []:
+        if not isinstance(e, dict) or e.get("duration") != "until_end_of_turn":
+            continue
+        t = str(e.get("type", ""))
+        if t == "strength_modifier":
+            card.tmpS += int(e.get("value") or 0)
+        elif t == "cannot_quest":
+            card.noquest_t = True
+        elif "rush" in t.lower() or "rush" in str(e.get("keyword", "")).lower():
+            card.rush_t = True
+        elif "alert" in t.lower() or "alert" in str(e.get("keyword", "")).lower():
+            card.alert_t = True
+
+
 def _fix_locations(g, conv, st):
     """Characters at a location (the location's uid in Card.loc)."""
     for P in (st["me"], st["opp"]):
@@ -495,9 +537,17 @@ def _temp_effects(g, conv, acards):
 
 # ------------------------------------------------------------------ engine action -> duels.ink step
 def _iid(conv, uid):
+    """instanceId of a board card; None for a card that entered play during
+    the plan (its id does not exist yet: find it by name)."""
     if uid is None:
         return None
-    return conv.uid2iid.get(uid) or f"new:{uid}"
+    return conv.uid2iid.get(uid)
+
+
+def _ref(g, conv, uid, f):
+    """{f: name, f+"InstanceId": id, f+"Key": engine key} of a board card."""
+    _, _, c = g.find(uid)
+    return {f: _uname(g, uid), f + "InstanceId": _iid(conv, uid), f + "Key": c.key if c is not None else None}
 
 
 def _uname(g, uid, en=True):
@@ -547,42 +597,54 @@ class HandIds:
 
     def __init__(self, conv):
         self.free = {k: list(v) for k, v in conv.hand_iids.items()}
+        self.disc = {k: list(v) for k, v in conv.discard_iids.items()}
 
     def take(self, key):
+        """A hand card of this name; else one from my discard (it can come
+        back to the hand during the plan, keeping its id); else None (drawn
+        during the plan: find it by name)."""
         v = self.free.get(key) or []
-        return v.pop(0) if v else f"drawn:{key}"
+        if v:
+            return v.pop(0)
+        v = self.disc.get(key) or []
+        return v[-1] if v else None
+
+    def discard(self, key):
+        v = self.disc.get(key) or []
+        return v[-1] if v else None
 
 
 def step_info(g, conv, a, hand):
-    """Describes engine action `a` (legal in g, before it is played)."""
+    """Describes engine action `a` (legal in g, before it is played).
+    Card fields: X (name), XInstanceId (None for a card that entered play or
+    the hand during the plan: find it by name), XKey (engine key)."""
     t = a[0]
     out = {"engine": repr(a), "text": _text(g, a)}
     if t == "ink":
         iid = hand.take(a[1])
-        out.update(op="インク", card=label(a[1]), cardInstanceId=iid,
+        out.update(op="インク", card=label(a[1]), cardInstanceId=iid, cardKey=a[1],
                    duels={"type": "ADD_TO_INK", "cardInstanceId": iid},
                    how="手札のこの札を、インク置き場左端の点線枠へドラッグ")
     elif t == "play":
         _, k, mode, arg, target = a
         iid = hand.take(k)
         act = {"type": "PLAY_CARD", "cardInstanceId": iid}
-        out.update(op="プレイ", card=label(k), cardInstanceId=iid, how="手札のこの札を自分の場へドラッグ")
+        out.update(op="プレイ", card=label(k), cardInstanceId=iid, cardKey=k, how="手札のこの札を自分の場へドラッグ")
         if mode == "sing":
             act["singerInstanceIds"] = [_iid(conv, arg)]
-            out.update(op="歌う", singer=_uname(g, arg), singerInstanceId=_iid(conv, arg),
-                       how="歌の札を、歌い手のキャラの上へドラッグ")
+            out.update(op="歌う", how="歌の札を、歌い手のキャラの上へドラッグ", **_ref(g, conv, arg, "singer"))
         elif mode == "shift":
             act["shiftTargetInstanceId"] = _iid(conv, arg)
-            out.update(op="シフト", shiftTarget=_uname(g, arg), shiftTargetInstanceId=_iid(conv, arg),
-                       how="手札の札を、シフト先（場の同名キャラ）の上へドラッグ")
+            out.update(op="シフト", how="手札の札を、シフト先（場の同名キャラ）の上へドラッグ",
+                       **_ref(g, conv, arg, "shiftTarget"))
             if k == "diablo_herald" and target:
                 did = hand.take(target)
                 act["discardedCardIds"] = [did]
-                out.update(discard=label(target), discardInstanceId=did,
+                out.update(discard=label(target), discardInstanceId=did, discardKey=target,
                            note="シフトのコストとして、このアクションを捨てる")
         elif mode == "belle":
             out.update(op="プレイ（別コスト）", note=f"別コスト: 自分のアイテム {_uname(g, arg)} を退場させる",
-                       itemInstanceId=_iid(conv, arg))
+                       **_ref(g, conv, arg, "item"))
             act["alternativePlayCost"] = {"banishItemInstanceId": _iid(conv, arg)}   # unverified
         elif mode == "scrooge":
             out.update(op="プレイ（別コスト）", note="別コスト: 自分のアイテム4つをエグザート")
@@ -591,54 +653,63 @@ def step_info(g, conv, a, hand):
             out.update(_target_info(g, conv, k, target))
         out["duels"] = act
     elif t == "quest":
-        out.update(op="クエスト", card=_uname(g, a[1]), cardInstanceId=_iid(conv, a[1]),
+        out.update(op="クエスト", **_ref(g, conv, a[1], "card"),
                    duels={"type": "QUEST", "cardInstanceId": _iid(conv, a[1])},
                    how="場のこのキャラにマウスを乗せ、ポップアップの「[Q] クエスト」")
     elif t == "challenge":
-        out.update(op="チャレンジ", card=_uname(g, a[1]), cardInstanceId=_iid(conv, a[1]),
-                   target=_uname(g, a[2]), targetInstanceId=_iid(conv, a[2]),
+        out.update(op="チャレンジ", **_ref(g, conv, a[1], "card"), **_ref(g, conv, a[2], "target"),
                    duels={"type": "ATTACK", "attackerInstanceId": _iid(conv, a[1]),
                           "targetInstanceId": _iid(conv, a[2])},
                    how="キャラにマウスを乗せ「[C] チャレンジ」→ 対象をクリック")
     elif t == "move":
-        out.update(op="移動", card=_uname(g, a[1]), cardInstanceId=_iid(conv, a[1]),
-                   location=_uname(g, a[2]), locationInstanceId=_iid(conv, a[2]),
+        out.update(op="移動", **_ref(g, conv, a[1], "card"), **_ref(g, conv, a[2], "location"),
                    duels={"type": "MOVE_TO_LOCATION", "characterInstanceId": _iid(conv, a[1]),
-                          "locationInstanceId": _iid(conv, a[2])})
+                          "locationInstanceId": _iid(conv, a[2])},
+                   how="キャラにマウスを乗せ、ポップアップの「移動」→ ロケーションの札をクリック")
     elif t == "act":
         _, iu, tgt = a
         _, _, it = g.find(iu)
         act = {"type": "ACTIVATE_ABILITY", "cardInstanceId": _iid(conv, iu)}
-        out.update(op="起動", card=_uname(g, iu), cardInstanceId=_iid(conv, iu))
+        out.update(op="起動", **_ref(g, conv, iu, "card"))
         if it is not None and it.key == "quill":
             hid = hand.take(tgt)
-            out.update(target=label(tgt), targetInstanceId=hid, note="手札のこの札をインクにする")
+            out.update(target=label(tgt), targetInstanceId=hid, targetKey=tgt, note="手札のこの札をインクにする")
             act["targetCardInstanceId"] = hid                                         # unverified
         elif tgt is not None:
-            out.update(target=_uname(g, tgt), targetInstanceId=_iid(conv, tgt))
+            out.update(_ref(g, conv, tgt, "target"))
             act["targetCharacterInstanceId"] = _iid(conv, tgt)
         out["duels"] = act
     elif t == "end":
         out.update(op="ターン終了", duels={"type": "END_TURN"}, how="右下「ターンを終了」→ 確認の「ターンを終了」")
     elif t == "choose":
         kind = g.pending[0]["kind"] if g.pending else "?"
-        out.update(op="選択", pending_kind=kind, prompt=PROMPT_TEXT.get(kind, kind),
-                   choice=_choice_text(g, conv, kind, a[1], hand))
         v = a[1]
+        out.update(op="選択", pending_kind=kind, prompt=PROMPT_TEXT.get(kind, kind),
+                   choice=_choice_text(g, conv, kind, v, hand), answer="decline" if v is None else "resolve")
         if isinstance(v, int) and not isinstance(v, bool):
-            out["targetInstanceId"] = _iid(conv, v)
-        elif isinstance(v, tuple) and len(v) > 1 and isinstance(v[1], int):
-            out["targetInstanceId"] = _iid(conv, v[1])
+            out.update(_ref(g, conv, v, "target"))
+        elif isinstance(v, tuple) and v and v[0] == "replay" and v[1] is not None:
+            t2 = v[1]
+            if isinstance(t2, tuple):           # Touch the Sky: character -> location
+                out.update(_ref(g, conv, t2[0], "target"), **_ref(g, conv, t2[1], "location"))
+            else:
+                out.update(_ref(g, conv, t2, "target"))
+        elif isinstance(v, str) and v in DEFS:  # a card by name (discard, hand, looked-at cards)
+            src = hand.discard(v) if kind in ("maxgoof", "return_item") else None
+            out.update(target=label(v), targetInstanceId=src, targetKey=v)
         out["text"] = f"選択: {out['choice']}"
+    missing = [f for f in out if f.endswith("InstanceId") and out[f] is None]
+    if missing:
+        out["find_by_name"] = ("IDの無い札は、このプランの途中で場や手札に入った札。"
+                               "画面で名前（〔N枚目〕も）で探す: " + ", ".join(missing))
     return out
 
 
 def _target_info(g, conv, k, target):
     if k == "touch_sky":
         cu, lu = target
-        return {"target": _uname(g, cu), "targetInstanceId": _iid(conv, cu),
-                "location": _uname(g, lu), "locationInstanceId": _iid(conv, lu)}
-    return {"target": _uname(g, target), "targetInstanceId": _iid(conv, target)}
+        return {**_ref(g, conv, cu, "target"), **_ref(g, conv, lu, "location")}
+    return _ref(g, conv, target, "target")
 
 
 PROMPT_TEXT = {
@@ -667,9 +738,14 @@ def _choice_text(g, conv, kind, v, hand):
     if kind == "ursula_replay":
         t = v[1]
         if isinstance(t, tuple):
-            return f"もう一度使う: 対象 {_uname(g, t[0])} → {_uname(g, t[1])}"
-        return "もう一度使う" + (f": 対象 {_uname(g, t)}（{_iid(conv, t)}）" if t is not None else "")
-    return f"{_uname(g, v)}（{_iid(conv, v)}）"
+            return f"もう一度使う: 対象 {_nid(g, conv, t[0])} → {_nid(g, conv, t[1])}"
+        return "もう一度使う" + (f": 対象 {_nid(g, conv, t)}" if t is not None else "")
+    return _nid(g, conv, v)
+
+
+def _nid(g, conv, uid):
+    i = _iid(conv, uid)
+    return _uname(g, uid) + (f"（{i}）" if i else "（このターンに出た札）")
 
 
 # ------------------------------------------------------------------ legality check vs availableActions
@@ -705,8 +781,11 @@ def check(state):
             out.append(f"play {jp(k)}: duels {x['canPlay']} ({x.get('playBlockedReason')}), engine {k in play_keys}")
         if "validSingers" in x and set(x["validSingers"] or []) != sing.get(k, set()) and DEFS[k].song:
             out.append(f"singers {jp(k)}: duels {len(x['validSingers'] or [])}, engine {len(sing.get(k, ()))}")
-        if "validShiftTargets" in x and set(x["validShiftTargets"] or []) != shift.get(k, set()):
-            out.append(f"shift {jp(k)}: duels {len(x['validShiftTargets'] or [])}, engine {len(shift.get(k, ()))}")
+        # duels.ink lists validShiftTargets even when the shift cannot be paid
+        # (Devoted Herald: discard an action); canShift says whether it can
+        dshift = set(x.get("validShiftTargets") or []) if x.get("canShift", True) else set()
+        if "validShiftTargets" in x and dshift != shift.get(k, set()):
+            out.append(f"shift {jp(k)}: duels {len(dshift)}, engine {len(shift.get(k, ()))}")
     quest = {conv.uid2iid.get(a[1]) for a in acts if a[0] == "quest"}
     chal = {}
     for a in acts:
