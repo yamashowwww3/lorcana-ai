@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import time
+import zlib
 
 from play_lib import HERE, match_jobs, run_jobs, summarize
 
@@ -56,8 +57,12 @@ def main():
     ap.add_argument("--seed", type=int, default=77)
     args = ap.parse_args()
     t = time.time()
-    jobs = match_jobs(parse(args.a), parse(args.b), args.n, seed=args.seed,
-                      out_prefix=os.path.join(HERE, args.record) if args.record else None, record=bool(args.record))
+    # results of finished chunks are kept, so a duel interrupted by a restart resumes
+    key = zlib.crc32(f"{args.a}|{args.b}|{args.n}|{args.seed}".encode())
+    prefix = (os.path.join(HERE, args.record) if args.record
+              else os.path.join(HERE, "selfplay", "duels", f"d{key:08x}"))
+    jobs = match_jobs(parse(args.a), parse(args.b), args.n, seed=args.seed, out_prefix=prefix,
+                      record=bool(args.record))
     s = summarize(run_jobs(jobs))
     rec = {"a": args.a, "b": args.b, **s, "sec": round(time.time() - t)}
     print(json.dumps(rec, ensure_ascii=False), flush=True)

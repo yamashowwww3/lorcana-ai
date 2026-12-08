@@ -28,3 +28,4 @@
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0~hoard", "n": 400, "win_a": 0.9975, "by_side": {"ES": 1.0, "RS": 0.995}, "sec": 44}
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0~balanced", "n": 400, "win_a": 0.885, "by_side": {"ES": 0.88, "RS": 0.89}, "sec": 60}
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz~heuristic", "n": 400, "win_a": 0.97, "by_side": {"ES": 0.965, "RS": 0.975}, "sec": 45}
+{"a": "checkpoints/exp/ctrl_m02.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 1000, "win_a": 0.514, "by_side": {"ES": 0.534, "RS": 0.494}, "sec": 263}
