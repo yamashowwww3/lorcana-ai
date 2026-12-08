@@ -1,0 +1,85 @@
+{
+ "gen": 1,
+ "best": "checkpoints/four/best_g00.npz",
+ "pool": [
+  "checkpoints/four/best_g00.npz"
+ ],
+ "history": [
+  {
+   "gen": 0,
+   "gate": {
+    "n": 800,
+    "win_a": 0.69,
+    "by_deck": {
+     "ES": 0.635,
+     "RS": 0.58,
+     "AE": 0.77,
+     "AR": 0.775
+    },
+    "by_pair": {
+     "ES-ES": 0.72,
+     "ES-RS": 0.78,
+     "ES-AE": 0.28,
+     "ES-AR": 0.76,
+     "RS-ES": 0.82,
+     "RS-RS": 0.74,
+     "RS-AE": 0.2,
+     "RS-AR": 0.56,
+     "AE-ES": 0.8,
+     "AE-RS": 0.98,
+     "AE-AE": 0.52,
+     "AE-AR": 0.78,
+     "AR-ES": 0.86,
+     "AR-RS": 0.94,
+     "AR-AE": 0.44,
+     "AR-AR": 0.86
+    }
+   },
+   "accept": true,
+   "best": "checkpoints/four/best_g00.npz",
+   "bench": {
+    "n": 320,
+    "win_a": 0.70625,
+    "by_deck": {
+     "ES": 0.65,
+     "RS": 0.575,
+     "AE": 0.825,
+     "AR": 0.775
+    },
+    "by_pair": {
+     "ES-RS": 0.85,
+     "ES-ES": 0.7,
+     "ES-AE": 0.4,
+     "ES-AR": 0.65,
+     "RS-ES": 0.7,
+     "RS-RS": 0.8,
+     "RS-AE": 0.35,
+     "AE-ES": 0.95,
+     "RS-AR": 0.45,
+     "AE-RS": 1.0,
+     "AE-AE": 0.6,
+     "AR-ES": 0.9,
+     "AR-RS": 0.95,
+     "AE-AR": 0.75,
+     "AR-AE": 0.55,
+     "AR-AR": 0.7
+    },
+    "champion": {
+     "n": 200,
+     "win_a": 0.13,
+     "by_deck": {
+      "ES": 0.1,
+      "RS": 0.16
+     },
+     "by_pair": {
+      "ES-RS": 0.1,
+      "RS-ES": 0.16
+     }
+    }
+   },
+   "val": 0.4164051706964052,
+   "mull_val": 0.5447514086324055,
+   "files": 320
+  }
+ ]
+}
