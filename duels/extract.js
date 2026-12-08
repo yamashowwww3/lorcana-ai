@@ -26,7 +26,10 @@
   }
 
   let names = {};
+  // The React game object (what findGame() returns) has the definition id in `id` ("9-75");
+  // WebSocket game_update cards have `definitionId`.
   const defOf = c => typeof c === "string" ? c : (c && (c.definitionId || c.cardId || c.defId ||
+    (typeof c.id === "string" && /^\d+-\d+$/.test(c.id) ? c.id : null) ||
     (c.definition && defOf(c.definition)) || (c.card && defOf(c.card)))) || null;
   const nameOf = c => (c && (c.fullName || c.name || c.cardName || (c.definition && nameOf(c.definition)))) || null;
 
