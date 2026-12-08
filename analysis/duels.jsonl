@@ -32,3 +32,8 @@
 {"a": "checkpoints/exp/pure_m00.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 1000, "win_a": 0.54, "by_side": {"ES": 0.58, "RS": 0.5}, "sec": 270}
 {"a": "checkpoints/exp/pure_m00.npz:8,4,3,0", "b": "checkpoints/exp/ctrl_m02.npz:8,4,3,0", "n": 1000, "win_a": 0.508, "by_side": {"ES": 0.556, "RS": 0.46}, "sec": 244}
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0+redraw=1", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 1000, "win_a": 0.496, "by_side": {"ES": 0.524, "RS": 0.468}, "sec": 217}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0~race*0.5", "n": 400, "win_a": 0.5875, "by_side": {"ES": 0.645, "RS": 0.53}, "sec": 94}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0~control*0.5", "n": 400, "win_a": 0.5625, "by_side": {"ES": 0.575, "RS": 0.55}, "sec": 98}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0~hoard*0.5", "n": 400, "win_a": 0.5, "by_side": {"ES": 0.55, "RS": 0.45}, "sec": 107}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0~balanced*1.0", "n": 400, "win_a": 0.59, "by_side": {"ES": 0.64, "RS": 0.54}, "sec": 103}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop/best_g01.npz:8,4,3,0", "n": 400, "win_a": 0.5575, "by_side": {"ES": 0.605, "RS": 0.51}, "sec": 141}

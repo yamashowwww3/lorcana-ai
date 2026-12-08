@@ -1,0 +1,94 @@
+# duels.ink で AI に打たせる（MCP サーバー）
+
+このリポジトリの AI（ES＝エメラルド/スティール 対 RS＝ルビー/サファイア 専用）を、
+PC の Claude から「道具（MCP ツール）」として呼べるようにしたもの。
+Claude が Chrome で duels.ink の画面を読み、AI に手を聞き、画面で操作する。
+
+```
+duels.ink のタブ ──(extract.js が局面を読む)──> MCP サーバー（PC の Python）──> AI の手
+        ↑                                                                   │
+        └──────────── Claude in Chrome が画面で操作 <──── Claude ────────────┘
+```
+
+## ファイル
+
+| ファイル | 役目 |
+| --- | --- |
+| `duels/convert.py` | duels.ink の局面 JSON → このリポジトリのエンジンの局面。AI の手 → duels.ink の操作 |
+| `duels/advisor.py` | 局面を受け取り、マリガン／そのターンの手順／選択（誘発など）の答えを返す |
+| `duels/mcp_server.py` | MCP サーバー本体（ツール `lorcana_advise` `lorcana_check` `lorcana_status`） |
+| `duels/extract.js` | duels.ink のタブで実行する。局面を小さな JSON にする。ブリッジ（自動送信）も |
+| `duels/samples_check.py` | 記録した局面で、エンジンの合法手と duels.ink の `availableActions` を照合 |
+| `duels/fake.py` | duels.ink の代わり（エンジンの局面を duels.ink 形式にする。テスト用） |
+| `checkpoints/current.txt` | 使う AI のファイル名（学習で新しい最強が出たら更新される） |
+
+## 1. 準備（PC で1回だけ）
+
+1. 最新のコードを取る。GitHub Desktop で `duels` ブランチを開き、
+   「Branch」→「Update from main」（または `git pull origin main`）。
+2. Python の部品を入れる（コマンドプロンプトで）:
+   ```
+   py -m pip install numpy mcp
+   ```
+   （`py` がなければ `python -m pip install numpy mcp`。Python 3.10 以上が必要）
+3. 動作確認（AI が答えれば OK。数秒かかる）:
+   ```
+   cd <リポジトリの場所>
+   py duels\mcp_server.py --test duels\samples\fake_turn.json
+   ```
+   `"kind": "turn"` と、`"say": "チャレンジ: …"` のような手順が出れば成功。
+
+## 2. Claude に MCP サーバーを登録
+
+**Claude Code（このリポジトリで作業している Claude）の場合**、リポジトリのフォルダで:
+```
+claude mcp add lorcana -- py duels/mcp_server.py
+```
+登録後、Claude Code を開き直す。`/mcp` で `lorcana` が connected になっていれば OK。
+
+**Claude デスクトップアプリ（チャット）の場合**: 設定 → 開発者 → 「構成を編集」で
+`claude_desktop_config.json` を開き、次を書いて保存し、アプリを再起動:
+```json
+{
+  "mcpServers": {
+    "lorcana": {
+      "command": "py",
+      "args": ["<リポジトリの場所>\\duels\\mcp_server.py"]
+    }
+  }
+}
+```
+
+## 3. 対戦の流れ
+
+1. duels.ink で Bot 戦を始める（自分 ES、Bot RS。形式は Infinity）。
+2. ゲームのタブで `duels/extract.js` の中身をまるごと実行する（Claude in Chrome の JavaScript 実行）。
+   `"lorcana extract ready"` と返る。
+3. 続けて `__lorcanaBridge()` を実行する。以後、局面が変わるたびに MCP サーバーへ自動で送られる。
+   `lorcana_status` の `bridge_last_state` に gameId が出れば成功。
+   出ない場合（ブラウザがローカル通信を止めた場合）は、毎回 `__lorcanaState()` の結果を
+   `lorcana_advise` の `state` に渡す。
+4. 以後のくり返し:
+   - `lorcana_advise` を呼ぶ（ブリッジ使用時は引数なし）。
+   - `kind` ごとに:
+     - `mulligan`: `put_back` の札を1枚ずつクリック → 「カードN枚を入れ替える」（空なら「手札をキープ」）
+     - `turn`: `steps` を上から `do_now` 個だけ、画面で実行する（各 step の `how` に操作方法）。
+       札は `cardInstanceId` で特定できる（手札 `[data-hand-card-id="…"]`、場 `[data-field-card-id="…"]`）。
+       `new:` で始まる ID は、このターンに出した札（名前で探す）。同名の札が複数あるときは名前に〔N枚目〕が付く。
+       終わったらもう一度 `lorcana_advise`。最後の step が「ターン終了」なら、それで手番終わり。
+     - `prompt`: `say` のとおりに答える（解決／断る／対象）。
+     - `wait`: 相手の手番。数秒おいて、また `lorcana_advise`。
+     - `error`: `say` を読む（知らないカード＝ES/RS 以外の相手、など）。
+   - 画面と `steps` が食い違ったら（札が見つからない等）、何もせずにもう一度 `lorcana_advise`。
+5. 試合後: 勝敗と replayId を `duels/results.md` に1行追記。
+   `duels/logs/<gameId>.jsonl`（局面と AI の答えの記録）と一緒に `duels` ブランチへ push。
+
+## 注意
+
+- AI は ES 対 RS の 39 種類のカードしか知らない。それ以外のカードが出ると `error` になる。
+- 誘発の「〜してよい」のうち、エンジンが自動で決めているもの（Diablo の「引いてよい」など）は、
+  `prompt` の答えもエンジンの決め方に合わせてある。
+- ロケーションへの移動・アイテム起動・Belle と Scrooge の別コストは、duels.ink での送信形式が未確認。
+  画面の操作（`how`）で行う。
+- `mismatch` が空でないときは、エンジンと duels.ink のルール判定が違う。
+  `duels/logs` を push してもらえれば、こちらで直す。
