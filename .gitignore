@@ -11,3 +11,5 @@ selfplay/
 checkpoints/loop/cand_*.npz
 checkpoints/loop2/cand_*.npz
 checkpoints/loop3/cand_*.npz
+checkpoints/exp/
+checkpoints/*/cand_*.npz
