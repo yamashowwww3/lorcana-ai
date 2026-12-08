@@ -14,12 +14,24 @@ from play_lib import HERE, match_jobs, run_jobs, summarize
 
 
 def parse(s):
-    """path[:width,topk,dets,opp_width[,prior[,opp_policy]]][@hand] or
+    """path[:width,topk,dets,opp_width[,prior[,opp_policy]]][+key=value...][~style][@hand] or
     path:policy / path:greedy (no search: 1-ply with the policy net / the
-    value net). hand: known, oracle or a hand model file (hand reading)."""
+    value net). hand: known, oracle or a hand model file (hand reading).
+    style: race, control, hoard or balanced (search with a hand-written
+    judgement, styles.py; the path then only gives the mulligan nets) or
+    heuristic (agent.HeuristicAgent, no search)."""
     s, _, hand = s.partition("@")
+    s, _, style = s.partition("~")
+    s, *opts = s.split("+")
     path, _, p = s.partition(":")
     spec = {"path": path}
+    for o in opts:              # +key=value options, e.g. +redraw=1
+        k, _, v = o.partition("=")
+        spec[k] = float(v) if "." in v else int(v)
+    if style == "heuristic":
+        spec["kind"] = "heuristic"
+    elif style:
+        spec["style"] = style
     if hand:
         spec["hand"] = hand
     if p in ("policy", "greedy"):

@@ -400,6 +400,48 @@ def test_trap_enters_exerted():
     assert not any(a[0] == "act" for a in g.legal_actions())
 
 
+def test_diablo_spy_reveals_hand():
+    g = fresh()
+    g.P[RS].hand += ["sisu", "orb"]
+    g.P[ES].hand.append("diablo_spy")
+    g.step(("play", "diablo_spy", "ink", None, None))
+    assert sorted(g.P[RS].known) == ["orb", "sisu"]
+
+
+def test_reckless_must_challenge_location():
+    g = fresh(RS)
+    put(g, ES, "paradise")
+    put(g, RS, "liquidator")
+    assert ("end",) not in g.legal_actions()
+    assert any(a[0] == "challenge" for a in g.legal_actions())
+
+
+def test_muses_trigger_on_sung_song_and_ursula_replay():
+    g = fresh()
+    put(g, ES, "muses")
+    u = put(g, ES, "ursula_all")
+    g.P[ES].hand.append("storm")
+    t1 = put(g, RS, "belle")
+    g.step(("play", "storm", "sing", u.uid, t1.uid))
+    kinds = [p["kind"] for p in g.pending]
+    assert kinds == ["ursula_replay", "muse"], kinds
+    g.step(("choose", ("replay", t1.uid)))     # play the song again from the discard
+    assert "storm" == g.P[ES].deck[0]           # ...then it goes to the bottom of the deck
+    assert [p["kind"] for p in g.pending] == ["muse", "muse"]
+
+
+def test_maurice_draws_for_other_items_only():
+    g = fresh(RS)
+    g.P[RS].hand += ["maurice", "orb"]
+    g.step(("play", "maurice", "ink", None, None))
+    assert not g.pending
+    n = len(g.P[RS].hand)
+    g.step(("play", "orb", "ink", None, None))
+    assert g.pending and g.pending[0]["kind"] == "maurice"
+    g.step(("choose", "draw"))
+    assert len(g.P[RS].hand) == n and g.P[RS].ink_ready == 10 - 3 - 1 - 1
+
+
 if __name__ == "__main__":
     import sys
     fails = 0

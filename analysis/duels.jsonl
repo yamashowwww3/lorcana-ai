@@ -20,3 +20,8 @@
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0@known", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 2000, "win_a": 0.4915, "by_side": {"ES": 0.52, "RS": 0.463}, "sec": 589}
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0@checkpoints/hand_model.npz", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 2000, "win_a": 0.519, "by_side": {"ES": 0.551, "RS": 0.487}, "sec": 583}
 {"a": "checkpoints/loop3/best_g04.npz:8,4,3,0@checkpoints/hand_model.npz", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0", "n": 2000, "win_a": 0.5115, "by_side": {"ES": 0.558, "RS": 0.465}, "sec": 809}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/model_s10000.npz:8,4,3,0", "n": 400, "win_a": 0.6575, "by_side": {"ES": 0.68, "RS": 0.635}, "sec": 71}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop2/best_g04.npz:8,4,3,0", "n": 400, "win_a": 0.4575, "by_side": {"ES": 0.47, "RS": 0.445}, "sec": 97}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/model_final.npz:8,4,3,0", "n": 400, "win_a": 0.7325, "by_side": {"ES": 0.745, "RS": 0.72}, "sec": 64}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0~race", "n": 400, "win_a": 0.9275, "by_side": {"ES": 0.955, "RS": 0.9}, "sec": 49}
+{"a": "checkpoints/loop3/best_g04.npz:8,4,3,0", "b": "checkpoints/loop3/best_g04.npz:8,4,3,0~control", "n": 400, "win_a": 0.9275, "by_side": {"ES": 0.925, "RS": 0.93}, "sec": 53}

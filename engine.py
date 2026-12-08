@@ -871,6 +871,10 @@ class Game:
                 o.discard.append("be_prepared")
                 self.ev("discard_song", "be_prepared")
             o.known = list(o.hand)   # the opponent revealed their hand
+        elif k == "diablo_spy":
+            # "may look at each opponent's hand": the cards seen are known to
+            # this player from now on (public-information tracking, hand.py)
+            o.known = list(o.hand)
         elif k in ("toulouse", "pete"):
             o.lock_actions = True
         elif k == "max_goof":

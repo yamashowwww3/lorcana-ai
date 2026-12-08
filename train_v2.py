@@ -25,11 +25,12 @@ from model import Model
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def label(win, margin):
-    return (0.8 * win + 0.2 * np.clip((margin + 20) / 40, 0, 1)).astype(np.float32)
+def label(win, margin, margin_w=0.2):
+    """margin_w = 0: the label is the game result only (pure win probability)."""
+    return ((1 - margin_w) * win + margin_w * np.clip((margin + 20) / 40, 0, 1)).astype(np.float32)
 
 
-def load_files(files, teacher_w=0.0, key="X"):
+def load_files(files, teacher_w=0.0, key="X", margin_w=0.2):
     """teacher_w: weight of the teacher's value in the label, for files
     recorded with a teacher (knowledge carried over from an older model).
     key: "X" for version-2 features, "X1" for version 1 (files recorded
@@ -43,7 +44,7 @@ def load_files(files, teacher_w=0.0, key="X"):
             X = z[key + "_" + s]
             if len(X) == 0:
                 continue
-            y = label(z["win_" + s], z["margin_" + s])
+            y = label(z["win_" + s], z["margin_" + s], margin_w)
             if teacher_w > 0 and ("tv_" + s) in z.files:
                 y = (1 - teacher_w) * y + teacher_w * z["tv_" + s]
             data[s]["X"].append(X)
@@ -95,7 +96,7 @@ def fit(net, X, y, Xv, yv, epochs=6, lr=1e-3, bs=512, seed=0, log=print, lr_min=
 
 
 def train_model(model, files, epochs=6, lr=1e-3, val_frac=0.05, seed=0, log=print, teacher_w=0.0, lr_min=1e-4, l2=1e-5,
-                val_only=None, keep_start=True):
+                val_only=None, keep_start=True, margin_w=0.2):
     """val_only: a substring of the paths of the files that may be validation
     files (the games of the running loop: no net has trained on them yet).
     Older files then all go to training."""
@@ -116,8 +117,8 @@ def train_model(model, files, epochs=6, lr=1e-3, val_frac=0.05, seed=0, log=prin
         tfiles = [f for f in files if not is_val(f)]
     else:
         vfiles, tfiles = [], files
-    tr = load_files(tfiles, teacher_w, key)
-    va = load_files(vfiles, teacher_w, key) if vfiles else {s: (None, None) for s in SIDES}
+    tr = load_files(tfiles, teacher_w, key, margin_w)
+    va = load_files(vfiles, teacher_w, key, margin_w) if vfiles else {s: (None, None) for s in SIDES}
     res = {}
     for s in SIDES:
         X, y = tr[s]

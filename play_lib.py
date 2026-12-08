@@ -41,7 +41,7 @@ BOTH = {s: _BothFeatures(s) for s in ("ES", "RS")}
 
 DEFAULT = {"width": 8, "topk": 4, "dets": 3, "opp_width": 0, "temp": 0.0,
            "explore_turns": 0, "mull_eps": 0.0, "eps": 0.0, "prior": 0.0, "opp_policy": False,
-           "hand": None}
+           "hand": None, "redraw": False}
 
 
 def get_model(path):
@@ -63,6 +63,15 @@ def make_agent(spec, rng):
     s = dict(DEFAULT)
     s.update(spec)
     m = get_model(s["path"])
+    if s.get("kind") == "heuristic":        # hand-written 1-ply baseline
+        from agent import HeuristicAgent
+        return HeuristicAgent(rng)
+    if s.get("style"):                      # search with a hand-written style of judging (styles.py)
+        from styles import StyleModel
+        key = ("style", s["style"], s["path"])
+        if key not in _CACHE:
+            _CACHE[key] = StyleModel(s["style"], m)
+        m = _CACHE[key]
     if s.get("kind") == "oneply":           # no search: policy net (or value net) 1-ply
         return OnePlyAgent(m, use_policy=s.get("use_policy", True))
     om = get_model(s["opp_path"]) if s.get("opp_path") else None
@@ -74,7 +83,7 @@ def make_agent(spec, rng):
     return SearchAgent2(m, s["width"], s["topk"], s["dets"], opp_width=s["opp_width"], eps=s["eps"],
                         rng=rng, explore_turns=s["explore_turns"], temp=s["temp"], mull_eps=s["mull_eps"],
                         opp_model=om, prior=s["prior"], opp_policy=bool(s["opp_policy"]),
-                        hand=hand, hand_model=hm)
+                        hand=hand, hand_model=hm, redraw=bool(s["redraw"]))
 
 
 def run_job(job):

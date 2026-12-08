@@ -185,7 +185,7 @@ def beam_opp_turn(model, c, pi_opp, width):
 class SearchAgent2:
     def __init__(self, model, width=8, topk=4, dets=3, opp_width=0, eps=0.0, rng=None,
                  explore_turns=0, temp=0.0, mull_eps=0.0, opp_model=None, prior=0.0, opp_policy=False,
-                 hand=None, hand_model=None):
+                 hand=None, hand_model=None, redraw=False):
         self.model = model
         self.opp_model = opp_model or model   # how I imagine the opponent plays
         self.width, self.topk, self.dets, self.opp_width = width, topk, dets, opp_width
@@ -198,6 +198,13 @@ class SearchAgent2:
         self.opp_policy = opp_policy    # imagine the opponent's moves with its policy net
         self.hand = hand                # how the opponent's hand is re-dealt (see det_clone)
         self.hand_model = hand_model    # hand reading (hand.HandModel); needs hand="known"
+        # redraw: judge each candidate plan over fresh deals of my own deck as
+        # well (the beam itself reads one imagined deck order, so it "knows"
+        # what it will draw mid-turn). The plan is replayed in each deal; when
+        # a step needs a card that this deal did not draw, the rest of the
+        # turn is played 1-ply with what was drawn. Plans that rely on a lucky
+        # draw lose value; drawing first and then choosing gains it.
+        self.redraw = redraw
         self.plan = []
         self.last_mull = None
         self.stats = {"plans": 0}
@@ -247,8 +254,12 @@ class SearchAgent2:
         root = det_clone(g, pi, self.hand, hw)
         uniq = beam_turn(self.model, root, pi, self.width, prior=self.prior)
         wins = [(c, p) for c, p in uniq if c.winner == pi]
-        if wins:
+        if wins and not (self.redraw and self.dets > 0):
             return [(1.0, wins[0][0], wins[0][1])]
+        if wins:
+            for c, p in wins:   # a win that does not depend on what I draw
+                if all(self.replay(g, pi, p, hw).winner == pi for _ in range(self.dets)):
+                    return [(1.0, c, p)]
         v_end = self.model.values(side, pi, [c for c, _ in uniq])
         order = list(np.argsort(-v_end)[: self.topk])
         if len(order) == 1 or self.dets == 0:
@@ -256,21 +267,42 @@ class SearchAgent2:
         res = []
         for i in order:
             c0, path = uniq[i]
-            if c0.winner is not None:
+            if c0.winner is not None and not (self.redraw and c0.winner == pi):
                 res.append((0.0, c0, path))
                 continue
-            vals = []
+            vals, ends = [], []
             for _ in range(self.dets):
-                c = det_clone(c0, pi, self.hand, hw)
+                e = self.replay(g, pi, path, hw) if self.redraw else c0
+                ends.append(e)
+                if e.winner is not None:
+                    vals.append(e)
+                    continue
+                c = det_clone(e, pi, self.hand, hw)
                 if self.opp_width > 0:
                     c = beam_opp_turn(self.opp_model, c, 1 - pi, self.opp_width)
                 else:
                     c = greedy_turn(self.opp_model, c, 1 - pi, use_policy=self.opp_policy)
                 vals.append(c)
             vv = self.model.values(side, pi, vals)
-            res.append((0.7 * float(np.mean(vv)) + 0.3 * float(v_end[i]), c0, path))
+            ve = float(np.mean(self.model.values(side, pi, ends))) if self.redraw else float(v_end[i])
+            res.append((0.7 * float(np.mean(vv)) + 0.3 * ve, c0, path))
         res.sort(key=lambda r: -r[0])
         return res
+
+    def replay(self, g, pi, path, hw):
+        """Plays the plan `path` in a fresh deal (own deck order and the
+        opponent's hand); where a step is not possible in this deal, the
+        rest of the turn is played 1-ply by my value net."""
+        c = det_clone(g, pi, self.hand, hw)
+        for _, a in path:
+            if c.winner is not None or c.active != pi:
+                return c
+            if a not in c.legal_actions():
+                break
+            c.step(a)
+        if c.winner is None and c.active == pi:
+            c = greedy_turn(self.model, c, pi)
+        return c
 
     def plan_turn(self, g, pi):
         res = self.evaluate_plans(g, pi)
