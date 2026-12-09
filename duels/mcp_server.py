@@ -40,7 +40,9 @@ import advisor  # noqa: E402
 import convert as C  # noqa: E402
 
 PORT = int(os.environ.get("LORCANA_BRIDGE_PORT", "8765"))
-SEARCH = os.environ.get("LORCANA_SEARCH", "8,4,3,0")
+# a wider search than self-play (8,4,3,0): +2 to +11 points of win rate by deck (analysis/headroom4_h1.json),
+# 1.8 s a decision at the median, 6.5 s at most on the logged AR games
+SEARCH = os.environ.get("LORCANA_SEARCH", "12,6,6,0")
 LOGS = os.path.join(HERE, "logs")
 _ADV = None
 _LATEST = {"state": None, "t": None, "advice": None}
