@@ -75,3 +75,18 @@
 23:31:12 gen 2: vs the ES/RS champion checkpoints/league1/best_g02.npz in ES vs RS: 0.125 by deck {'ES': 0.12, 'RS': 0.13} (108s)
 00:18:49 resume at generation 3, best checkpoints/four/best_g02.npz
 00:25:20 resume at generation 3, best checkpoints/four/best_g02.npz
+01:27:07 gen 3: 3166 games (2400 self-play, 800 vs checkpoints/four/best_g00.npz, checkpoints/four/best_g01.npz, heuristic) (3707s)
+01:27:15    value: 767115 train positions, 78345 validation (818+82 files)
+01:27:18      start val 0.44191625714302063
+01:28:00      epoch 1: train 0.3227 val 0.4391821944659234 (42s)
+01:28:39      epoch 2: train 0.2782 val 0.4618732176485936 (39s)
+01:29:24      epoch 3: train 0.2519 val 0.4810000969844076 (45s)
+01:29:24    mulligan: 15766 train, 1582 validation
+01:29:24      start val 0.6487967371940613
+01:29:24      epoch 1: train 0.6422 val 0.6454759408669934 (0s)
+01:29:24      epoch 2: train 0.6402 val 0.6454911833633957 (0s)
+01:29:24      epoch 3: train 0.6391 val 0.64491964240309 (0s)
+01:29:24      epoch 4: train 0.6387 val 0.6455637190752884 (0s)
+01:29:25      epoch 5: train 0.6380 val 0.6441047842280757 (0s)
+01:29:25      epoch 6: train 0.6375 val 0.6437891986134873 (0s)
+01:29:25 gen 3: trained on 900 files, val 0.4391821944659234, mulligan val 0.6437891986134873 (137s)
