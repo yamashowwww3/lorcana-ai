@@ -66,6 +66,9 @@ def main():
     ap.add_argument("--mull", default="", help="mulligan of the AI in every game: net (default), hand (mull_hand, "
                                                "refit every generation on all recorded mulligans)")
     ap.add_argument("--mull-eps", type=float, default=0.1, help="share of random mulligans in self-play (exploration)")
+    ap.add_argument("--train-min-games", type=int, default=0,
+                    help="no candidate is trained until the run has this many recorded games (a net with new inputs "
+                         "learns the games by heart from a few thousand)")
     args = ap.parse_args()
 
     run = os.path.join(HERE, "selfplay", args.name)
@@ -179,6 +182,19 @@ def main():
                 ", ".join(f"{sd} {p['stats']['val_logloss']:.4f}/{p['stats']['val_logloss_base']:.4f}"
                           for sd, p in prm.items()))
         # ------------------------------------------------ 2. train a candidate
+        if args.train_min_games:
+            n_games = 0
+            for f in glob.glob(os.path.join(run, "g*", "*.json")):
+                try:
+                    n_games += json.load(open(f)).get("n", 0)
+                except (OSError, ValueError):
+                    pass
+            if n_games < args.train_min_games:
+                log(f"gen {gen}: {n_games} games recorded, training waits for {args.train_min_games}")
+                st["history"].append({"gen": gen, "collect": n_games})
+                st["gen"] = gen + 1
+                save_state(st)
+                continue
         t1 = time.time()
         files = sorted(glob.glob(os.path.join(run, "g*", "*.npz")), key=os.path.getmtime)[-args.max_files:]
         cand = os.path.join(ckd, f"cand_g{gen:02d}.npz")
