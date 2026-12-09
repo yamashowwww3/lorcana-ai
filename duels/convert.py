@@ -875,6 +875,9 @@ def _target_info(g, conv, k, target):
     if k == "touch_sky":
         cu, lu = target
         return {**_ref(g, conv, cu, "target"), **_ref(g, conv, lu, "location")}
+    if k == "teeth":            # one of mine takes 2, then another character takes 2
+        m, t = target
+        return {**_ref(g, conv, m, "target"), **_ref(g, conv, t, "target2")}
     return _ref(g, conv, target, "target")
 
 

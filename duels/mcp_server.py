@@ -194,8 +194,12 @@ def build_server():
         (what to do, in Japanese). For kind=turn: `steps` (each with op, card names,
         instanceIds, `how` to do it on screen, and the duels.ink action JSON) and
         `do_now` = how many steps to play before calling again (after a draw the
-        rest of the plan changes). Call again after those steps, after every
-        prompt, and at the start of each of your turns.
+        rest of the plan changes); __lorcanaRun() in the game tab plays them.
+        Call again after those steps, after every prompt, and at the start of
+        each of your turns. For kind=prompt: `answer` (resolve / decline /
+        manual), and `choose` (instanceId to click), `choose_name` (a card in
+        my deck, by English name: the img alt of the fanned cards) or
+        `number` (the number to pick), then the confirm button.
 
         Cards outside the four decks are played as stand-ins (numbers and keywords,
         effect ignored); the answer then has `proxy_cards` and a warning.

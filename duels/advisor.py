@@ -45,7 +45,12 @@ AUTO = {
 }
 # ability names on duels.ink prompts -> card
 ABILITY = {"PERSONAL SOUNDTRACK": "max_goof", "WHAT A DEAL": "ursula_all", "COORDINATED EFFORTS": "elinor",
-           "YOU'LL NEVER EVEN MISS IT": "ursula_dec", "SCOUT AHEAD": "diablo_spy", "CIRCLE FAR AND WIDE": "diablo_herald"}
+           "YOU'LL NEVER EVEN MISS IT": "ursula_dec", "SCOUT AHEAD": "diablo_spy", "CIRCLE FAR AND WIDE": "diablo_herald",
+           # actions in resolution are in no zone the converter maps
+           "THE ISLANDS I PULLED FROM THE SEA": "islands", "TEETH AND AMBITIONS": "teeth",
+           "GLEAM AND GLOW": "rapunzel"}
+# an action's ability on duels.ink is named after the card
+ACTION_ABILITY = {C.EN[k].upper(): k for k in C.EN if k in C.DEFS and C.DEFS[k].type == "action"}
 # cards whose choices the engine leaves to the player (pending decisions)
 PENDING = {"muses": "muse", "ursula_all": "ursula_replay", "max_goof": "maxgoof", "coil": "coil",
            "maurice": "maurice", "elinor": "elinor", "scar": "scar_ready", "tamatoa_shiny": "return_item",
@@ -256,7 +261,8 @@ class Advisor:
                 key = C.card_key(src, name, st.get("names")) if (src or name) else None
             except C.UnsupportedCard:
                 key = None
-        key = key or ABILITY.get(pr.get("sourceAbility") or trig.get("abilityName"))
+        abil = (pr.get("sourceAbility") or trig.get("abilityName") or "").upper()
+        key = key or ABILITY.get(abil) or ACTION_ABILITY.get(abil)
         base = {"kind": "prompt", "prompt_type": ptype, "source": C.label(key) if key else trig.get("sourceCardName")}
         valid = [v for v in (pr.get("validTargets") or pr.get("cardInstanceIds") or [])
                  if v not in set(pr.get("nonSelectableCardIds") or [])]
@@ -275,6 +281,18 @@ class Advisor:
             word = {"trigger": ("解決", "断る"), "bool": ("はい（払う）", "いいえ")}[field][ans == "decline"]
             return {**base, "say": f"{word}（{s['prompt']}: {s['choice']}）", "answer": ans, "from_plan": True}
 
+        if ptype == "select_numeric":
+            return self._numeric(base, st, pr, plan, kind)
+        # cards in my deck (a search): duels.ink gives their ids but not what they are,
+        # so the answer names the card (the screen shows it: img alt = English name)
+        blind = bool(valid) and not any(vkey.get(v) for v in valid) and pr.get("message") == "chooseCardFromDeck"
+
+        def by_name(k, s=None):
+            if s is not None:
+                s.setdefault("_used", []).extend(["target", "trigger", "bool"])
+            return {**base, "say": f"デッキから選ぶ: {C.label(k)}（並んだ札のうち、英語名 {C.EN.get(k, k)} の札）→「確定」",
+                    "choose_name": C.EN.get(k, k), "answer": "resolve", **({"from_plan": True} if s is not None else {})}
+
         # 1. this turn's plan already decided it
         if ptype in ("select_trigger", "boolean"):
             field = "trigger" if ptype == "select_trigger" else "bool"
@@ -283,7 +301,7 @@ class Advisor:
                     return yes_no(s, field)
         if valid:
             want_loc = "location" in str(pr.get("message", "")).lower()
-            fields = ("location", "target") if want_loc else ("song", "target", "location")
+            fields = ("location", "target", "target2") if want_loc else ("song", "target", "target2", "location")
             cands = [s for s in plan if s.get("op") in ("プレイ", "歌う", "選択", "起動", "プレイ（別コスト）")]
             cands.sort(key=lambda s: 0 if (src_i and s.get("cardInstanceId") == src_i)
                        or (kind and s.get("pending_kind") == kind) else 1)
@@ -293,6 +311,8 @@ class Advisor:
                     if f in used or f + "Key" not in s:
                         continue
                     iid, k = s.get(f + "InstanceId"), s.get(f + "Key")
+                    if blind and f == "target" and k is not None and s.get("pending_kind") == kind:
+                        return by_name(k, s)
                     pick = iid if iid in valid else None
                     if pick is None and k is not None:
                         same = [v for v in valid if vkey.get(v) == k]
@@ -367,10 +387,65 @@ class Advisor:
                     pick = same[0] if same else None
                 if pick is not None:
                     out.update(choose=pick, say=f"選ぶ: {C.label(vkey[pick]) if vkey.get(pick) else pick}（{pick}）")
+                elif blind and info.get("targetKey"):
+                    return by_name(info["targetKey"])
             if ptype == "boolean":
                 out["say"] = ("はい（払う）" if out["answer"] == "resolve" else "いいえ") + f"（{out['say']}）"
             return out
+        # 4. an action's target the plan did not cover (a song sung again, a
+        #    deviation from the plan): try the effect on each candidate
+        if valid and key is not None and ptype == "select_target":
+            try:
+                pick = self._effect_pick(conv, key, valid)
+            except Exception:    # noqa: BLE001
+                pick = None
+            if pick is not None:
+                k = conv.iid2key.get(pick)
+                return {**base, "say": f"選ぶ: {C.label(k) if k else pick}（{pick}）。効果を候補ごとに試して一番よいもの",
+                        "choose": pick, "answer": "resolve"}
         return self._fallback(base, pr, trig, valid, conv, src_i)
+
+    def _effect_pick(self, conv, key, valid):
+        """The candidate whose target makes action `key`'s effect best for me
+        by the value net (None if the engine cannot play it on each one)."""
+        g, pm = conv.g, conv.me
+        d = C.DEFS.get(key)
+        if d is None or d.type != "action" or d.proxy or len(valid) < 2:
+            return None
+        uids = {v: conv.iid2uid.get(v) for v in valid}
+        if any(u is None for u in uids.values()):
+            return None
+        states, keep = [], []
+        for v in valid:
+            c = g.clone()
+            c.pending = []
+            try:
+                c._resolve_action(pm, key, uids[v])
+            except Exception:    # noqa: BLE001  (a target shape this action does not take)
+                continue
+            c.pending = []
+            states.append(c)
+            keep.append(v)
+        if len(states) < 2:
+            return None
+        val = (self.model if self.v2 else self.model4).values(g.P[pm].side, pm, states)
+        return keep[int(np.argmax(val))]
+
+    def _numeric(self, base, st, pr, plan, kind):
+        """A number to choose (select_numeric). Rapunzel: the engine removes all
+        the damage it can (up to 3) from the character chosen just before."""
+        prm = pr.get("params") or {}
+        lo = pr.get("min", prm.get("min", 0))
+        hi = pr.get("max", prm.get("max"))
+        n, why = (hi if hi is not None else pr.get("defaultValue", lo)), "最大"
+        if kind == "rapunzel":
+            dmg = {c.get("i"): c.get("dmg", 0) for c in (st.get("me") or {}).get("field") or []}
+            iid = next((s.get("targetInstanceId") for s in plan
+                        if s.get("pending_kind") == "rapunzel" and s.get("targetInstanceId") in dmg), None)
+            if iid is not None and hi is not None:
+                n = min(hi, dmg[iid])
+            why = "取り除けるだけ取り除き、その数だけ引く"
+        return {**base, "say": f"数を選ぶ: {n}（{why}）→「確定」", "number": n, "answer": "resolve"}
 
     def _guess(self, conv, src_i, valid):
         """A choice whose effect the engine does not know (a stand-in's, or
