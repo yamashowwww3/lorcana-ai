@@ -189,16 +189,53 @@
     return center(el);
   }
 
-  // drag `src` (a hand or field card) to the point findTarget() returns once
-  // the drag has begun (drop zones and targets are marked only during a drag)
+  // a point of `el` that is on screen and not covered, and the element there.
+  // Hand cards reach below the window (their centre is off screen), and the
+  // React handlers sit on an inner div, so events must start at what is hit.
+  // With `cardId`, the point must be on that field card: a location's frame
+  // ([data-location-id]) also holds the characters standing there.
+  function pressPoint(el, cardId) {
+    const r = el.getBoundingClientRect();
+    const x0 = Math.max(r.left, 0), x1 = Math.min(r.right, innerWidth);
+    const y0 = Math.max(r.top, 0), y1 = Math.min(r.bottom, innerHeight);
+    if (x1 - x0 < 2 || y1 - y0 < 2) return null;
+    for (const fy of [0.5, 0.3, 0.7, 0.15, 0.85])
+      for (const fx of [0.5, 0.3, 0.7, 0.15, 0.85]) {
+        const x = x0 + (x1 - x0) * fx, y = y0 + (y1 - y0) * fy;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !el.contains(hit)) continue;
+        if (cardId) {
+          const card = hit.closest("[data-field-card-id]");
+          if (!card || card.getAttribute("data-field-card-id") !== cardId) continue;
+        }
+        return { x, y, hit };
+      }
+    return null;
+  }
+  // a whole click on `el` (on card `cardId`, if given) at a visible point of it
+  function clickAt(el, cardId) {
+    const p = pressPoint(el, cardId);
+    if (!p) return false;
+    for (const t of ["pointerover", "pointerenter", "mouseover", "pointerdown", "mousedown", "pointerup", "mouseup", "click"])
+      fire(p.hit, t, p.x, p.y);
+    return true;
+  }
+
+  // drag `src` (a card in hand) to the point findTarget() returns once
+  // the drag has begun (drop zones and targets are marked only during a drag).
+  // Cards on the field do not drag this way (the drag is cancelled on the
+  // next move): those go through the hover popover, see act().
   async function drag(src, findTarget) {
-    const a = center(src);
-    fire(src, "pointerdown", a.x, a.y);
-    fire(src, "mousedown", a.x, a.y);
+    const p = pressPoint(src);
+    if (!p) return "札が画面に見えない";
+    const a = { x: p.x, y: p.y };
+    fire(p.hit, "pointerdown", a.x, a.y);
+    fire(p.hit, "mousedown", a.x, a.y);
     await frame();
     for (const d of [3, 6, 10]) { fire(document, "pointermove", a.x + d, a.y - d); fire(document, "mousemove", a.x + d, a.y - d); }
     await frame(); await frame();
     if (!document.body.hasAttribute("data-drag-type")) {
+      fire(p.hit, "pointerup", a.x, a.y);
       fire(window, "mouseup", a.x, a.y);
       return "ドラッグが始まらない";
     }
@@ -220,14 +257,42 @@
   const targetOf = sel => () => { const el = pick(sel); return el ? center(el) : null; };
   const zoneOf = sel => () => { const el = pick(sel); return el ? freePoint(el) : null; };
 
+  const POP = "[data-radix-popper-content-wrapper]";
+  // the popover of the card hovered before may still be open: its rows must not be clicked
+  async function closePopovers() {
+    if (!document.querySelector(POP)) return;
+    for (const el of document.querySelectorAll("[data-field-card-id]"))
+      for (const t of ["pointerout", "pointerleave", "mouseout", "mouseleave"]) fire(el, t, -1, -1);
+    for (let i = 0; i < 10 && document.querySelector(POP); i++) await sleep(60);
+  }
+  // the open popover nearest to `cardEl` (it opens beside its card)
+  function popoverOf(cardEl) {
+    const c = center(cardEl);
+    let best = null, bd = Infinity;
+    for (const w of document.querySelectorAll(POP)) {
+      if (!visible(w)) continue;
+      const r = w.getBoundingClientRect();
+      const dx = Math.max(r.left - c.x, 0, c.x - r.right), dy = Math.max(r.top - c.y, 0, c.y - r.bottom);
+      const d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = w; }
+    }
+    return best;
+  }
   // hover a field card and click the popover row whose text matches `re`
   async function popover(cardEl, re) {
+    await closePopovers();
     const p = center(cardEl);
     for (const t of ["pointerover", "pointerenter", "mouseover", "mouseenter", "pointermove", "mousemove"]) fire(cardEl, t, p.x, p.y);
     for (let i = 0; i < 15; i++) {
       await sleep(100);
-      const rows = [...document.querySelectorAll("[data-radix-popper-content-wrapper] button, [data-radix-popper-content-wrapper] div")]
+      const w = popoverOf(cardEl);
+      if (!w) continue;
+      // action rows are clickable (cursor-pointer); card text may mention the same word
+      const rows = [...w.querySelectorAll("button, div")]
         .filter(e => visible(e) && re.test(e.textContent || ""));
+      const live = rows.filter(e => e.tagName === "BUTTON" || /cursor-pointer/.test(String(e.className)) ||
+                                    e.closest("button, .cursor-pointer"));
+      if (live.length) rows.splice(0, rows.length, ...live);
       if (rows.length) {
         rows.sort((x, y) => (x.textContent || "").length - (y.textContent || "").length);
         rows[0].click();
@@ -235,6 +300,29 @@
       }
     }
     return "ポップアップの項目が見つからない";
+  }
+  // after a popover choice that asks for a target: click card `id`, found by
+  // the first of `sels` that shows up
+  async function clickTarget(sels, id) {
+    for (let i = 0; i < 20; i++) {
+      await sleep(i ? 100 : 300);   // the cards are there before the game waits for a pick
+      for (const sel of sels) {
+        const el = pick(sel);
+        if (el && clickAt(el, id)) return null;
+      }
+    }
+    return "対象が見つからない";
+  }
+  // hover `cardEl`, choose the row matching `re`, then click the target
+  async function popoverTo(cardEl, re, sels, id) {
+    const why = await popover(cardEl, re);
+    if (why) return why;
+    const why2 = await clickTarget(sels, id);
+    if (why2) cancelPick();
+    return why2;
+  }
+  function cancelPick() {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   }
 
   async function endTurn() {
@@ -259,38 +347,54 @@
     const d = s.duels || {};
     const hand = id => id && document.querySelector(`[data-hand-card-id="${esc(id)}"]`);
     const field = id => id && document.querySelector(`[data-field-card-id="${esc(id)}"]`);
+    // right after a banish or a popover the hand may still be re-rendering and
+    // refuse a drag for a moment: look the card up again and retry
+    const dragHand = async (id, findTarget) => {
+      let why = null;
+      for (let k = 0; k < 4; k++) {
+        if (k) await sleep(350);
+        const el = hand(id);
+        if (!el) return "手札にその札が無い";
+        why = await drag(el, findTarget);
+        if (why !== "ドラッグが始まらない" && why !== "札が画面に見えない") return why;
+      }
+      return why;
+    };
     if (s.find_by_name) return "IDの無い札がある（局面を取り直す）";
     switch (d.type) {
       case "ADD_TO_INK": {
-        const el = hand(d.cardInstanceId);
-        if (!el) return "手札にその札が無い";
-        return drag(el, zoneOf('[data-drop-zone="ink"]'));
+        if (!hand(d.cardInstanceId)) return "手札にその札が無い";
+        return dragHand(d.cardInstanceId, zoneOf('[data-drop-zone="ink"]'));
       }
       case "PLAY_CARD": {
-        const el = hand(d.cardInstanceId);
-        if (!el) return "手札にその札が無い";
+        if (!hand(d.cardInstanceId)) return "手札にその札が無い";
         if (d.alternativePlayCost || d.discardedCardIds) return "別コストのプレイは手で";
         const sing = d.singerInstanceIds || [];
         if (sing.length > 1) return "合唱は手で";
-        if (sing.length === 1) return drag(el, targetOf(`[data-singer-id="${esc(sing[0])}"]`));
-        if (d.shiftTargetInstanceId) return drag(el, targetOf(`[data-shift-target-id="${esc(d.shiftTargetInstanceId)}"]`));
-        return drag(el, zoneOf('[data-drop-zone="field"]'));
+        const to = sing.length === 1 ? targetOf(`[data-singer-id="${esc(sing[0])}"]`)
+          : d.shiftTargetInstanceId ? targetOf(`[data-shift-target-id="${esc(d.shiftTargetInstanceId)}"]`)
+          : zoneOf('[data-drop-zone="field"]');
+        return dragHand(d.cardInstanceId, to);
       }
       case "QUEST": {
         const el = field(d.cardInstanceId);
         if (!el) return "場にそのキャラが無い";
-        const why = await drag(el, zoneOf('[data-drop-zone="quest"]'));
-        return why ? popover(el, /クエスト|Quest/i) : null;
+        return popover(el, /クエスト|Quest/i);
       }
       case "ATTACK": {
         const el = field(d.attackerInstanceId);
         if (!el) return "場にそのキャラが無い";
-        return drag(el, targetOf(`[data-attack-target-id="${esc(d.targetInstanceId)}"]`));
+        const t = esc(d.targetInstanceId);
+        return popoverTo(el, /チャレンジ|Challenge/i,
+          [`[data-attack-target-id="${t}"]`, `[data-field-card-id="${t}"]`], d.targetInstanceId);
       }
       case "MOVE_TO_LOCATION": {
         const el = field(d.characterInstanceId);
         if (!el) return "場にそのキャラが無い";
-        return drag(el, targetOf(`[data-location-id="${esc(d.locationInstanceId)}"]`));
+        const t = esc(d.locationInstanceId);
+        // the location card itself: the middle of its frame may be a character already there
+        return popoverTo(el, /移動|Move/i,
+          [`[data-field-card-id="${t}"]`, `[data-location-id="${t}"]`], d.locationInstanceId);
       }
       case "END_TURN":
         return endTurn();
