@@ -1,0 +1,504 @@
+360 chunks, best checkpoints/four/best_g05.npz, wide 12,6,6,0 vs normal 8,4,3,0
+14:21:45 best:RS 5/10 (50s)
+14:21:46 best:AE 6/10, best:RS 5/10 (51s)
+14:21:56 best:AE 6/10, best:ES 5/10, best:RS 5/10 (62s)
+14:22:02 best:AE 6/10, best:ES 5/10, best:RS 5/10, champion:ES 9/10 (68s)
+14:22:07 best:AE 6/10, best:ES 5/10, best:RS 5/10, champion:ES 9/10, champion:base 7/10 (72s)
+14:22:08 best:AE 6/10, best:ES 5/10, best:RS 5/10, champion:ES 9/10, champion:RS 4/10, champion:base 7/10 (73s)
+14:22:39 best:AE 6/10, best:AR 7/10, best:ES 5/10, best:RS 5/10, champion:ES 9/10, champion:RS 4/10, champion:base 7/10 (105s)
+14:22:54 best:AE 6/10, best:AR 7/10, best:ES 10/20, best:RS 5/10, champion:ES 9/10, champion:RS 4/10, champion:base 7/10 (120s)
+14:22:58 best:AE 14/20, best:AR 7/10, best:ES 10/20, best:RS 5/10, champion:ES 9/10, champion:RS 4/10, champion:base 7/10 (124s)
+14:23:10 best:AE 14/20, best:AR 7/10, best:ES 10/20, best:RS 10/20, champion:ES 9/10, champion:RS 4/10, champion:base 7/10 (136s)
+14:23:11 best:AE 14/20, best:AR 7/10, best:ES 10/20, best:RS 10/20, champion:ES 17/20, champion:RS 4/10, champion:base 7/10 (136s)
+14:23:27 best:AE 14/20, best:AR 7/10, best:ES 10/20, best:RS 10/20, champion:ES 17/20, champion:RS 4/10, champion:base 13/20 (152s)
+14:23:38 best:AE 14/20, best:AR 7/10, best:ES 10/20, best:RS 10/20, champion:ES 17/20, champion:RS 12/20, champion:base 13/20 (163s)
+14:24:00 best:AE 14/20, best:AR 7/10, best:ES 17/30, best:RS 10/20, champion:ES 17/20, champion:RS 12/20, champion:base 13/20 (186s)
+14:24:36 best:AE 14/20, best:AR 14/20, best:ES 17/30, best:RS 10/20, champion:ES 17/20, champion:RS 12/20, champion:base 13/20 (221s)
+14:24:53 best:AE 18/30, best:AR 14/20, best:ES 17/30, best:RS 10/20, champion:ES 17/20, champion:RS 12/20, champion:base 13/20 (239s)
+14:24:56 best:AE 18/30, best:AR 14/20, best:ES 17/30, best:RS 10/20, champion:ES 25/30, champion:RS 12/20, champion:base 13/20 (241s)
+14:25:04 best:AE 18/30, best:AR 14/20, best:ES 17/30, best:RS 14/30, champion:ES 25/30, champion:RS 12/20, champion:base 13/20 (250s)
+14:25:13 best:AE 18/30, best:AR 14/20, best:ES 17/30, best:RS 14/30, champion:ES 25/30, champion:RS 12/20, champion:base 19/30 (258s)
+14:25:24 best:AE 18/30, best:AR 14/20, best:ES 17/30, best:RS 14/30, champion:ES 25/30, champion:RS 16/30, champion:base 19/30 (270s)
+14:26:05 best:AE 18/30, best:AR 14/20, best:ES 21/40, best:RS 14/30, champion:ES 25/30, champion:RS 16/30, champion:base 19/30 (311s)
+14:26:06 best:AE 18/30, best:AR 21/30, best:ES 21/40, best:RS 14/30, champion:ES 25/30, champion:RS 16/30, champion:base 19/30 (311s)
+14:26:13 best:AE 18/30, best:AR 21/30, best:ES 21/40, best:RS 20/40, champion:ES 25/30, champion:RS 16/30, champion:base 19/30 (319s)
+14:26:18 best:AE 25/40, best:AR 21/30, best:ES 21/40, best:RS 20/40, champion:ES 25/30, champion:RS 16/30, champion:base 19/30 (323s)
+14:26:29 best:AE 25/40, best:AR 21/30, best:ES 21/40, best:RS 20/40, champion:ES 25/30, champion:RS 16/30, champion:base 26/40 (334s)
+14:26:35 best:AE 25/40, best:AR 21/30, best:ES 21/40, best:RS 20/40, champion:ES 30/40, champion:RS 16/30, champion:base 26/40 (341s)
+14:26:42 best:AE 25/40, best:AR 21/30, best:ES 21/40, best:RS 20/40, champion:ES 30/40, champion:RS 21/40, champion:base 26/40 (347s)
+14:27:04 best:AE 25/40, best:AR 21/30, best:ES 27/50, best:RS 20/40, champion:ES 30/40, champion:RS 21/40, champion:base 26/40 (370s)
+14:27:32 best:AE 31/50, best:AR 21/30, best:ES 27/50, best:RS 20/40, champion:ES 30/40, champion:RS 21/40, champion:base 26/40 (397s)
+14:27:39 best:AE 31/50, best:AR 21/30, best:ES 27/50, best:RS 29/50, champion:ES 30/40, champion:RS 21/40, champion:base 26/40 (404s)
+14:27:48 best:AE 31/50, best:AR 21/30, best:ES 27/50, best:RS 29/50, champion:ES 37/50, champion:RS 21/40, champion:base 26/40 (413s)
+14:27:59 best:AE 31/50, best:AR 21/30, best:ES 27/50, best:RS 29/50, champion:ES 37/50, champion:RS 21/40, champion:base 32/50 (425s)
+14:28:03 best:AE 31/50, best:AR 29/40, best:ES 27/50, best:RS 29/50, champion:ES 37/50, champion:RS 21/40, champion:base 32/50 (428s)
+14:28:03 best:AE 31/50, best:AR 29/40, best:ES 27/50, best:RS 29/50, champion:ES 37/50, champion:RS 29/50, champion:base 32/50 (428s)
+14:28:44 best:AE 31/50, best:AR 36/50, best:ES 27/50, best:RS 29/50, champion:ES 37/50, champion:RS 29/50, champion:base 32/50 (470s)
+14:29:09 best:AE 31/50, best:AR 36/50, best:ES 27/50, best:RS 33/60, champion:ES 37/50, champion:RS 29/50, champion:base 32/50 (494s)
+14:29:13 best:AE 38/60, best:AR 36/50, best:ES 27/50, best:RS 33/60, champion:ES 37/50, champion:RS 29/50, champion:base 32/50 (498s)
+14:29:15 best:AE 38/60, best:AR 36/50, best:ES 30/60, best:RS 33/60, champion:ES 37/50, champion:RS 29/50, champion:base 32/50 (500s)
+14:29:26 best:AE 38/60, best:AR 36/50, best:ES 30/60, best:RS 33/60, champion:ES 44/60, champion:RS 29/50, champion:base 32/50 (511s)
+14:29:29 best:AE 38/60, best:AR 36/50, best:ES 30/60, best:RS 33/60, champion:ES 44/60, champion:RS 29/50, champion:base 38/60 (514s)
+14:29:38 best:AE 38/60, best:AR 36/50, best:ES 30/60, best:RS 33/60, champion:ES 44/60, champion:RS 33/60, champion:base 38/60 (524s)
+14:30:14 best:AE 38/60, best:AR 36/50, best:ES 35/70, best:RS 33/60, champion:ES 44/60, champion:RS 33/60, champion:base 38/60 (559s)
+14:30:32 best:AE 42/70, best:AR 36/50, best:ES 35/70, best:RS 33/60, champion:ES 44/60, champion:RS 33/60, champion:base 38/60 (577s)
+14:30:32 best:AE 42/70, best:AR 41/60, best:ES 35/70, best:RS 33/60, champion:ES 44/60, champion:RS 33/60, champion:base 38/60 (577s)
+14:30:53 best:AE 42/70, best:AR 41/60, best:ES 35/70, best:RS 33/60, champion:ES 44/60, champion:RS 35/70, champion:base 38/60 (599s)
+14:31:00 best:AE 42/70, best:AR 41/60, best:ES 35/70, best:RS 33/60, champion:ES 49/70, champion:RS 35/70, champion:base 38/60 (606s)
+14:31:03 best:AE 42/70, best:AR 41/60, best:ES 35/70, best:RS 38/70, champion:ES 49/70, champion:RS 35/70, champion:base 38/60 (608s)
+14:31:09 best:AE 42/70, best:AR 41/60, best:ES 35/70, best:RS 38/70, champion:ES 49/70, champion:RS 35/70, champion:base 45/70 (614s)
+14:31:38 best:AE 42/70, best:AR 46/70, best:ES 35/70, best:RS 38/70, champion:ES 49/70, champion:RS 35/70, champion:base 45/70 (643s)
+14:32:09 best:AE 42/70, best:AR 46/70, best:ES 35/70, best:RS 43/80, champion:ES 49/70, champion:RS 35/70, champion:base 45/70 (674s)
+14:32:13 best:AE 51/80, best:AR 46/70, best:ES 35/70, best:RS 43/80, champion:ES 49/70, champion:RS 35/70, champion:base 45/70 (678s)
+14:32:14 best:AE 51/80, best:AR 46/70, best:ES 39/80, best:RS 43/80, champion:ES 49/70, champion:RS 35/70, champion:base 45/70 (679s)
+14:32:23 best:AE 51/80, best:AR 46/70, best:ES 39/80, best:RS 43/80, champion:ES 49/70, champion:RS 35/70, champion:base 52/80 (689s)
+14:32:29 best:AE 51/80, best:AR 46/70, best:ES 39/80, best:RS 43/80, champion:ES 53/80, champion:RS 35/70, champion:base 52/80 (695s)
+14:32:41 best:AE 51/80, best:AR 46/70, best:ES 39/80, best:RS 43/80, champion:ES 53/80, champion:RS 43/80, champion:base 52/80 (706s)
+14:33:21 best:AE 51/80, best:AR 46/70, best:ES 41/90, best:RS 43/80, champion:ES 53/80, champion:RS 43/80, champion:base 52/80 (746s)
+14:33:33 best:AE 56/90, best:AR 46/70, best:ES 41/90, best:RS 43/80, champion:ES 53/80, champion:RS 43/80, champion:base 52/80 (759s)
+14:33:37 best:AE 56/90, best:AR 46/70, best:ES 41/90, best:RS 49/90, champion:ES 53/80, champion:RS 43/80, champion:base 52/80 (762s)
+14:33:40 best:AE 56/90, best:AR 53/80, best:ES 41/90, best:RS 49/90, champion:ES 53/80, champion:RS 43/80, champion:base 52/80 (765s)
+14:33:53 best:AE 56/90, best:AR 53/80, best:ES 41/90, best:RS 49/90, champion:ES 53/80, champion:RS 43/80, champion:base 55/90 (779s)
+14:33:54 best:AE 56/90, best:AR 53/80, best:ES 41/90, best:RS 49/90, champion:ES 60/90, champion:RS 43/80, champion:base 55/90 (779s)
+14:34:07 best:AE 56/90, best:AR 53/80, best:ES 41/90, best:RS 49/90, champion:ES 60/90, champion:RS 50/90, champion:base 55/90 (792s)
+14:34:43 best:AE 56/90, best:AR 61/90, best:ES 41/90, best:RS 49/90, champion:ES 60/90, champion:RS 50/90, champion:base 55/90 (829s)
+14:34:50 best:AE 56/90, best:AR 61/90, best:ES 41/90, best:RS 58/100, champion:ES 60/90, champion:RS 50/90, champion:base 55/90 (836s)
+14:35:07 best:AE 56/90, best:AR 61/90, best:ES 45/100, best:RS 58/100, champion:ES 60/90, champion:RS 50/90, champion:base 55/90 (852s)
+14:35:09 best:AE 56/90, best:AR 61/90, best:ES 45/100, best:RS 58/100, champion:ES 65/100, champion:RS 50/90, champion:base 55/90 (855s)
+14:35:21 best:AE 56/90, best:AR 61/90, best:ES 45/100, best:RS 58/100, champion:ES 65/100, champion:RS 50/90, champion:base 59/100 (867s)
+14:35:33 best:AE 56/90, best:AR 61/90, best:ES 45/100, best:RS 58/100, champion:ES 65/100, champion:RS 54/100, champion:base 59/100 (879s)
+14:36:01 best:AE 60/100, best:AR 61/90, best:ES 45/100, best:RS 58/100, champion:ES 65/100, champion:RS 54/100, champion:base 59/100 (906s)
+14:36:19 best:AE 60/100, best:AR 61/90, best:ES 48/110, best:RS 58/100, champion:ES 65/100, champion:RS 54/100, champion:base 59/100 (925s)
+14:36:39 best:AE 60/100, best:AR 68/100, best:ES 48/110, best:RS 58/100, champion:ES 65/100, champion:RS 54/100, champion:base 59/100 (944s)
+14:36:47 best:AE 60/100, best:AR 68/100, best:ES 48/110, best:RS 65/110, champion:ES 65/100, champion:RS 54/100, champion:base 59/100 (952s)
+14:36:55 best:AE 66/110, best:AR 68/100, best:ES 48/110, best:RS 65/110, champion:ES 65/100, champion:RS 54/100, champion:base 59/100 (960s)
+14:37:03 best:AE 66/110, best:AR 68/100, best:ES 48/110, best:RS 65/110, champion:ES 69/110, champion:RS 54/100, champion:base 59/100 (969s)
+14:37:06 best:AE 66/110, best:AR 68/100, best:ES 48/110, best:RS 65/110, champion:ES 69/110, champion:RS 54/100, champion:base 66/110 (971s)
+14:37:10 best:AE 66/110, best:AR 68/100, best:ES 48/110, best:RS 65/110, champion:ES 69/110, champion:RS 59/110, champion:base 66/110 (976s)
+14:37:57 best:AE 66/110, best:AR 68/100, best:ES 55/120, best:RS 65/110, champion:ES 69/110, champion:RS 59/110, champion:base 66/110 (1022s)
+14:38:12 best:AE 66/110, best:AR 76/110, best:ES 55/120, best:RS 65/110, champion:ES 69/110, champion:RS 59/110, champion:base 66/110 (1037s)
+14:38:16 best:AE 66/110, best:AR 76/110, best:ES 55/120, best:RS 70/120, champion:ES 69/110, champion:RS 59/110, champion:base 66/110 (1041s)
+14:38:18 best:AE 69/120, best:AR 76/110, best:ES 55/120, best:RS 70/120, champion:ES 69/110, champion:RS 59/110, champion:base 66/110 (1043s)
+14:38:33 best:AE 69/120, best:AR 76/110, best:ES 55/120, best:RS 70/120, champion:ES 69/110, champion:RS 59/110, champion:base 74/120 (1058s)
+14:38:35 best:AE 69/120, best:AR 76/110, best:ES 55/120, best:RS 70/120, champion:ES 77/120, champion:RS 59/110, champion:base 74/120 (1060s)
+14:38:48 best:AE 69/120, best:AR 76/110, best:ES 55/120, best:RS 70/120, champion:ES 77/120, champion:RS 64/120, champion:base 74/120 (1073s)
+14:39:05 best:AE 69/120, best:AR 76/110, best:ES 60/130, best:RS 70/120, champion:ES 77/120, champion:RS 64/120, champion:base 74/120 (1090s)
+14:39:31 best:AE 69/120, best:AR 76/110, best:ES 60/130, best:RS 77/130, champion:ES 77/120, champion:RS 64/120, champion:base 74/120 (1117s)
+14:39:47 best:AE 76/130, best:AR 76/110, best:ES 60/130, best:RS 77/130, champion:ES 77/120, champion:RS 64/120, champion:base 74/120 (1133s)
+14:39:50 best:AE 76/130, best:AR 82/120, best:ES 60/130, best:RS 77/130, champion:ES 77/120, champion:RS 64/120, champion:base 74/120 (1135s)
+14:39:53 best:AE 76/130, best:AR 82/120, best:ES 60/130, best:RS 77/130, champion:ES 84/130, champion:RS 64/120, champion:base 74/120 (1139s)
+14:40:06 best:AE 76/130, best:AR 82/120, best:ES 60/130, best:RS 77/130, champion:ES 84/130, champion:RS 64/120, champion:base 77/130 (1151s)
+14:40:09 best:AE 76/130, best:AR 82/120, best:ES 60/130, best:RS 77/130, champion:ES 84/130, champion:RS 68/130, champion:base 77/130 (1155s)
+14:40:43 best:AE 76/130, best:AR 92/130, best:ES 60/130, best:RS 77/130, champion:ES 84/130, champion:RS 68/130, champion:base 77/130 (1188s)
+14:40:54 best:AE 76/130, best:AR 92/130, best:ES 65/140, best:RS 77/130, champion:ES 84/130, champion:RS 68/130, champion:base 77/130 (1200s)
+14:41:14 best:AE 76/130, best:AR 92/130, best:ES 65/140, best:RS 77/130, champion:ES 92/140, champion:RS 68/130, champion:base 77/130 (1219s)
+14:41:27 best:AE 76/130, best:AR 92/130, best:ES 65/140, best:RS 84/140, champion:ES 92/140, champion:RS 68/130, champion:base 77/130 (1232s)
+14:41:30 best:AE 85/140, best:AR 92/130, best:ES 65/140, best:RS 84/140, champion:ES 92/140, champion:RS 68/130, champion:base 77/130 (1235s)
+14:41:36 best:AE 85/140, best:AR 92/130, best:ES 65/140, best:RS 84/140, champion:ES 92/140, champion:RS 73/140, champion:base 77/130 (1241s)
+14:41:40 best:AE 85/140, best:AR 92/130, best:ES 65/140, best:RS 84/140, champion:ES 92/140, champion:RS 73/140, champion:base 80/140 (1245s)
+14:42:50 best:AE 85/140, best:AR 92/130, best:ES 69/150, best:RS 84/140, champion:ES 92/140, champion:RS 73/140, champion:base 80/140 (1316s)
+14:42:55 best:AE 85/140, best:AR 92/130, best:ES 69/150, best:RS 89/150, champion:ES 92/140, champion:RS 73/140, champion:base 80/140 (1321s)
+14:42:56 best:AE 90/150, best:AR 92/130, best:ES 69/150, best:RS 89/150, champion:ES 92/140, champion:RS 73/140, champion:base 80/140 (1321s)
+14:42:59 best:AE 90/150, best:AR 95/140, best:ES 69/150, best:RS 89/150, champion:ES 92/140, champion:RS 73/140, champion:base 80/140 (1324s)
+14:43:14 best:AE 90/150, best:AR 95/140, best:ES 69/150, best:RS 89/150, champion:ES 92/140, champion:RS 73/140, champion:base 84/150 (1339s)
+14:43:20 best:AE 90/150, best:AR 95/140, best:ES 69/150, best:RS 89/150, champion:ES 92/140, champion:RS 75/150, champion:base 84/150 (1346s)
+14:43:21 best:AE 90/150, best:AR 95/140, best:ES 69/150, best:RS 89/150, champion:ES 97/150, champion:RS 75/150, champion:base 84/150 (1346s)
+14:44:01 best:AE 90/150, best:AR 95/140, best:ES 73/160, best:RS 89/150, champion:ES 97/150, champion:RS 75/150, champion:base 84/150 (1386s)
+14:44:04 best:AE 90/150, best:AR 104/150, best:ES 73/160, best:RS 89/150, champion:ES 97/150, champion:RS 75/150, champion:base 84/150 (1389s)
+14:44:11 best:AE 97/160, best:AR 104/150, best:ES 73/160, best:RS 89/150, champion:ES 97/150, champion:RS 75/150, champion:base 84/150 (1396s)
+14:44:22 best:AE 97/160, best:AR 104/150, best:ES 73/160, best:RS 89/150, champion:ES 104/160, champion:RS 75/150, champion:base 84/150 (1408s)
+14:44:23 best:AE 97/160, best:AR 104/150, best:ES 73/160, best:RS 95/160, champion:ES 104/160, champion:RS 75/150, champion:base 84/150 (1409s)
+14:44:35 best:AE 97/160, best:AR 104/150, best:ES 73/160, best:RS 95/160, champion:ES 104/160, champion:RS 75/150, champion:base 87/160 (1421s)
+14:44:37 best:AE 97/160, best:AR 104/150, best:ES 73/160, best:RS 95/160, champion:ES 104/160, champion:RS 80/160, champion:base 87/160 (1422s)
+14:45:37 best:AE 97/160, best:AR 104/150, best:ES 77/170, best:RS 95/160, champion:ES 104/160, champion:RS 80/160, champion:base 87/160 (1483s)
+14:45:45 best:AE 97/160, best:AR 108/160, best:ES 77/170, best:RS 95/160, champion:ES 104/160, champion:RS 80/160, champion:base 87/160 (1490s)
+14:45:51 best:AE 97/160, best:AR 108/160, best:ES 77/170, best:RS 104/170, champion:ES 104/160, champion:RS 80/160, champion:base 87/160 (1496s)
+14:45:55 best:AE 99/170, best:AR 108/160, best:ES 77/170, best:RS 104/170, champion:ES 104/160, champion:RS 80/160, champion:base 87/160 (1500s)
+14:46:04 best:AE 99/170, best:AR 108/160, best:ES 77/170, best:RS 104/170, champion:ES 112/170, champion:RS 80/160, champion:base 87/160 (1509s)
+14:46:07 best:AE 99/170, best:AR 108/160, best:ES 77/170, best:RS 104/170, champion:ES 112/170, champion:RS 80/160, champion:base 95/170 (1513s)
+14:46:17 best:AE 99/170, best:AR 108/160, best:ES 77/170, best:RS 104/170, champion:ES 112/170, champion:RS 85/170, champion:base 95/170 (1522s)
+14:47:02 best:AE 99/170, best:AR 108/160, best:ES 81/180, best:RS 104/170, champion:ES 112/170, champion:RS 85/170, champion:base 95/170 (1568s)
+14:47:12 best:AE 99/170, best:AR 111/170, best:ES 81/180, best:RS 104/170, champion:ES 112/170, champion:RS 85/170, champion:base 95/170 (1577s)
+14:47:28 best:AE 99/170, best:AR 111/170, best:ES 81/180, best:RS 104/170, champion:ES 119/180, champion:RS 85/170, champion:base 95/170 (1593s)
+14:47:28 best:AE 104/180, best:AR 111/170, best:ES 81/180, best:RS 104/170, champion:ES 119/180, champion:RS 85/170, champion:base 95/170 (1593s)
+14:47:38 best:AE 104/180, best:AR 111/170, best:ES 81/180, best:RS 113/180, champion:ES 119/180, champion:RS 85/170, champion:base 95/170 (1603s)
+14:47:49 best:AE 104/180, best:AR 111/170, best:ES 81/180, best:RS 113/180, champion:ES 119/180, champion:RS 85/170, champion:base 100/180 (1615s)
+14:47:51 best:AE 104/180, best:AR 111/170, best:ES 81/180, best:RS 113/180, champion:ES 119/180, champion:RS 88/180, champion:base 100/180 (1617s)
+14:48:31 best:AE 104/180, best:AR 111/170, best:ES 85/190, best:RS 113/180, champion:ES 119/180, champion:RS 88/180, champion:base 100/180 (1656s)
+14:48:45 best:AE 104/180, best:AR 111/170, best:ES 85/190, best:RS 119/190, champion:ES 119/180, champion:RS 88/180, champion:base 100/180 (1670s)
+14:49:07 best:AE 104/180, best:AR 111/170, best:ES 85/190, best:RS 119/190, champion:ES 125/190, champion:RS 88/180, champion:base 100/180 (1693s)
+14:49:21 best:AE 108/190, best:AR 111/170, best:ES 85/190, best:RS 119/190, champion:ES 125/190, champion:RS 88/180, champion:base 100/180 (1706s)
+14:49:22 best:AE 108/190, best:AR 114/180, best:ES 85/190, best:RS 119/190, champion:ES 125/190, champion:RS 88/180, champion:base 100/180 (1707s)
+14:49:34 best:AE 108/190, best:AR 114/180, best:ES 85/190, best:RS 119/190, champion:ES 125/190, champion:RS 95/190, champion:base 100/180 (1719s)
+14:49:35 best:AE 108/190, best:AR 114/180, best:ES 85/190, best:RS 119/190, champion:ES 125/190, champion:RS 95/190, champion:base 105/190 (1720s)
+14:49:55 best:AE 108/190, best:AR 119/190, best:ES 85/190, best:RS 119/190, champion:ES 125/190, champion:RS 95/190, champion:base 105/190 (1741s)
+14:50:31 best:AE 108/190, best:AR 119/190, best:ES 87/200, best:RS 119/190, champion:ES 125/190, champion:RS 95/190, champion:base 105/190 (1776s)
+14:50:49 best:AE 108/190, best:AR 119/190, best:ES 87/200, best:RS 124/200, champion:ES 125/190, champion:RS 95/190, champion:base 105/190 (1794s)
+14:50:52 best:AE 108/190, best:AR 119/190, best:ES 87/200, best:RS 124/200, champion:ES 131/200, champion:RS 95/190, champion:base 105/190 (1798s)
+14:51:02 best:AE 108/190, best:AR 119/190, best:ES 87/200, best:RS 124/200, champion:ES 131/200, champion:RS 95/190, champion:base 112/200 (1808s)
+14:51:04 best:AE 115/200, best:AR 119/190, best:ES 87/200, best:RS 124/200, champion:ES 131/200, champion:RS 95/190, champion:base 112/200 (1809s)
+14:51:10 best:AE 115/200, best:AR 119/190, best:ES 87/200, best:RS 124/200, champion:ES 131/200, champion:RS 100/200, champion:base 112/200 (1815s)
+14:51:17 best:AE 115/200, best:AR 128/200, best:ES 87/200, best:RS 124/200, champion:ES 131/200, champion:RS 100/200, champion:base 112/200 (1822s)
+14:51:50 best:AE 115/200, best:AR 128/200, best:ES 87/200, best:RS 127/210, champion:ES 131/200, champion:RS 100/200, champion:base 112/200 (1855s)
+14:51:54 best:AE 122/210, best:AR 128/200, best:ES 87/200, best:RS 127/210, champion:ES 131/200, champion:RS 100/200, champion:base 112/200 (1859s)
+14:51:55 best:AE 122/210, best:AR 128/200, best:ES 92/210, best:RS 127/210, champion:ES 131/200, champion:RS 100/200, champion:base 112/200 (1860s)
+14:52:14 best:AE 122/210, best:AR 128/200, best:ES 92/210, best:RS 127/210, champion:ES 131/200, champion:RS 100/200, champion:base 118/210 (1880s)
+14:52:15 best:AE 122/210, best:AR 128/200, best:ES 92/210, best:RS 127/210, champion:ES 135/210, champion:RS 100/200, champion:base 118/210 (1880s)
+14:52:21 best:AE 122/210, best:AR 128/200, best:ES 92/210, best:RS 127/210, champion:ES 135/210, champion:RS 105/210, champion:base 118/210 (1886s)
+14:52:45 best:AE 122/210, best:AR 137/210, best:ES 92/210, best:RS 127/210, champion:ES 135/210, champion:RS 105/210, champion:base 118/210 (1910s)
+14:52:58 best:AE 122/210, best:AR 137/210, best:ES 97/220, best:RS 127/210, champion:ES 135/210, champion:RS 105/210, champion:base 118/210 (1923s)
+14:53:05 best:AE 129/220, best:AR 137/210, best:ES 97/220, best:RS 127/210, champion:ES 135/210, champion:RS 105/210, champion:base 118/210 (1930s)
+14:53:06 best:AE 129/220, best:AR 137/210, best:ES 97/220, best:RS 134/220, champion:ES 135/210, champion:RS 105/210, champion:base 118/210 (1932s)
+14:53:14 best:AE 129/220, best:AR 137/210, best:ES 97/220, best:RS 134/220, champion:ES 140/220, champion:RS 105/210, champion:base 118/210 (1940s)
+14:53:19 best:AE 129/220, best:AR 137/210, best:ES 97/220, best:RS 134/220, champion:ES 140/220, champion:RS 105/210, champion:base 122/220 (1944s)
+14:53:30 best:AE 129/220, best:AR 137/210, best:ES 97/220, best:RS 134/220, champion:ES 140/220, champion:RS 110/220, champion:base 122/220 (1955s)
+14:54:07 best:AE 129/220, best:AR 137/210, best:ES 101/230, best:RS 134/220, champion:ES 140/220, champion:RS 110/220, champion:base 122/220 (1992s)
+14:54:07 best:AE 135/230, best:AR 137/210, best:ES 101/230, best:RS 134/220, champion:ES 140/220, champion:RS 110/220, champion:base 122/220 (1993s)
+14:54:08 best:AE 135/230, best:AR 137/210, best:ES 101/230, best:RS 140/230, champion:ES 140/220, champion:RS 110/220, champion:base 122/220 (1993s)
+14:54:25 best:AE 135/230, best:AR 137/210, best:ES 101/230, best:RS 140/230, champion:ES 147/230, champion:RS 110/220, champion:base 122/220 (2010s)
+14:54:27 best:AE 135/230, best:AR 145/220, best:ES 101/230, best:RS 140/230, champion:ES 147/230, champion:RS 110/220, champion:base 122/220 (2012s)
+14:54:32 best:AE 135/230, best:AR 145/220, best:ES 101/230, best:RS 140/230, champion:ES 147/230, champion:RS 114/230, champion:base 122/220 (2017s)
+14:54:37 best:AE 135/230, best:AR 145/220, best:ES 101/230, best:RS 140/230, champion:ES 147/230, champion:RS 114/230, champion:base 127/230 (2022s)
+14:54:51 best:AE 135/230, best:AR 153/230, best:ES 101/230, best:RS 140/230, champion:ES 147/230, champion:RS 114/230, champion:base 127/230 (2036s)
+14:55:09 best:AE 135/230, best:AR 153/230, best:ES 107/240, best:RS 140/230, champion:ES 147/230, champion:RS 114/230, champion:base 127/230 (2055s)
+14:55:16 best:AE 135/230, best:AR 153/230, best:ES 107/240, best:RS 143/240, champion:ES 147/230, champion:RS 114/230, champion:base 127/230 (2062s)
+14:55:23 best:AE 142/240, best:AR 153/230, best:ES 107/240, best:RS 143/240, champion:ES 147/230, champion:RS 114/230, champion:base 127/230 (2068s)
+14:55:31 best:AE 142/240, best:AR 153/230, best:ES 107/240, best:RS 143/240, champion:ES 154/240, champion:RS 114/230, champion:base 127/230 (2076s)
+14:55:34 best:AE 142/240, best:AR 153/230, best:ES 107/240, best:RS 143/240, champion:ES 154/240, champion:RS 114/230, champion:base 133/240 (2079s)
+14:55:48 best:AE 142/240, best:AR 159/240, best:ES 107/240, best:RS 143/240, champion:ES 154/240, champion:RS 114/230, champion:base 133/240 (2093s)
+14:55:51 best:AE 142/240, best:AR 159/240, best:ES 107/240, best:RS 143/240, champion:ES 154/240, champion:RS 121/240, champion:base 133/240 (2096s)
+14:56:15 best:AE 142/240, best:AR 159/240, best:ES 111/250, best:RS 143/240, champion:ES 154/240, champion:RS 121/240, champion:base 133/240 (2120s)
+14:56:20 best:AE 142/240, best:AR 159/240, best:ES 111/250, best:RS 149/250, champion:ES 154/240, champion:RS 121/240, champion:base 133/240 (2126s)
+14:56:29 best:AE 142/240, best:AR 159/240, best:ES 111/250, best:RS 149/250, champion:ES 164/250, champion:RS 121/240, champion:base 133/240 (2135s)
+14:56:42 best:AE 142/240, best:AR 159/240, best:ES 111/250, best:RS 149/250, champion:ES 164/250, champion:RS 121/240, champion:base 139/250 (2148s)
+14:56:43 best:AE 147/250, best:AR 159/240, best:ES 111/250, best:RS 149/250, champion:ES 164/250, champion:RS 121/240, champion:base 139/250 (2148s)
+14:56:54 best:AE 147/250, best:AR 165/250, best:ES 111/250, best:RS 149/250, champion:ES 164/250, champion:RS 121/240, champion:base 139/250 (2159s)
+14:56:54 best:AE 147/250, best:AR 165/250, best:ES 111/250, best:RS 149/250, champion:ES 164/250, champion:RS 129/250, champion:base 139/250 (2160s)
+14:57:25 best:AE 147/250, best:AR 165/250, best:ES 116/260, best:RS 149/250, champion:ES 164/250, champion:RS 129/250, champion:base 139/250 (2190s)
+14:57:27 best:AE 151/260, best:AR 165/250, best:ES 116/260, best:RS 149/250, champion:ES 164/250, champion:RS 129/250, champion:base 139/250 (2192s)
+14:57:37 best:AE 151/260, best:AR 165/250, best:ES 116/260, best:RS 157/260, champion:ES 164/250, champion:RS 129/250, champion:base 139/250 (2202s)
+14:57:46 best:AE 151/260, best:AR 165/250, best:ES 116/260, best:RS 157/260, champion:ES 170/260, champion:RS 129/250, champion:base 139/250 (2211s)
+14:57:47 best:AE 151/260, best:AR 165/250, best:ES 116/260, best:RS 157/260, champion:ES 170/260, champion:RS 129/250, champion:base 146/260 (2212s)
+14:57:49 best:AE 151/260, best:AR 165/250, best:ES 116/260, best:RS 157/260, champion:ES 170/260, champion:RS 135/260, champion:base 146/260 (2214s)
+14:58:25 best:AE 151/260, best:AR 165/250, best:ES 116/260, best:RS 160/270, champion:ES 170/260, champion:RS 135/260, champion:base 146/260 (2250s)
+14:58:25 best:AE 151/260, best:AR 165/250, best:ES 123/270, best:RS 160/270, champion:ES 170/260, champion:RS 135/260, champion:base 146/260 (2250s)
+14:58:34 best:AE 155/270, best:AR 165/250, best:ES 123/270, best:RS 160/270, champion:ES 170/260, champion:RS 135/260, champion:base 146/260 (2259s)
+14:58:41 best:AE 155/270, best:AR 172/260, best:ES 123/270, best:RS 160/270, champion:ES 170/260, champion:RS 135/260, champion:base 146/260 (2267s)
+14:58:44 best:AE 155/270, best:AR 172/260, best:ES 123/270, best:RS 160/270, champion:ES 175/270, champion:RS 135/260, champion:base 146/260 (2270s)
+14:58:56 best:AE 155/270, best:AR 172/260, best:ES 123/270, best:RS 160/270, champion:ES 175/270, champion:RS 135/260, champion:base 150/270 (2281s)
+14:59:01 best:AE 155/270, best:AR 172/260, best:ES 123/270, best:RS 160/270, champion:ES 175/270, champion:RS 142/270, champion:base 150/270 (2287s)
+14:59:39 best:AE 155/270, best:AR 172/260, best:ES 123/270, best:RS 161/280, champion:ES 175/270, champion:RS 142/270, champion:base 150/270 (2324s)
+14:59:39 best:AE 155/270, best:AR 172/260, best:ES 126/280, best:RS 161/280, champion:ES 175/270, champion:RS 142/270, champion:base 150/270 (2324s)
+14:59:43 best:AE 162/280, best:AR 172/260, best:ES 126/280, best:RS 161/280, champion:ES 175/270, champion:RS 142/270, champion:base 150/270 (2329s)
+14:59:56 best:AE 162/280, best:AR 172/260, best:ES 126/280, best:RS 161/280, champion:ES 181/280, champion:RS 142/270, champion:base 150/270 (2341s)
+15:00:09 best:AE 162/280, best:AR 172/260, best:ES 126/280, best:RS 161/280, champion:ES 181/280, champion:RS 142/270, champion:base 157/280 (2354s)
+15:00:12 best:AE 162/280, best:AR 172/260, best:ES 126/280, best:RS 161/280, champion:ES 181/280, champion:RS 146/280, champion:base 157/280 (2358s)
+15:00:43 best:AE 162/280, best:AR 181/270, best:ES 126/280, best:RS 161/280, champion:ES 181/280, champion:RS 146/280, champion:base 157/280 (2388s)
+15:00:55 best:AE 162/280, best:AR 181/270, best:ES 131/290, best:RS 161/280, champion:ES 181/280, champion:RS 146/280, champion:base 157/280 (2401s)
+15:01:04 best:AE 162/280, best:AR 181/270, best:ES 131/290, best:RS 167/290, champion:ES 181/280, champion:RS 146/280, champion:base 157/280 (2410s)
+15:01:20 best:AE 162/280, best:AR 181/270, best:ES 131/290, best:RS 167/290, champion:ES 190/290, champion:RS 146/280, champion:base 157/280 (2425s)
+15:01:39 best:AE 164/290, best:AR 181/270, best:ES 131/290, best:RS 167/290, champion:ES 190/290, champion:RS 146/280, champion:base 157/280 (2444s)
+15:01:46 best:AE 164/290, best:AR 181/270, best:ES 131/290, best:RS 167/290, champion:ES 190/290, champion:RS 150/290, champion:base 157/280 (2452s)
+15:01:58 best:AE 164/290, best:AR 181/270, best:ES 131/290, best:RS 167/290, champion:ES 190/290, champion:RS 150/290, champion:base 161/290 (2463s)
+15:02:04 best:AE 164/290, best:AR 189/280, best:ES 131/290, best:RS 167/290, champion:ES 190/290, champion:RS 150/290, champion:base 161/290 (2469s)
+15:02:08 best:AE 164/290, best:AR 197/290, best:ES 131/290, best:RS 167/290, champion:ES 190/290, champion:RS 150/290, champion:base 161/290 (2473s)
+15:02:36 best:AE 164/290, best:AR 197/290, best:ES 131/290, best:RS 171/300, champion:ES 190/290, champion:RS 150/290, champion:base 161/290 (2502s)
+15:02:40 best:AE 164/290, best:AR 197/290, best:ES 134/300, best:RS 171/300, champion:ES 190/290, champion:RS 150/290, champion:base 161/290 (2506s)
+15:02:51 best:AE 170/300, best:AR 197/290, best:ES 134/300, best:RS 171/300, champion:ES 190/290, champion:RS 150/290, champion:base 161/290 (2516s)
+15:02:54 best:AE 170/300, best:AR 197/290, best:ES 134/300, best:RS 171/300, champion:ES 196/300, champion:RS 150/290, champion:base 161/290 (2519s)
+15:03:06 best:AE 170/300, best:AR 197/290, best:ES 134/300, best:RS 171/300, champion:ES 196/300, champion:RS 150/290, champion:base 166/300 (2532s)
+15:03:09 best:AE 170/300, best:AR 197/290, best:ES 134/300, best:RS 171/300, champion:ES 196/300, champion:RS 152/300, champion:base 166/300 (2534s)
+15:03:19 best:AE 170/300, best:AR 204/300, best:ES 134/300, best:RS 171/300, champion:ES 196/300, champion:RS 152/300, champion:base 166/300 (2545s)
+15:03:34 best:AE 170/300, best:AR 204/300, best:ES 139/310, best:RS 171/300, champion:ES 196/300, champion:RS 152/300, champion:base 166/300 (2559s)
+15:03:47 best:AE 176/310, best:AR 204/300, best:ES 139/310, best:RS 171/300, champion:ES 196/300, champion:RS 152/300, champion:base 166/300 (2572s)
+15:03:57 best:AE 176/310, best:AR 204/300, best:ES 139/310, best:RS 171/300, champion:ES 201/310, champion:RS 152/300, champion:base 166/300 (2582s)
+15:04:01 best:AE 176/310, best:AR 204/300, best:ES 139/310, best:RS 181/310, champion:ES 201/310, champion:RS 152/300, champion:base 166/300 (2587s)
+15:04:09 best:AE 176/310, best:AR 204/300, best:ES 139/310, best:RS 181/310, champion:ES 201/310, champion:RS 152/300, champion:base 172/310 (2594s)
+15:04:13 best:AE 176/310, best:AR 214/310, best:ES 139/310, best:RS 181/310, champion:ES 201/310, champion:RS 152/300, champion:base 172/310 (2599s)
+15:04:27 best:AE 176/310, best:AR 214/310, best:ES 139/310, best:RS 181/310, champion:ES 201/310, champion:RS 157/310, champion:base 172/310 (2612s)
+15:04:49 best:AE 183/320, best:AR 214/310, best:ES 139/310, best:RS 181/310, champion:ES 201/310, champion:RS 157/310, champion:base 172/310 (2634s)
+15:04:59 best:AE 183/320, best:AR 214/310, best:ES 139/310, best:RS 186/320, champion:ES 201/310, champion:RS 157/310, champion:base 172/310 (2644s)
+15:05:12 best:AE 183/320, best:AR 214/310, best:ES 139/310, best:RS 186/320, champion:ES 205/320, champion:RS 157/310, champion:base 172/310 (2657s)
+15:05:27 best:AE 183/320, best:AR 222/320, best:ES 139/310, best:RS 186/320, champion:ES 205/320, champion:RS 157/310, champion:base 172/310 (2672s)
+15:05:27 best:AE 183/320, best:AR 222/320, best:ES 139/310, best:RS 186/320, champion:ES 205/320, champion:RS 157/310, champion:base 179/320 (2673s)
+15:05:30 best:AE 183/320, best:AR 222/320, best:ES 145/320, best:RS 186/320, champion:ES 205/320, champion:RS 157/310, champion:base 179/320 (2675s)
+15:05:30 best:AE 183/320, best:AR 222/320, best:ES 145/320, best:RS 186/320, champion:ES 205/320, champion:RS 161/320, champion:base 179/320 (2676s)
+15:06:05 best:AE 183/320, best:AR 222/320, best:ES 145/320, best:RS 191/330, champion:ES 205/320, champion:RS 161/320, champion:base 179/320 (2711s)
+15:06:15 best:AE 183/320, best:AR 222/320, best:ES 151/330, best:RS 191/330, champion:ES 205/320, champion:RS 161/320, champion:base 179/320 (2720s)
+15:06:16 best:AE 190/330, best:AR 222/320, best:ES 151/330, best:RS 191/330, champion:ES 205/320, champion:RS 161/320, champion:base 179/320 (2721s)
+15:06:27 best:AE 190/330, best:AR 222/320, best:ES 151/330, best:RS 191/330, champion:ES 205/320, champion:RS 161/320, champion:base 185/330 (2733s)
+15:06:28 best:AE 190/330, best:AR 222/320, best:ES 151/330, best:RS 191/330, champion:ES 209/330, champion:RS 161/320, champion:base 185/330 (2733s)
+15:06:38 best:AE 190/330, best:AR 231/330, best:ES 151/330, best:RS 191/330, champion:ES 209/330, champion:RS 161/320, champion:base 185/330 (2743s)
+15:06:39 best:AE 190/330, best:AR 231/330, best:ES 151/330, best:RS 191/330, champion:ES 209/330, champion:RS 168/330, champion:base 185/330 (2745s)
+15:07:11 best:AE 190/330, best:AR 231/330, best:ES 154/340, best:RS 191/330, champion:ES 209/330, champion:RS 168/330, champion:base 185/330 (2777s)
+15:07:13 best:AE 190/330, best:AR 231/330, best:ES 154/340, best:RS 193/340, champion:ES 209/330, champion:RS 168/330, champion:base 185/330 (2779s)
+15:07:19 best:AE 198/340, best:AR 231/330, best:ES 154/340, best:RS 193/340, champion:ES 209/330, champion:RS 168/330, champion:base 185/330 (2785s)
+15:07:30 best:AE 198/340, best:AR 231/330, best:ES 154/340, best:RS 193/340, champion:ES 209/330, champion:RS 168/330, champion:base 189/340 (2796s)
+15:07:40 best:AE 198/340, best:AR 231/330, best:ES 154/340, best:RS 193/340, champion:ES 217/340, champion:RS 168/330, champion:base 189/340 (2806s)
+15:07:46 best:AE 198/340, best:AR 231/330, best:ES 154/340, best:RS 193/340, champion:ES 217/340, champion:RS 172/340, champion:base 189/340 (2811s)
+15:08:07 best:AE 198/340, best:AR 237/340, best:ES 154/340, best:RS 193/340, champion:ES 217/340, champion:RS 172/340, champion:base 189/340 (2832s)
+15:08:19 best:AE 198/340, best:AR 237/340, best:ES 161/350, best:RS 193/340, champion:ES 217/340, champion:RS 172/340, champion:base 189/340 (2845s)
+15:08:27 best:AE 204/350, best:AR 237/340, best:ES 161/350, best:RS 193/340, champion:ES 217/340, champion:RS 172/340, champion:base 189/340 (2852s)
+15:08:35 best:AE 204/350, best:AR 237/340, best:ES 161/350, best:RS 201/350, champion:ES 217/340, champion:RS 172/340, champion:base 189/340 (2860s)
+15:08:38 best:AE 204/350, best:AR 237/340, best:ES 161/350, best:RS 201/350, champion:ES 221/350, champion:RS 172/340, champion:base 189/340 (2863s)
+15:08:50 best:AE 204/350, best:AR 237/340, best:ES 161/350, best:RS 201/350, champion:ES 221/350, champion:RS 172/340, champion:base 192/350 (2875s)
+15:08:55 best:AE 204/350, best:AR 237/340, best:ES 161/350, best:RS 201/350, champion:ES 221/350, champion:RS 179/350, champion:base 192/350 (2880s)
+15:09:15 best:AE 204/350, best:AR 245/350, best:ES 161/350, best:RS 201/350, champion:ES 221/350, champion:RS 179/350, champion:base 192/350 (2901s)
+15:09:27 best:AE 204/350, best:AR 245/350, best:ES 168/360, best:RS 201/350, champion:ES 221/350, champion:RS 179/350, champion:base 192/350 (2912s)
+15:09:40 best:AE 211/360, best:AR 245/350, best:ES 168/360, best:RS 201/350, champion:ES 221/350, champion:RS 179/350, champion:base 192/350 (2925s)
+15:09:47 best:AE 211/360, best:AR 245/350, best:ES 168/360, best:RS 206/360, champion:ES 221/350, champion:RS 179/350, champion:base 192/350 (2932s)
+15:09:47 best:AE 211/360, best:AR 245/350, best:ES 168/360, best:RS 206/360, champion:ES 228/360, champion:RS 179/350, champion:base 192/350 (2933s)
+15:10:00 best:AE 211/360, best:AR 245/350, best:ES 168/360, best:RS 206/360, champion:ES 228/360, champion:RS 179/350, champion:base 198/360 (2946s)
+15:10:03 best:AE 211/360, best:AR 245/350, best:ES 168/360, best:RS 206/360, champion:ES 228/360, champion:RS 186/360, champion:base 198/360 (2949s)
+15:10:30 best:AE 211/360, best:AR 245/350, best:ES 174/370, best:RS 206/360, champion:ES 228/360, champion:RS 186/360, champion:base 198/360 (2975s)
+15:10:47 best:AE 219/370, best:AR 245/350, best:ES 174/370, best:RS 206/360, champion:ES 228/360, champion:RS 186/360, champion:base 198/360 (2993s)
+15:10:54 best:AE 219/370, best:AR 245/350, best:ES 174/370, best:RS 207/370, champion:ES 228/360, champion:RS 186/360, champion:base 198/360 (3000s)
+15:11:08 best:AE 219/370, best:AR 245/350, best:ES 174/370, best:RS 207/370, champion:ES 233/370, champion:RS 186/360, champion:base 198/360 (3014s)
+15:11:10 best:AE 219/370, best:AR 253/360, best:ES 174/370, best:RS 207/370, champion:ES 233/370, champion:RS 186/360, champion:base 198/360 (3015s)
+15:11:18 best:AE 219/370, best:AR 253/360, best:ES 174/370, best:RS 207/370, champion:ES 233/370, champion:RS 186/360, champion:base 204/370 (3023s)
+15:11:28 best:AE 219/370, best:AR 253/360, best:ES 174/370, best:RS 207/370, champion:ES 233/370, champion:RS 192/370, champion:base 204/370 (3033s)
+15:11:48 best:AE 219/370, best:AR 262/370, best:ES 174/370, best:RS 207/370, champion:ES 233/370, champion:RS 192/370, champion:base 204/370 (3053s)
+15:12:03 best:AE 219/370, best:AR 262/370, best:ES 180/380, best:RS 207/370, champion:ES 233/370, champion:RS 192/370, champion:base 204/370 (3068s)
+15:12:08 best:AE 219/370, best:AR 262/370, best:ES 180/380, best:RS 214/380, champion:ES 233/370, champion:RS 192/370, champion:base 204/370 (3074s)
+15:12:11 best:AE 228/380, best:AR 262/370, best:ES 180/380, best:RS 214/380, champion:ES 233/370, champion:RS 192/370, champion:base 204/370 (3076s)
+15:12:30 best:AE 228/380, best:AR 262/370, best:ES 180/380, best:RS 214/380, champion:ES 233/370, champion:RS 192/370, champion:base 209/380 (3095s)
+15:12:32 best:AE 228/380, best:AR 262/370, best:ES 180/380, best:RS 214/380, champion:ES 239/380, champion:RS 192/370, champion:base 209/380 (3097s)
+15:12:35 best:AE 228/380, best:AR 262/370, best:ES 180/380, best:RS 214/380, champion:ES 239/380, champion:RS 198/380, champion:base 209/380 (3100s)
+15:13:10 best:AE 228/380, best:AR 272/380, best:ES 180/380, best:RS 214/380, champion:ES 239/380, champion:RS 198/380, champion:base 209/380 (3136s)
+15:13:10 best:AE 235/390, best:AR 272/380, best:ES 180/380, best:RS 214/380, champion:ES 239/380, champion:RS 198/380, champion:base 209/380 (3136s)
+15:13:22 best:AE 235/390, best:AR 272/380, best:ES 189/390, best:RS 214/380, champion:ES 239/380, champion:RS 198/380, champion:base 209/380 (3148s)
+15:13:24 best:AE 235/390, best:AR 272/380, best:ES 189/390, best:RS 219/390, champion:ES 239/380, champion:RS 198/380, champion:base 209/380 (3149s)
+15:13:40 best:AE 235/390, best:AR 272/380, best:ES 189/390, best:RS 219/390, champion:ES 239/380, champion:RS 198/380, champion:base 213/390 (3165s)
+15:13:47 best:AE 235/390, best:AR 272/380, best:ES 189/390, best:RS 219/390, champion:ES 244/390, champion:RS 198/380, champion:base 213/390 (3173s)
+15:13:51 best:AE 235/390, best:AR 272/380, best:ES 189/390, best:RS 219/390, champion:ES 244/390, champion:RS 201/390, champion:base 213/390 (3176s)
+15:14:04 best:AE 235/390, best:AR 282/390, best:ES 189/390, best:RS 219/390, champion:ES 244/390, champion:RS 201/390, champion:base 213/390 (3189s)
+15:14:30 best:AE 243/400, best:AR 282/390, best:ES 189/390, best:RS 219/390, champion:ES 244/390, champion:RS 201/390, champion:base 213/390 (3215s)
+15:14:36 best:AE 243/400, best:AR 282/390, best:ES 193/400, best:RS 219/390, champion:ES 244/390, champion:RS 201/390, champion:base 213/390 (3221s)
+15:14:47 best:AE 243/400, best:AR 282/390, best:ES 193/400, best:RS 224/400, champion:ES 244/390, champion:RS 201/390, champion:base 213/390 (3232s)
+15:14:52 best:AE 243/400, best:AR 282/390, best:ES 193/400, best:RS 224/400, champion:ES 249/400, champion:RS 201/390, champion:base 213/390 (3237s)
+15:14:56 best:AE 243/400, best:AR 289/400, best:ES 193/400, best:RS 224/400, champion:ES 249/400, champion:RS 201/390, champion:base 213/390 (3242s)
+15:15:07 best:AE 243/400, best:AR 289/400, best:ES 193/400, best:RS 224/400, champion:ES 249/400, champion:RS 201/390, champion:base 217/400 (3252s)
+15:15:15 best:AE 243/400, best:AR 289/400, best:ES 193/400, best:RS 224/400, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3260s)
+15:17:46 best:AE 252/410, best:AR 289/400, best:ES 193/400, best:RS 224/400, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3411s)
+15:17:49 best:AE 252/410, best:AR 293/410, best:ES 193/400, best:RS 224/400, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3414s)
+15:18:37 best:AE 252/410, best:AR 293/410, best:ES 199/410, best:RS 224/400, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3463s)
+15:20:19 best:AE 252/410, best:AR 293/410, best:ES 199/410, best:RS 228/410, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3564s)
+15:21:21 best:AE 252/410, best:AR 293/420, best:ES 199/410, best:RS 228/410, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3627s)
+15:21:30 best:AE 258/420, best:AR 293/420, best:ES 199/410, best:RS 228/410, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3636s)
+15:21:46 best:AE 258/420, best:AR 293/420, best:ES 204/420, best:RS 228/410, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3652s)
+15:23:51 best:AE 258/420, best:AR 293/420, best:ES 204/420, best:RS 232/420, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3776s)
+15:24:14 best:AE 258/420, best:AR 293/420, best:ES 204/420, best:RS 237/430, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3799s)
+15:24:56 best:AE 266/430, best:AR 293/420, best:ES 204/420, best:RS 237/430, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3842s)
+15:25:06 best:AE 266/430, best:AR 293/420, best:ES 211/430, best:RS 237/430, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3851s)
+15:25:30 best:AE 266/430, best:AR 297/430, best:ES 211/430, best:RS 237/430, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3876s)
+15:26:04 best:AE 266/430, best:AR 297/430, best:ES 211/430, best:RS 239/440, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3909s)
+15:27:06 best:AE 273/440, best:AR 297/430, best:ES 211/430, best:RS 239/440, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3971s)
+15:27:10 best:AE 273/440, best:AR 302/440, best:ES 211/430, best:RS 239/440, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3975s)
+15:27:15 best:AE 273/440, best:AR 302/440, best:ES 217/440, best:RS 239/440, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (3980s)
+15:28:25 best:AE 273/440, best:AR 304/450, best:ES 217/440, best:RS 239/440, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4051s)
+15:29:50 best:AE 273/440, best:AR 304/450, best:ES 223/450, best:RS 239/440, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4136s)
+15:30:04 best:AE 273/440, best:AR 304/450, best:ES 223/450, best:RS 241/450, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4149s)
+15:30:12 best:AE 281/450, best:AR 304/450, best:ES 223/450, best:RS 241/450, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4157s)
+15:31:22 best:AE 281/450, best:AR 304/450, best:ES 226/460, best:RS 241/450, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4227s)
+15:32:05 best:AE 281/450, best:AR 308/460, best:ES 226/460, best:RS 241/450, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4270s)
+15:32:25 best:AE 281/450, best:AR 308/460, best:ES 226/460, best:RS 243/460, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4291s)
+15:34:02 best:AE 281/450, best:AR 308/460, best:ES 230/470, best:RS 243/460, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4387s)
+15:34:18 best:AE 285/460, best:AR 308/460, best:ES 230/470, best:RS 243/460, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4403s)
+15:34:21 best:AE 293/470, best:AR 308/460, best:ES 230/470, best:RS 243/460, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4406s)
+15:34:49 best:AE 293/470, best:AR 308/460, best:ES 230/470, best:RS 246/470, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4434s)
+15:36:09 best:AE 293/470, best:AR 314/470, best:ES 230/470, best:RS 246/470, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4514s)
+15:37:08 best:AE 293/470, best:AR 314/470, best:ES 236/480, best:RS 246/470, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4574s)
+15:37:14 best:AE 293/470, best:AR 320/480, best:ES 236/480, best:RS 246/470, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4579s)
+15:37:15 best:AE 293/470, best:AR 320/480, best:ES 236/480, best:RS 247/480, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4581s)
+15:37:35 best:AE 299/480, best:AR 320/480, best:ES 236/480, best:RS 247/480, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4600s)
+15:38:21 best:AE 299/480, best:AR 320/480, best:ES 236/480, best:RS 248/490, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4646s)
+15:38:47 best:AE 307/490, best:AR 320/480, best:ES 236/480, best:RS 248/490, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4673s)
+15:38:57 best:AE 307/490, best:AR 322/490, best:ES 236/480, best:RS 248/490, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4682s)
+15:39:49 best:AE 307/490, best:AR 322/490, best:ES 240/490, best:RS 248/490, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4734s)
+15:40:43 best:AE 307/490, best:AR 322/490, best:ES 240/490, best:RS 253/500, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4788s)
+15:41:09 best:AE 307/490, best:AR 327/500, best:ES 240/490, best:RS 253/500, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4815s)
+15:41:17 best:AE 312/500, best:AR 327/500, best:ES 240/490, best:RS 253/500, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4822s)
+15:42:04 best:AE 312/500, best:AR 327/500, best:ES 248/500, best:RS 253/500, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4869s)
+15:42:35 best:AE 321/510, best:AR 327/500, best:ES 248/500, best:RS 253/500, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4900s)
+15:43:12 best:AE 321/510, best:AR 332/510, best:ES 248/500, best:RS 253/500, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4937s)
+15:43:30 best:AE 321/510, best:AR 332/510, best:ES 250/510, best:RS 253/500, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4956s)
+15:43:41 best:AE 321/510, best:AR 332/510, best:ES 250/510, best:RS 258/510, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (4967s)
+15:45:39 best:AE 321/510, best:AR 338/520, best:ES 250/510, best:RS 258/510, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5084s)
+15:45:59 best:AE 331/520, best:AR 338/520, best:ES 250/510, best:RS 258/510, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5105s)
+15:46:00 best:AE 331/520, best:AR 338/520, best:ES 250/510, best:RS 259/520, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5106s)
+15:46:39 best:AE 331/520, best:AR 338/520, best:ES 256/520, best:RS 259/520, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5144s)
+15:47:47 best:AE 331/520, best:AR 338/520, best:ES 256/520, best:RS 263/530, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5212s)
+15:47:53 best:AE 331/520, best:AR 338/520, best:ES 259/530, best:RS 263/530, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5218s)
+15:47:56 best:AE 339/530, best:AR 338/520, best:ES 259/530, best:RS 263/530, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5221s)
+15:48:12 best:AE 339/530, best:AR 345/530, best:ES 259/530, best:RS 263/530, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5237s)
+15:49:17 best:AE 339/530, best:AR 351/540, best:ES 259/530, best:RS 263/530, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5302s)
+15:49:59 best:AE 339/530, best:AR 351/540, best:ES 259/530, best:RS 265/540, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5345s)
+15:50:34 best:AE 339/530, best:AR 351/540, best:ES 263/540, best:RS 265/540, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5380s)
+15:51:12 best:AE 339/530, best:AR 351/540, best:ES 263/540, best:RS 269/550, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5417s)
+15:51:49 best:AE 347/540, best:AR 351/540, best:ES 263/540, best:RS 269/550, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5454s)
+15:51:59 best:AE 353/550, best:AR 351/540, best:ES 263/540, best:RS 269/550, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5465s)
+15:52:13 best:AE 353/550, best:AR 351/540, best:ES 268/550, best:RS 269/550, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5478s)
+15:52:30 best:AE 353/550, best:AR 354/550, best:ES 268/550, best:RS 269/550, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5495s)
+15:53:52 best:AE 361/560, best:AR 354/550, best:ES 268/550, best:RS 269/550, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5577s)
+15:53:59 best:AE 361/560, best:AR 357/560, best:ES 268/550, best:RS 269/550, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5585s)
+15:54:14 best:AE 361/560, best:AR 357/560, best:ES 268/550, best:RS 272/560, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5600s)
+15:55:32 best:AE 369/570, best:AR 357/560, best:ES 268/550, best:RS 272/560, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5677s)
+15:55:47 best:AE 369/570, best:AR 357/560, best:ES 268/550, best:RS 278/570, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5693s)
+15:56:35 best:AE 369/570, best:AR 357/560, best:ES 271/560, best:RS 278/570, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5741s)
+15:57:07 best:AE 369/570, best:AR 357/560, best:ES 274/570, best:RS 278/570, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5773s)
+15:57:16 best:AE 369/570, best:AR 359/570, best:ES 274/570, best:RS 278/570, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5781s)
+15:57:35 best:AE 369/570, best:AR 359/570, best:ES 279/580, best:RS 278/570, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5800s)
+15:57:58 best:AE 369/570, best:AR 359/570, best:ES 279/580, best:RS 280/580, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5824s)
+15:58:24 best:AE 374/580, best:AR 359/570, best:ES 279/580, best:RS 280/580, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5849s)
+15:58:25 best:AE 374/580, best:AR 366/580, best:ES 279/580, best:RS 280/580, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5850s)
+15:59:20 best:AE 374/580, best:AR 366/580, best:ES 282/590, best:RS 280/580, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5905s)
+15:59:34 best:AE 374/580, best:AR 368/590, best:ES 282/590, best:RS 280/580, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (5920s)
+16:01:08 best:AE 374/580, best:AR 368/590, best:ES 282/590, best:RS 283/590, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (6013s)
+16:02:24 best:AE 374/580, best:AR 368/590, best:ES 282/590, best:RS 285/600, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (6090s)
+16:02:26 best:AE 374/580, best:AR 368/590, best:ES 287/600, best:RS 285/600, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (6091s)
+16:02:27 best:AE 381/590, best:AR 368/590, best:ES 287/600, best:RS 285/600, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (6092s)
+16:02:29 best:AE 390/600, best:AR 368/590, best:ES 287/600, best:RS 285/600, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (6094s)
+16:04:01 best:AE 390/600, best:AR 374/600, best:ES 287/600, best:RS 285/600, champion:ES 249/400, champion:RS 204/400, champion:base 217/400 (6186s)
+{
+ "best": "checkpoints/four/best_g05.npz",
+ "wide": "12,6,6,0",
+ "normal": "8,4,3,0",
+ "decks": {
+  "ES": {
+   "gain": 0.037,
+   "ci": 0.04,
+   "pairs": [
+    {
+     "pair": "ES-AE",
+     "wide": 0.53,
+     "n": 200,
+     "base": 0.51,
+     "base_n": 400,
+     "gain": 0.02
+    },
+    {
+     "pair": "ES-AR",
+     "wide": 0.47,
+     "n": 200,
+     "base": 0.425,
+     "base_n": 400,
+     "gain": 0.045
+    },
+    {
+     "pair": "ES-RS",
+     "wide": 0.435,
+     "n": 200,
+     "base": 0.39,
+     "base_n": 400,
+     "gain": 0.045
+    }
+   ]
+  },
+  "RS": {
+   "gain": 0.058,
+   "ci": 0.04,
+   "pairs": [
+    {
+     "pair": "RS-AE",
+     "wide": 0.5,
+     "n": 200,
+     "base": 0.44,
+     "base_n": 400,
+     "gain": 0.06
+    },
+    {
+     "pair": "RS-AR",
+     "wide": 0.305,
+     "n": 200,
+     "base": 0.2,
+     "base_n": 400,
+     "gain": 0.105
+    },
+    {
+     "pair": "RS-ES",
+     "wide": 0.62,
+     "n": 200,
+     "base": 0.61,
+     "base_n": 400,
+     "gain": 0.01
+    }
+   ]
+  },
+  "AE": {
+   "gain": 0.11,
+   "ci": 0.04,
+   "pairs": [
+    {
+     "pair": "AE-AR",
+     "wide": 0.735,
+     "n": 200,
+     "base": 0.57,
+     "base_n": 398,
+     "gain": 0.165
+    },
+    {
+     "pair": "AE-ES",
+     "wide": 0.575,
+     "n": 200,
+     "base": 0.49,
+     "base_n": 400,
+     "gain": 0.085
+    },
+    {
+     "pair": "AE-RS",
+     "wide": 0.64,
+     "n": 200,
+     "base": 0.56,
+     "base_n": 400,
+     "gain": 0.08
+    }
+   ]
+  },
+  "AR": {
+   "gain": 0.022,
+   "ci": 0.04,
+   "pairs": [
+    {
+     "pair": "AR-AE",
+     "wide": 0.425,
+     "n": 200,
+     "base": 0.43,
+     "base_n": 398,
+     "gain": -0.005
+    },
+    {
+     "pair": "AR-ES",
+     "wide": 0.64,
+     "n": 200,
+     "base": 0.575,
+     "base_n": 400,
+     "gain": 0.065
+    },
+    {
+     "pair": "AR-RS",
+     "wide": 0.805,
+     "n": 200,
+     "base": 0.8,
+     "base_n": 400,
+     "gain": 0.005
+    }
+   ]
+  }
+ },
+ "champion": {
+  "base_ES": 0.542,
+  "base_n": 400,
+  "ES": {
+   "wide": 0.623,
+   "n": 400,
+   "gain": 0.08,
+   "ci": 0.049
+  },
+  "RS": {
+   "wide": 0.51,
+   "n": 400,
+   "gain": 0.052,
+   "ci": 0.049
+  }
+ }
+}
