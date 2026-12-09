@@ -123,3 +123,5 @@
 03:41:14 resume at generation 4, best checkpoints/four/best_g03.npz
 03:41:14 gen 4: 3167 games (2400 self-play (RS-AR/AR-RS/RS-AE/AE-RS twice as often), 800 vs checkpoints/four/best_g00.npz, checkpoints/four/best_g01.npz, checkpoints/four/best_g02.npz, heuristic) (0s)
 03:41:15 gen 4: already trained, checkpoints/four/cand_g04.npz, val 0.47115927637000343, mulligan val 0.6378882050994477
+03:50:29 gen 4: gate 0.474 vs checkpoints/four/best_g03.npz by deck {'ES': 0.405, 'RS': 0.355, 'AE': 0.61, 'AR': 0.528} edge {'ES': 0.46, 'RS': 0.468, 'AE': 0.485, 'AR': 0.485} (554s)
+03:50:29 gen 4: keep checkpoints/four/best_g03.npz
