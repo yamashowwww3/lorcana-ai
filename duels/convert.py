@@ -661,6 +661,22 @@ def _temp_effects(g, conv, acards):
             t.tmpS = opp_tmp[iid] - max(0, g.strength(1 - pm, t))
 
 
+def _can_activate(a):
+    """duels.ink: whether an activated ability of this card can be used now
+    (None: the card lists none). The flags sit in activatedAbilities[], one
+    per ability, with a blockedReason such as "Already used this turn"."""
+    abl = a.get("activatedAbilities")
+    if abl:
+        return any(x.get("canActivate") for x in abl)
+    if "canActivate" in a:
+        return bool(a["canActivate"])
+    return None
+
+
+def _used_this_turn(a):
+    return any("already used" in str(x.get("blockedReason") or "").lower() for x in a.get("activatedAbilities") or [])
+
+
 def _turn_state(g, conv, st, acards):
     """This turn's state that the card data does not show, read back from
     availableActions: location abilities already used (once per turn),
@@ -670,8 +686,9 @@ def _turn_state(g, conv, st, acards):
     p = g.P[pm]
     for l in p.locs:
         a = acards.get(conv.uid2iid.get(l.uid)) or {}
-        if a.get("canActivate") is False and any(x[0] == "act" and x[1] == l.uid for x in g.legal_actions()):
-            l.once = True                                                           # unverified field name
+        if _used_this_turn(a) or (_can_activate(a) is False
+                                  and any(x[0] == "act" and x[1] == l.uid for x in g.legal_actions())):
+            l.once = True       # e.g. Carl's House MOVING DAY already used: "Already used this turn"
     hand = [(c.get("i"), conv.iid2key.get(c.get("i"))) for c in st["me"]["hand"]]
     blocked = lambda k: (p.lock_actions and DEFS[k].type == "action") or (p.lock_items and DEFS[k].type == "item")  # noqa: E731
     # Willow: a character duels.ink cannot play that the engine could, with a Willow counted
@@ -1027,6 +1044,15 @@ def check(state, opp_hint=None):
             if dt != chal.get(iid, set()):
                 out.append(f"challenge {jp(c.key)}: duels {sorted(map(str, dt))}, "
                            f"engine {sorted(map(str, chal.get(iid, set())))}")
+    act_uids = {a[1] for a in acts if a[0] == "act"}
+    for x in list(p.locs) + list(p.items):
+        iid = conv.uid2iid.get(x.uid)
+        dc = _can_activate(cards.get(iid) or {})
+        if dc and x in p.locs and len(p.locs) < 2:
+            continue    # duels.ink offers a move ability with nowhere to move to; the engine does not
+        if dc is not None and dc != (x.uid in act_uids):
+            why = [y.get("blockedReason") for y in (cards.get(iid) or {}).get("activatedAbilities") or [] if y.get("blockedReason")]
+            out.append(f"activate {jp(x.key)}: duels {dc}{f' ({why[0]})' if why else ''}, engine {x.uid in act_uids}")
     if "canEndTurn" in aa and bool(aa["canEndTurn"]) != any(a[0] == "end" for a in acts):
         out.append(f"end turn: duels {aa['canEndTurn']}, engine {any(a[0] == 'end' for a in acts)}")
     return out

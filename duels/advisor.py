@@ -115,6 +115,7 @@ class Advisor:
         self.model4_name, self.model4 = get_model4(model4)
         self.rng = random.Random(seed)
         self.last = None            # last plan given: ((game, turn), steps)
+        self.forced = {}            # a choice duels.ink would not let me decline: what I chose (by pending kind)
         self.cache = {}             # answers already given (same prompt / same state)
         self.opp_hint = None        # the opponent's deck before any of its cards is seen
         self.hint_game = None
@@ -382,6 +383,14 @@ class Advisor:
                 out["say"] = f"判断できませんでした（{type(e).__name__}: {e}）。" + out["say"]
                 return out
             out = {**base, "say": f"{info.get('prompt')}: {info.get('choice')}", "answer": info.get("answer")}
+            if valid and info.get("answer") == "decline" and pr.get("required") and (pr.get("minSelect") or 1) >= 1:
+                # duels.ink does not let me decline this one (Rapunzel's GLEAM AND GLOW with no damage
+                # anywhere): choose the candidate where the effect does least harm
+                pick = self._forced_pick(conv, kind, st, src_i, valid)
+                self.forced[kind] = pick
+                k = vkey.get(pick)
+                return {**base, "say": f"選ぶ: {C.label(k) if k else pick}（{pick}）。AIは断りたいが断れない選択なので、"
+                                       "効果の一番小さい候補", "choose": pick, "answer": "resolve"}
             if valid and info.get("answer") == "resolve":
                 pick = info.get("targetInstanceId") if info.get("targetInstanceId") in valid else None
                 if pick is None and info.get("targetKey"):
@@ -421,6 +430,8 @@ class Advisor:
         if any(u is None for u in uids.values()):
             return None
         me = g.P[pm]
+        if key == "teeth":
+            return self._teeth_pick(g, pm, valid, uids)
         states, keep = [], []
         for v in valid:
             u = uids[v]
@@ -448,6 +459,44 @@ class Advisor:
         val = (self.model if self.v2 else self.model4).values(g.P[pm].side, pm, states)
         return keep[int(np.argmax(val))]
 
+    def _teeth_pick(self, g, pm, valid, uids):
+        """Teeth and Ambitions comes as two prompts: first my character that
+        takes 2 damage (judged with the best second target after it), then
+        "another character" that takes 2 (my payer's 2 damage is already on
+        the board by then)."""
+        mine = {x.uid for x in g.P[pm].chars}
+        first = all(uids[v] in mine for v in valid)
+        opp = [c.uid for c in g.targetable_opp_chars(pm)]
+        states, keep = [], []
+        for v in valid:
+            hits = [(uids[v], t) for t in opp] if first and opp else [(uids[v],)]
+            for h in hits:
+                c = g.clone()
+                c.pending = []
+                for u in h:
+                    c.damage(u, 2)
+                c.state_check()
+                c.pending = []
+                states.append(c)
+                keep.append(v)
+        if len(set(keep)) < 2:
+            return None
+        val = (self.model if self.v2 else self.model4).values(g.P[pm].side, pm, states)
+        best = {}
+        for v, x in zip(keep, val):
+            best[v] = max(best.get(v, -1e9), float(x))
+        return max(best, key=best.get)
+
+    def _forced_pick(self, conv, kind, st, src_i, valid):
+        if kind == "rapunzel":     # the most damage to remove (none: any character, it removes 0)
+            dmg = {c.get("i"): c.get("dmg", 0) for c in (st.get("me") or {}).get("field") or []}
+            return max(valid, key=lambda v: dmg.get(v, 0))
+        try:
+            pick = self._guess(conv, src_i, valid)
+        except Exception:    # noqa: BLE001  (a guess only)
+            pick = None
+        return pick if pick is not None else valid[0]
+
     def _numeric(self, base, st, pr, plan, kind):
         """A number to choose (select_numeric). Rapunzel: the engine removes all
         the damage it can (up to 3) from the character chosen just before."""
@@ -459,6 +508,8 @@ class Advisor:
             dmg = {c.get("i"): c.get("dmg", 0) for c in (st.get("me") or {}).get("field") or []}
             iid = next((s.get("targetInstanceId") for s in plan
                         if s.get("pending_kind") == "rapunzel" and s.get("targetInstanceId") in dmg), None)
+            if iid is None and self.forced.get("rapunzel") in dmg:
+                iid = self.forced["rapunzel"]
             if iid is not None and hi is not None:
                 n = min(hi, dmg[iid])
             why = "取り除けるだけ取り除き、その数だけ引く"
