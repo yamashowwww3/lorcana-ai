@@ -90,3 +90,4 @@
 01:29:25      epoch 5: train 0.6380 val 0.6441047842280757 (0s)
 01:29:25      epoch 6: train 0.6375 val 0.6437891986134873 (0s)
 01:29:25 gen 3: trained on 900 files, val 0.4391821944659234, mulligan val 0.6437891986134873 (137s)
+02:01:05 gen 3: gate 0.521 unclear, 800 more games
