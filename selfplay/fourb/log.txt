@@ -63,3 +63,4 @@
 20:55:31 gen 2: gate 0.510 unclear, 800 more games
 21:13:26 gen 2: gate 0.490 vs checkpoints/fourb/best_g01.npz by deck {'ES': 0.45, 'RS': 0.41, 'AE': 0.532, 'AR': 0.568} edge {'ES': 0.49, 'RS': 0.508, 'AE': 0.479, 'AR': 0.484} (2089s)
 21:13:26 gen 2: keep checkpoints/fourb/best_g01.npz
+21:13:40 resume at generation 3, best checkpoints/fourb/best_g01.npz
