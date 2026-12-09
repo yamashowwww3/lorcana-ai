@@ -7,9 +7,11 @@ reply over re-dealt hidden cards). What changes:
 * the mulligan is the model's (Model4.mull_values: any deck, any matchup);
 * agents are given per player, not per deck (mirror matches work).
 """
+import numpy as np
+
 import search2
 from engine4 import Game
-from search2 import SearchAgent2, mull_candidates, OnePlyAgent  # noqa: F401
+from search2 import SearchAgent2, det_clone, mull_candidates, OnePlyAgent  # noqa: F401
 
 
 def sig4(c, pi):
@@ -33,6 +35,13 @@ search2.sig = sig4
 
 
 class SearchAgent4(SearchAgent2):
+    # mull_mode "net": the mulligan net alone picks what to put back.
+    # mull_mode "value": the net's top `mull_top` choices are re-ranked by the
+    # value net, on `mull_k` re-dealt starts of the game (below).
+    mull_mode = "net"
+    mull_k = 8
+    mull_top = 24
+
     def mulligan(self, g):
         pi = g.decider()
         me, op = g.P[pi], g.P[1 - pi]
@@ -43,9 +52,40 @@ class SearchAgent4(SearchAgent2):
             j = self.rng.randrange(len(cands))
         else:
             q = self.model.mull_values(me.side, op.side, hand, cands, g.first == pi)
-            j = int(q.argmax())
+            j = self.mull_by_value(g, pi, cands, q) if self.mull_mode == "value" else int(q.argmax())
         self.last_mull = (me.side, op.side, hand, cands[j], g.first == pi, rnd)
         return cands[j]
+
+    def mull_by_value(self, g, pi, cands, q):
+        """Index of the candidate whose kept hand the value net likes best.
+
+        For each of mull_k samples the hidden cards are re-dealt (own deck
+        order, the opponent's hand); every candidate is played out on the
+        same sample (same cards drawn), the opponent's mulligan is the
+        mulligan net's if it is still to come, and the game is started:
+        the value net then judges the position at the start of turn 1."""
+        order = [int(i) for i in np.argsort(-q)[: self.mull_top]]
+        oi = 1 - pi
+        opp_after = g.mull_idx == 0
+        states = []
+        for _ in range(self.mull_k):
+            base = det_clone(g, pi)
+            oput = None
+            if opp_after:
+                oh = list(base.P[oi].hand)
+                oc = mull_candidates(oh)
+                oq = self.model.mull_values(base.P[oi].side, base.P[pi].side, oh, oc, base.first == oi)
+                oput = oc[int(oq.argmax())]
+            for j in order:
+                c = base.clone()
+                c.mulligan(pi, cands[j])
+                if opp_after:
+                    c.mulligan(oi, oput)
+                c.mull_idx = 2
+                c.start_game()
+                states.append(c)
+        v = self.model.values(g.P[pi].side, pi, states).reshape(self.mull_k, len(order)).mean(0)
+        return order[int(v.argmax())]
 
 
 def play_game4(agents, decks, seed=None, first=None, record=None, max_steps=4000, log=False, events=False):
