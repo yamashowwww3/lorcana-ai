@@ -162,3 +162,18 @@
 06:30:27 gen 6: trained on 900 files, val 0.42643232822357063, mulligan val 0.6411953475962519 (122s)
 06:47:25 gen 6: gate 0.453 vs checkpoints/four/best_g05.npz by deck {'ES': 0.43, 'RS': 0.395, 'AE': 0.505, 'AR': 0.482} edge {'ES': 0.468, 'RS': 0.46, 'AE': 0.46, 'AR': 0.424} (1018s)
 06:47:25 gen 6: keep checkpoints/four/best_g05.npz
+07:48:42 gen 7: 3564 games (2400 self-play (RS-AR/AR-RS/RS-AE/AE-RS twice as often), 800 vs checkpoints/four/best_g01.npz, checkpoints/four/best_g02.npz, checkpoints/four/best_g03.npz, heuristic, 400 vs the ES/RS champion in ES vs RS) (3675s)
+07:48:48    value: 713370 train positions, 74753 validation (816+84 files)
+07:48:49      start val 0.43470045924186707
+07:49:36      epoch 1: train 0.3327 val 0.4103093846679986 (47s)
+07:50:19      epoch 2: train 0.2864 val 0.45027354742975684 (43s)
+07:51:03      epoch 3: train 0.2639 val 0.4659410498288904 (44s)
+07:51:03    mulligan: 14464 train, 1472 validation
+07:51:03      start val 0.6499976515769958
+07:51:03      epoch 1: train 0.6573 val 0.6435319316847897 (0s)
+07:51:03      epoch 2: train 0.6535 val 0.643173649229074 (0s)
+07:51:03      epoch 3: train 0.6512 val 0.6423654540787649 (0s)
+07:51:03      epoch 4: train 0.6503 val 0.6418266370370703 (0s)
+07:51:03      epoch 5: train 0.6491 val 0.6413594106082016 (0s)
+07:51:03      epoch 6: train 0.6486 val 0.6413842630314412 (0s)
+07:51:03 gen 7: trained on 900 files, val 0.4103093846679986, mulligan val 0.6413594106082016 (141s)
