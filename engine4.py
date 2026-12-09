@@ -106,10 +106,12 @@ TYPE_MAP = {"キャラクター": "char", "アクション": "action", "アイ�
 class CardDef:
     __slots__ = ("key", "jp", "type", "cost", "inkable", "S", "W", "L", "move", "song",
                  "evasive", "ward", "reckless", "rush", "villain", "base_name", "text",
-                 "classes", "royal", "shift", "singer", "together")
+                 "classes", "royal", "shift", "singer", "together",
+                 "challenger", "resist", "bodyguard", "support", "alert", "vanish", "proxy", "en")
 
     def __init__(self, raw):
-        self.key = KEYS[raw["card_file"]]
+        # raw["key"]: a stand-in card built by proxy4 (not one of the decks' files)
+        self.key = raw.get("key") or KEYS[raw["card_file"]]
         self.jp = raw["card_name"] + ("／" + raw["version"] if raw["version"] else "")
         self.type = TYPE_MAP[raw["card_type"]]
         self.cost = raw["ink_cost"]
@@ -136,6 +138,17 @@ class CardDef:
         self.singer = int(m.group(1)) if m else None
         m = re.search(r"<合唱>(\d+)", n)
         self.together = int(m.group(1)) if m else None
+        # keywords none of the four decks has (stand-in cards use them)
+        m = re.search(r"<挑戦者>\s*\+?(\d+)", n)
+        self.challenger = int(m.group(1)) if m else 0
+        m = re.search(r"<耐久>\s*\+?(\d+)", n)
+        self.resist = int(m.group(1)) if m else 0
+        self.bodyguard = "<ボディガード>" in n
+        self.support = "<サポート>" in n
+        self.alert = "<警戒>" in n
+        self.vanish = "<消散>" in n
+        self.proxy = bool(raw.get("proxy"))
+        self.en = raw.get("en")
 
 
 def load_decks():
@@ -443,9 +456,15 @@ class Game:
                 if c.damage >= c.d.W:
                     self.banish(c.uid)
 
-    def damage(self, uid, n):
+    def damage(self, uid, n, deal=True):
+        """Damage to a card. deal=False: damage counters are put (Resist
+        does not reduce them)."""
         pi, zone, c = self.find(uid)
-        if c is None or n <= 0:
+        if c is None:
+            return
+        if deal:
+            n -= c.d.resist
+        if n <= 0:
             return
         c.damage += n
 
@@ -617,16 +636,22 @@ class Game:
         o = self.P[1 - pi]
         protect_villains = any(x.key == "diablo_servant" and x.exerted for x in o.chars)
         res = []
+        guards = []
+        alert = c.d.evasive or c.d.alert or c.alert_t
         for t in o.chars:
             if not t.exerted:
                 continue
-            if t.d.evasive and not (c.d.evasive or c.alert_t):
+            if t.d.evasive and not alert:
                 continue
             if protect_villains and t.d.villain:
                 continue
             res.append(t.uid)
+            if t.d.bodyguard:
+                guards.append(t.uid)
+        if guards:                   # Bodyguard: must be challenged first if able
+            res = guards
         for l in o.locs:
-            if not (c.d.evasive or c.alert_t) and any(
+            if not alert and any(
                     it.key == "balloons" and it.loc == l.uid for it in o.items):
                 continue
             res.append(l.uid)
@@ -1306,7 +1331,7 @@ class Game:
                     self.draw(pi, self.lore_of(pi, l))
         elif k == "malicious":
             for c in list(o.chars):
-                self.damage(c.uid, 1)
+                self.damage(c.uid, 1, deal=False)
         elif k == "raging_fire":
             if target is not None:
                 self.damage(target, len(p.chars))
@@ -1380,15 +1405,15 @@ class Game:
         _, _, a = self.find(au)
         dpi, _, d = self.find(du)
         a.exerted = True
-        sa = max(0, self.strength(pi, a))
+        sa = max(0, self.strength(pi, a) + a.d.challenger)
         self.ev("challenge", a.key, d.key)
         if d.d.type == "loc":
-            d.damage += sa
+            d.damage += max(0, sa - d.d.resist)
         else:
             sd = max(0, self.strength(dpi, d))
-            d.damage += sa
+            d.damage += max(0, sa - d.d.resist)
             if not (a.key == "beast" and a.loc is not None):
-                a.damage += sd
+                a.damage += max(0, sd - a.d.resist)
         killed = d.d.type == "char" and d.damage >= d.d.W
         self.state_check()
         if killed and a.key == "scar" and self.find(au)[2] is not None:
