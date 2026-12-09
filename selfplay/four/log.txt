@@ -91,3 +91,15 @@
 01:29:25      epoch 6: train 0.6375 val 0.6437891986134873 (0s)
 01:29:25 gen 3: trained on 900 files, val 0.4391821944659234, mulligan val 0.6437891986134873 (137s)
 02:01:05 gen 3: gate 0.521 unclear, 800 more games
+02:22:33 gen 3: gate 0.532 vs checkpoints/four/best_g02.npz by deck {'ES': 0.472, 'RS': 0.414, 'AE': 0.613, 'AR': 0.63} edge {'ES': 0.516, 'RS': 0.535, 'AE': 0.527, 'AR': 0.549} (3189s)
+02:22:33 gen 3: ACCEPT checkpoints/four/best_g03.npz
+02:23:06 resume at generation 3, best checkpoints/four/best_g02.npz
+02:23:06 gen 3: 3166 games (2400 self-play, 800 vs checkpoints/four/best_g00.npz, checkpoints/four/best_g01.npz, heuristic) (0s)
+02:23:12    value: 770795 train positions, 69871 validation (825+75 files)
+02:23:14      start val 0.4251745641231537
+02:24:24 resume at generation 3, best checkpoints/four/best_g02.npz
+02:24:25 gen 3: 3166 games (2400 self-play, 800 vs checkpoints/four/best_g00.npz, checkpoints/four/best_g01.npz, heuristic) (0s)
+02:24:25 gen 3: already trained, checkpoints/four/best_g03.npz, val 0.4391821944659234, mulligan val 0.6437891986134873
+02:24:25 gen 3: gate 0.521 unclear, 800 more games
+02:24:25 gen 3: gate 0.532 vs checkpoints/four/best_g02.npz by deck {'ES': 0.472, 'RS': 0.414, 'AE': 0.613, 'AR': 0.63} edge {'ES': 0.516, 'RS': 0.535, 'AE': 0.527, 'AR': 0.549} (0s)
+02:24:25 gen 3: ACCEPT checkpoints/four/best_g03.npz

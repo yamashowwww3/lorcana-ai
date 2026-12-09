@@ -134,18 +134,26 @@ def main():
         # ------------------------------------------------ 2. train a candidate
         t1 = time.time()
         files = sorted(glob.glob(os.path.join(run, "g*", "*.npz")), key=os.path.getmtime)[-args.max_files:]
-        if st["best"] is None:
-            m = Model4.new(seed=gen)
-            ep, lr, keep = 8, 1e-3, False
-        else:
-            m = Model4.load(os.path.join(HERE, st["best"]))
-            ep, lr, keep = args.epochs, args.lr, False
-        vloss, mloss = train(m, files, epochs=ep, lr=lr, lr_min=lr / 10, seed=gen, keep_start=keep,
-                             log=lambda x: log("   " + x), val_only=run + os.sep)
         cand = os.path.join(ckd, f"cand_g{gen:02d}.npz")
-        m.meta["gen"] = gen
-        m.save(cand, val_loss=vloss, mull_val_loss=mloss)
-        log(f"gen {gen}: trained on {len(files)} files, val {vloss}, mulligan val {mloss} ({time.time() - t1:.0f}s)")
+        best = os.path.join(ckd, f"best_g{gen:02d}.npz")
+        done = best if os.path.exists(best) else cand if os.path.exists(cand) else None
+        if done:                     # a restart after training (or after the gate accepted): keep that net
+            meta = Model4.load(done).meta
+            vloss, mloss = meta.get("val_loss"), meta.get("mull_val_loss")
+            cand = done
+            log(f"gen {gen}: already trained, {rel(done)}, val {vloss}, mulligan val {mloss}")
+        else:
+            if st["best"] is None:
+                m = Model4.new(seed=gen)
+                ep, lr, keep = 8, 1e-3, False
+            else:
+                m = Model4.load(os.path.join(HERE, st["best"]))
+                ep, lr, keep = args.epochs, args.lr, False
+            vloss, mloss = train(m, files, epochs=ep, lr=lr, lr_min=lr / 10, seed=gen, keep_start=keep,
+                                 log=lambda x: log("   " + x), val_only=run + os.sep)
+            m.meta["gen"] = gen
+            m.save(cand, val_loss=vloss, mull_val_loss=mloss)
+            log(f"gen {gen}: trained on {len(files)} files, val {vloss}, mulligan val {mloss} ({time.time() - t1:.0f}s)")
         # ------------------------------------------------ 3. gate
         t2 = time.time()
         ref = st["best"] or "heuristic"
@@ -160,8 +168,8 @@ def main():
         accept = gs["win_a"] >= args.gate_thr
         log(f"gen {gen}: gate {gs['win_a']:.3f} vs {ref} by deck {gs['by_deck']} edge {gs.get('edge')} ({time.time() - t2:.0f}s)")
         if accept:
-            best = os.path.join(ckd, f"best_g{gen:02d}.npz")
-            os.replace(cand, best)
+            if cand != best:
+                os.replace(cand, best)
             st["best"] = rel(best)
             st["pool"].append(rel(best))
             log(f"gen {gen}: ACCEPT {st['best']}")
