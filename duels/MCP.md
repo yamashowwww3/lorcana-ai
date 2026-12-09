@@ -68,6 +68,8 @@ claude mcp add lorcana -- py duels/mcp_server.py
 2. ゲームのタブで `duels/extract.js` の中身をまるごと実行する（Claude in Chrome の JavaScript 実行）。
    `"lorcana extract ready"` と返る。
 3. 続けて `__lorcanaBridge()` を実行する。以後、局面が変わるたびに MCP サーバーへ自動で送られる。
+   同時に**時間の見張り**も始まる（自分のターンが始まって 2分、または duels.ink の持ち時間の残りが 8秒を切ったら、
+   ほかに何もしていなければターンを終了する。止めるなら `__lorcanaBridge(8765, {guard: false})`）。
    `lorcana_status` の `bridge_last_state` に gameId が出れば成功。
    出ない場合（ブラウザがローカル通信を止めた場合）は、毎回 `__lorcanaState()` の結果を
    `lorcana_advise` の `state` に渡す。
@@ -75,7 +77,17 @@ claude mcp add lorcana -- py duels/mcp_server.py
    - `lorcana_advise` を呼ぶ（ブリッジ使用時は引数なし）。
    - `kind` ごとに:
      - `mulligan`: `put_back` の札を1枚ずつクリック → 「カードN枚を入れ替える」（空なら「手札をキープ」）
-     - `turn`: `steps` を上から `do_now` 個だけ、画面で実行する（各 step の `how` に操作方法）。
+     - `turn`: ページで `__lorcanaRun()` を実行する（引数なし: 今もらった助言をブリッジから取り、
+       `steps` を上から `do_now` 個、つまり分岐の手前まで画面で続けて行う）。返り値の `stopped` を見る:
+       - `null` … ターン終了まで済んだ
+       - 「分岐…」「ここまで実行…」「選択待ち…」 … もう一度 `lorcana_advise` → `kind` に従う
+       - 「できなかった: …」「画面が反応しない」 … `log` の最後の手を下の手順で手で行い、もう一度 `lorcana_advise`
+       - 「時間切れ前にターン終了」 … 2分（または持ち時間）に近づいたので、残りを捨ててターンを終えた
+       アクションの間は、時間に余裕があるときだけ間隔をバラつかせる（中央値 1.2秒、0.3〜4秒。
+       `__lorcanaRun(null, {pace: false})` で無し）。時間が足りないときは画面の反応待ちだけで続ける。
+       対応している手: インク・プレイ（歌・シフト含む）・クエスト・チャレンジ・ロケーションへの移動・ターン終了。
+       合唱・起動・別コスト・ID の無い札は止まるので手で行う。**本物の画面ではまだ試していない**（Bot 戦で確認する）。
+       手で行う場合: `steps` を上から `do_now` 個だけ、画面で実行する（各 step の `how` に操作方法）。
        札は `cardInstanceId` で特定できる（手札 `[data-hand-card-id="…"]`、場 `[data-field-card-id="…"]`）。
        ID が null の札（`find_by_name` が付く）は、プランの途中で場や手札に入った札。名前で探す。
        同名の札が複数あるときは、名前に〔N枚目〕（duels.ink が並べる順）が付く。
@@ -113,6 +125,8 @@ claude mcp add lorcana -- py duels/mcp_server.py
 - 誘発の「〜してよい」のうち、エンジンが自動で決めているもの（Diablo の「引いてよい」など）は、
   `prompt` の答えもエンジンの決め方に合わせてある。
 - アイテム起動・Belle と Scrooge の別コストは、duels.ink での送信形式が未確認。画面の操作（`how`）で行う。
+- 持ち時間: ランク戦（日本語BO1）は standard 設定。開始 60秒、毎ターン +45秒（上限 120秒）、1アクションごとに +5秒。
+  負けている状態で時間切れになる試合が続くとマッチングが一時停止される（サイトの表示より）。負けが決まったら投了する。
 - 山札枚数の小さなずれ（4枚まで）は、見ている途中の札（Scrooge・Basil）や解決中のアクションの分なので無視してよい。
 - `mismatch` が空でないときは、エンジンと duels.ink のルール判定が違う。
   `duels/logs` を push してもらえれば、こちらで直す。

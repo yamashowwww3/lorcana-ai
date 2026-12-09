@@ -4,6 +4,9 @@
 //   __lorcanaBridge(8765)   -> from now on, every new state is posted to the MCP server
 //                              (http://127.0.0.1:8765), so lorcana_advise needs no argument
 //   __lorcanaBridgeStop()
+//   __lorcanaRun()          -> plays the last advice's sure steps on screen (up to the first branch),
+//                              ending the turn within 2 minutes; see "run" below
+//   __lorcanaGuard(opts)    -> ends my turn at the time limit (started by __lorcanaBridge)
 // The compact format is the one of compact() in duels/convert.py (version 1).
 (() => {
   const LOC = ["locationInstanceId", "atLocationInstanceId", "atLocationId", "locationId", "atLocation", "location"];
@@ -88,9 +91,11 @@
     return asObject ? st : JSON.stringify(st);
   };
 
-  let timer = null, last = null;
-  window.__lorcanaBridge = function (port) {
+  let timer = null, last = null, bridgePort = null;
+  window.__lorcanaBridge = function (port, opts) {
     port = port || 8765;
+    bridgePort = port;
+    if (!opts || opts.guard !== false) window.__lorcanaGuard(opts && opts.guard);
     if (timer) clearInterval(timer);
     const url = "http://127.0.0.1:" + port + "/state";
     const tick = () => {
@@ -107,5 +112,293 @@
     return "bridge on " + url;
   };
   window.__lorcanaBridgeStop = function () { if (timer) clearInterval(timer); timer = null; return "stopped"; };
+
+  // ------------------------------------------------------------------ run
+  // __lorcanaRun(advice?, opts?) plays the advice's sure steps (steps[0..do_now))
+  // on screen, one after another, and stops at the first branch: a prompt, a
+  // step it cannot do, a failure, or do_now. advice = what lorcana_advise
+  // returned (object or JSON); omitted, it is fetched from the bridge
+  // (GET /advice: the last advice the MCP server gave). Returns a promise of
+  // {done, of, stopped, log, ...}; __lorcanaRunStatus() shows the same while
+  // it runs.
+  // Time: every turn ends within opts.turnLimitMs (default 120 s) of its start
+  // and before the duels.ink clock runs out; past that, the remaining steps are
+  // dropped and the turn is ended. When there is time to spare, the pause
+  // between actions varies (opts.pace: {medianMs, spread, minMs, maxMs}, or
+  // false for none); with little time left there is no pause.
+  // __lorcanaGuard(opts) watches my turns (started by __lorcanaBridge) and ends
+  // the turn at that limit if nothing else did.
+  const DEF = { turnLimitMs: 120000, marginMs: 8000, stepMs: 1500, replanMs: 20000, endMs: 3000,
+                pace: { medianMs: 1200, spread: 0.55, minMs: 300, maxMs: 4000 } };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+  const esc = v => CSS.escape(String(v));
+  const myTurn = g => !!g && g.status === "playing" && g.currentPlayer === g.viewingAs;
+  const handIds = g => new Set(((g && g.myPlayer && g.myPlayer.hand) || []).map(c => c.instanceId));
+  const prompts = g => (g && g.pendingPrompts) || [];
+  const canEnd = g => !!(g && g.availableActions && g.availableActions.canEndTurn);
+
+  function clockLeft(g) {
+    const t = g && g.timerView;
+    if (!t || t.myTimeRemainingMs == null) return Infinity;
+    return t.myTimerTicking ? Math.max(0, t.myTimeRemainingMs - (Date.now() - t.serverTimestamp)) : t.myTimeRemainingMs;
+  }
+  const turn = { key: null, t0: 0, ended: false };
+  function noteTurn(g) {
+    if (!myTurn(g)) { turn.key = null; return; }
+    const k = g.id + ":" + g.turnNumber;
+    if (k !== turn.key) { turn.key = k; turn.t0 = Date.now(); turn.ended = false; }
+  }
+  // when this turn must be over (ms since epoch)
+  function deadline(g, o) {
+    noteTurn(g);
+    return Math.min(turn.t0 + o.turnLimitMs, Date.now() + clockLeft(g)) - o.marginMs;
+  }
+  function gauss() {
+    let u = 0, v = 0;
+    while (!u) u = Math.random();
+    while (!v) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  // pause before the next action: varies when time is to spare, none when tight
+  function pauseMs(slack, left, pace) {
+    if (!pace || slack <= pace.minMs) return 0;
+    const p = Math.exp(Math.log(pace.medianMs) + pace.spread * gauss());
+    return Math.round(Math.max(pace.minMs, Math.min(p, pace.maxMs, slack / (left + 1))));
+  }
+
+  function visible(el) { const r = el && el.getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0; }
+  const pick = sel => [...document.querySelectorAll(sel)].find(visible) || null;
+  function center(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  function fire(target, type, x, y) {
+    const init = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0,
+                   buttons: /up$/.test(type) ? 0 : 1 };
+    if (type.startsWith("pointer"))
+      target.dispatchEvent(new PointerEvent(type, { ...init, pointerId: 1, pointerType: "mouse", isPrimary: true }));
+    else target.dispatchEvent(new MouseEvent(type, init));
+  }
+  const at = (x, y) => document.elementFromPoint(x, y) || document.body;
+  // a point inside zone `el` where no card is (a drop there must not shift or sing)
+  function freePoint(el) {
+    const r = el.getBoundingClientRect();
+    for (const fx of [0.92, 0.08, 0.5, 0.75, 0.25])
+      for (const fy of [0.5, 0.2, 0.8]) {
+        const x = r.left + r.width * fx, y = r.top + r.height * fy;
+        if (!document.elementsFromPoint(x, y).some(e => e.closest("[data-card]"))) return { x, y };
+      }
+    return center(el);
+  }
+
+  // drag `src` (a hand or field card) to the point findTarget() returns once
+  // the drag has begun (drop zones and targets are marked only during a drag)
+  async function drag(src, findTarget) {
+    const a = center(src);
+    fire(src, "pointerdown", a.x, a.y);
+    fire(src, "mousedown", a.x, a.y);
+    await frame();
+    for (const d of [3, 6, 10]) { fire(document, "pointermove", a.x + d, a.y - d); fire(document, "mousemove", a.x + d, a.y - d); }
+    await frame(); await frame();
+    if (!document.body.hasAttribute("data-drag-type")) {
+      fire(window, "mouseup", a.x, a.y);
+      return "ドラッグが始まらない";
+    }
+    const b = findTarget();
+    if (!b) {   // drop back where it started = cancel
+      fire(at(a.x, a.y), "mouseup", a.x, a.y);
+      await sleep(200);
+      return "ドロップ先が見つからない";
+    }
+    for (let i = 1; i <= 6; i++) {
+      const x = a.x + (b.x - a.x) * i / 6, y = a.y + (b.y - a.y) * i / 6;
+      fire(window, "pointermove", x, y); fire(window, "mousemove", x, y);
+      await frame();
+    }
+    fire(at(b.x, b.y), "pointerup", b.x, b.y);
+    fire(at(b.x, b.y), "mouseup", b.x, b.y);
+    return null;
+  }
+  const targetOf = sel => () => { const el = pick(sel); return el ? center(el) : null; };
+  const zoneOf = sel => () => { const el = pick(sel); return el ? freePoint(el) : null; };
+
+  // hover a field card and click the popover row whose text matches `re`
+  async function popover(cardEl, re) {
+    const p = center(cardEl);
+    for (const t of ["pointerover", "pointerenter", "mouseover", "mouseenter", "pointermove", "mousemove"]) fire(cardEl, t, p.x, p.y);
+    for (let i = 0; i < 15; i++) {
+      await sleep(100);
+      const rows = [...document.querySelectorAll("[data-radix-popper-content-wrapper] button, [data-radix-popper-content-wrapper] div")]
+        .filter(e => visible(e) && re.test(e.textContent || ""));
+      if (rows.length) {
+        rows.sort((x, y) => (x.textContent || "").length - (y.textContent || "").length);
+        rows[0].click();
+        return null;
+      }
+    }
+    return "ポップアップの項目が見つからない";
+  }
+
+  async function endTurn() {
+    const btn = pick('button[data-coach-mark="end-turn"]') ||
+      [...document.querySelectorAll("button")].find(b => visible(b) && /ターンを終了|End Turn/i.test(b.textContent || ""));
+    if (!btn || btn.disabled) return "ターン終了ボタンが押せない";
+    const v0 = (findGame() || {}).stateVersion;
+    btn.click();
+    for (let i = 0; i < 30; i++) {
+      await sleep(100);
+      const g = findGame();
+      if (!g || g.stateVersion !== v0) return null;
+      const dlg = pick('[role="alertdialog"], [role="dialog"]');
+      const ok = dlg && [...dlg.querySelectorAll("button")].find(b => /ターンを終了|End Turn/i.test(b.textContent || ""));
+      if (ok) { ok.click(); return null; }
+    }
+    return null;
+  }
+
+  // one step on screen; returns null (done) or why it was not done
+  async function act(s) {
+    const d = s.duels || {};
+    const hand = id => id && document.querySelector(`[data-hand-card-id="${esc(id)}"]`);
+    const field = id => id && document.querySelector(`[data-field-card-id="${esc(id)}"]`);
+    if (s.find_by_name) return "IDの無い札がある（局面を取り直す）";
+    switch (d.type) {
+      case "ADD_TO_INK": {
+        const el = hand(d.cardInstanceId);
+        if (!el) return "手札にその札が無い";
+        return drag(el, zoneOf('[data-drop-zone="ink"]'));
+      }
+      case "PLAY_CARD": {
+        const el = hand(d.cardInstanceId);
+        if (!el) return "手札にその札が無い";
+        if (d.alternativePlayCost || d.discardedCardIds) return "別コストのプレイは手で";
+        const sing = d.singerInstanceIds || [];
+        if (sing.length > 1) return "合唱は手で";
+        if (sing.length === 1) return drag(el, targetOf(`[data-singer-id="${esc(sing[0])}"]`));
+        if (d.shiftTargetInstanceId) return drag(el, targetOf(`[data-shift-target-id="${esc(d.shiftTargetInstanceId)}"]`));
+        return drag(el, zoneOf('[data-drop-zone="field"]'));
+      }
+      case "QUEST": {
+        const el = field(d.cardInstanceId);
+        if (!el) return "場にそのキャラが無い";
+        const why = await drag(el, zoneOf('[data-drop-zone="quest"]'));
+        return why ? popover(el, /クエスト|Quest/i) : null;
+      }
+      case "ATTACK": {
+        const el = field(d.attackerInstanceId);
+        if (!el) return "場にそのキャラが無い";
+        return drag(el, targetOf(`[data-attack-target-id="${esc(d.targetInstanceId)}"]`));
+      }
+      case "MOVE_TO_LOCATION": {
+        const el = field(d.characterInstanceId);
+        if (!el) return "場にそのキャラが無い";
+        return drag(el, targetOf(`[data-location-id="${esc(d.locationInstanceId)}"]`));
+      }
+      case "END_TURN":
+        return endTurn();
+      default:
+        return (s.op || d.type || "この手") + "は手で（または lorcana_advise の答えで）";
+    }
+  }
+
+  // wait until the game shows the result of an action (not a fixed delay)
+  async function settle(v0, ms) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) {
+      await sleep(80);
+      const g = findGame();
+      if (g && g.stateVersion !== v0) {
+        const t1 = Date.now();
+        while (Date.now() - t1 < 3000) {
+          const h = findGame();
+          if (!h || !(h.animationQueue && h.animationQueue.length)) break;
+          await sleep(80);
+        }
+        await sleep(350);
+        return findGame();
+      }
+    }
+    return null;
+  }
+
+  let run = null;
+  window.__lorcanaRunStatus = () => JSON.stringify(run);
+  window.__lorcanaRunStop = () => { if (run && !run.finished) run.stop = true; return "stopping"; };
+  window.__lorcanaRun = async function (advice, opts) {
+    const o = { ...DEF, ...(opts || {}) };
+    if (o.pace) o.pace = { ...DEF.pace, ...(o.pace === true ? {} : o.pace) };
+    if (run && !run.finished) return { stopped: "実行中（__lorcanaRunStop() で止める）" };
+    run = { done: 0, of: 0, log: [], finished: false, stopped: null };
+    const R = run;
+    const finish = (why, extra) => { Object.assign(R, { stopped: why, finished: true }, extra || {}); return R; };
+    try {
+      if (advice == null) {
+        const r = await fetch("http://127.0.0.1:" + (o.port || bridgePort || 8765) + "/advice");
+        advice = (await r.json()).advice;
+      } else if (typeof advice === "string") advice = JSON.parse(advice);
+      if (!advice || advice.kind !== "turn" || !advice.steps)
+        return finish("ターンの助言ではない（kind=" + (advice && advice.kind) + "）");
+      let g = findGame();
+      if (!myTurn(g)) return finish("自分のターンではない");
+      if (advice.game && advice.game !== g.id) return finish("別のゲームの助言");
+      if (advice.turnNumber != null && advice.turnNumber !== g.turnNumber) return finish("前のターンの助言");
+      const steps = advice.steps.slice(0, advice.do_now != null ? advice.do_now : advice.steps.length);
+      R.of = steps.length;
+      for (let i = 0; i < steps.length; i++) {
+        const s = steps[i], left = steps.length - i;
+        if (R.stop) return finish("止めた");
+        g = findGame();
+        if (!myTurn(g)) return finish("相手のターンになった");
+        if (prompts(g).length) return finish("選択待ち（lorcana_advise で答える）");
+        const dl = deadline(g, o), now = Date.now();
+        const reserve = left * o.stepMs + (R.of < advice.steps.length ? o.replanMs : 0) + o.endMs;
+        if (now + o.stepMs + o.endMs > dl && !(s.duels && s.duels.type === "END_TURN")) {
+          const why = await endTurn();
+          turn.ended = !why;
+          return finish("時間切れ前にターン終了", { note: why || undefined });
+        }
+        if (i > 0) {
+          const p = pauseMs(dl - now - reserve, left, o.pace);
+          if (p) await sleep(p);
+        }
+        const v0 = g.stateVersion, inHand = handIds(g), t1 = Date.now();
+        const why = await act(s);
+        const entry = { i, op: s.op, card: s.card, ms: Date.now() - t1 };
+        R.log.push(entry);
+        if (why) { entry.error = why; return finish("できなかった: " + why); }
+        const h = await settle(v0, 5000);
+        entry.ms = Date.now() - t1;
+        if (!h) { entry.error = "画面が反応しない"; return finish("画面が反応しない"); }
+        const id = s.duels && s.duels.cardInstanceId;
+        if (id && inHand.has(id) && handIds(h).has(id) && /ADD_TO_INK|PLAY_CARD/.test(s.duels.type)) {
+          entry.error = "札が手札に残った"; return finish("札が手札に残った");
+        }
+        R.done = i + 1;
+        if (s.duels && s.duels.type === "END_TURN") { turn.ended = true; return finish(null); }
+        if (prompts(h).length) return finish("選択待ち（lorcana_advise で答える）");
+      }
+      return finish(R.of < advice.steps.length ? "分岐（局面を取り直して lorcana_advise）"
+                                                : "ここまで実行（続きは lorcana_advise）");
+    } catch (e) {
+      return finish("エラー: " + (e && e.message || e));
+    }
+  };
+
+  // ends my turn at the time limit if nothing else did
+  let guard = null;
+  window.__lorcanaGuard = function (opts) {
+    const o = { ...DEF, ...(opts || {}) };
+    if (guard) clearInterval(guard);
+    if (opts === false) { guard = null; return "guard off"; }
+    noteTurn(findGame());
+    guard = setInterval(async () => {
+      const g = findGame();
+      if (!myTurn(g)) { noteTurn(g); return; }
+      if (turn.ended || (run && !run.finished)) return;
+      if (Date.now() < deadline(g, o) || !canEnd(g) || prompts(g).length) return;
+      turn.ended = true;
+      const why = await endTurn();
+      console.warn("lorcana guard: 時間切れ前にターン終了", why || "");
+    }, 1000);
+    return "guard on: turn limit " + o.turnLimitMs / 1000 + " s";
+  };
   return "lorcana extract ready";
 })();

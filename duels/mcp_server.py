@@ -16,7 +16,9 @@ Tools
 Bridge (optional, saves tokens): the server also listens on
 http://127.0.0.1:8765. duels/extract.js, once run in the game tab with
 `__lorcanaBridge()`, posts every new state there, so Claude only calls
-lorcana_advise() without passing the state.
+lorcana_advise() without passing the state. GET /advice returns the last
+advice, which `__lorcanaRun()` in the page plays (its sure steps, up to the
+first branch).
 
 Every state and advice is logged to duels/logs/<gameId>.jsonl.
 
@@ -41,7 +43,7 @@ PORT = int(os.environ.get("LORCANA_BRIDGE_PORT", "8765"))
 SEARCH = os.environ.get("LORCANA_SEARCH", "8,4,3,0")
 LOGS = os.path.join(HERE, "logs")
 _ADV = None
-_LATEST = {"state": None, "t": None}
+_LATEST = {"state": None, "t": None, "advice": None}
 _LOCK = threading.Lock()
 
 
@@ -88,9 +90,14 @@ def advise(state=None, opp_deck=None):
         out = {"kind": "error", "say": f"{type(e).__name__}: {e}"}
         st = state if isinstance(state, dict) else None
     if isinstance(st, dict):
-        log(C.compact(st) if st.get("v") != 1 else st, out)
+        cst = C.compact(st) if st.get("v") != 1 else st
+        log(cst, out)
+        # which game and turn the advice is for (__lorcanaRun refuses a stale one)
+        out = dict(out, game=cst.get("id"), turnNumber=cst.get("turnNumber"), stateVersion=cst.get("stateVersion"))
     if out.get("steps"):
         out = dict(out, steps=[{k: v for k, v in s.items() if k != "_used"} for s in out["steps"]])
+    with _LOCK:
+        _LATEST["advice"] = out
     return out
 
 
@@ -126,7 +133,11 @@ class Bridge(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):   # noqa: N802
-        body = json.dumps(status(), ensure_ascii=False).encode()
+        if self.path.split("?")[0] == "/advice":     # the last advice, for __lorcanaRun() in the page
+            with _LOCK:
+                body = json.dumps({"advice": _LATEST["advice"]}, ensure_ascii=False).encode()
+        else:
+            body = json.dumps(status(), ensure_ascii=False).encode()
         self.send_response(200)
         self._cors()
         self.send_header("Content-Type", "application/json")
