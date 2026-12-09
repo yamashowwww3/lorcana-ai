@@ -41,3 +41,5 @@
 19:34:35 gen 1: trained on 472 files, val 0.4000075501263585, mulligan val 0.6478228350013948 (86s)
 19:50:19 gen 1: gate 0.545 vs checkpoints/four/best_g05.npz by deck {'ES': 0.51, 'RS': 0.51, 'AE': 0.545, 'AR': 0.615} edge {'ES': 0.54, 'RS': 0.562, 'AE': 0.545, 'AR': 0.532} (944s)
 19:50:19 gen 1: ACCEPT checkpoints/fourb/best_g01.npz
+19:52:30 gen 1: benchmark vs heuristic 0.769 by deck {'ES': 0.725, 'RS': 0.725, 'AE': 0.825, 'AR': 0.8} edge {'ES': 0.75, 'RS': 0.825, 'AE': 0.713, 'AR': 0.787} (131s)
+19:54:39 gen 1: vs the ES/RS champion checkpoints/league1/best_g02.npz in ES vs RS: 0.305 by deck {'ES': 0.3, 'RS': 0.31} (130s)
