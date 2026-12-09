@@ -459,3 +459,30 @@ card fields: []
 - クエスト・チャレンジ・移動のポップアップは、カード要素に `pointerover`/`mouseover` などのイベントを JS で送っても開く
   （マウスを動かさなくてよい。重なった札でも確実）
 - 「後攻」を選ぶと「後攻にする」の確認が出る
+
+## 11. 7f4bd64 での続き（2026-12-09、AI 4戦目）
+
+league1/best_g02、MCP の `lorcana_advise` だけで判断。先攻、7ターン目に 20–0 で勝ち。
+相手は Belle 1体しか出せず、パラダイスの滝＋TOUCH THE SKY（アースラで2回）で一方的に点を取った。
+
+### 7f4bd64 の修正で直ったもの
+
+- WHAT A DEAL（Ursula - Deceiver of All の歌い直し）の `select_card` に `choose` が付くようになった。
+  TOUCH THE SKY も 風よ吹け も、`choose` どおりに捨て札から選んで、そのまま対象選択まで進めた
+- Diablo - Devoted Herald の「相手が引いたとき」は、毎回 `resolve`。同じ答えが続くときは `repeat: true` が付く
+
+### 残っている食い違い
+
+1. **シフトの可否**（4ターン目から最後まで）: `mismatch` に
+   `shift ディアブロ／忠実なる使い魔: duels 1, engine 0`（のちに duels 2, engine 1）。
+   duels.ink は、パラダイスの滝に移動済みの Diablo - Devoted Herald の上へ、手札の Diablo - Devoted Herald をシフトできる
+   （`validShiftTargets` にそのキャラ、`shiftDiscardRequirement: {count:1, cardType:"action"}`）。
+   エンジンはこれを数えていない。場所にいるキャラはシフト先にならない扱いになっていそう
+2. 小さな点: YOU'LL NEVER EVEN MISS IT（Ursula - Deceiver）の `say` に、カード名ではなく instanceId が出る（3戦目の再生で確認）
+
+### 自分の操作ミス（AI のせいではない）
+
+- 3ターン目、アースラ（ea5d）をドラッグするつもりが手札の並びがずれていて、TOUCH THE SKY を Diablo で歌ってしまった。
+  対象選択の途中で「能力をキャンセル」を押したら元に戻った（`canCancelInProgressAbility: true`）
+- 手札が多い（15〜20枚）と、マウスが手札に入った時点で並びが広がり、事前に測った座標が別の札になる。
+  ドラッグの直前に `elementFromPoint` で札の ID を確かめ、違えば止めるようにした。ずれたドラッグは何も起きないことが多い
