@@ -395,9 +395,11 @@ class Game:
                             o.hand.append(o.deck.pop())
 
     # ---------------------------------------------------------------- lore
-    def gain_lore(self, pi, n, src=""):
+    def gain_lore(self, pi, n, src="", key=None):
+        """key: the card the lore came from (logged with the source)."""
         if n <= 0 or self.winner is not None:
             return
+        self.ev("lore", pi, src, n, key or src)
         self.P[pi].lore += n
         if self.P[pi].stats is not None:
             self.P[pi].stats[src] = self.P[pi].stats.get(src, 0) + n
@@ -514,7 +516,7 @@ class Game:
         for c in p.chars:
             c.dry = True
         for l in p.locs:
-            self.gain_lore(pi, self.lore_of(pi, l), "location")
+            self.gain_lore(pi, self.lore_of(pi, l), "location", l.key)
         if self.winner is not None:
             return
         # draw
@@ -601,7 +603,7 @@ class Game:
         self.ev("move", c.key)
         if c.key == "taffyta_sour" and not c.once:
             c.once = True
-            self.gain_lore(pi, 2, "taffyta")
+            self.gain_lore(pi, 2, "taffyta", c.key)
         if l.key == "speedway_finish" and prev is not None and prev != l.uid:
             self.push("finish", uid=l.uid)
 
@@ -920,7 +922,7 @@ class Game:
             if v is not None:
                 self.damage(v, 1)
                 self.state_check()
-            self.gain_lore(pi, 1, "elinor")
+            self.gain_lore(pi, 1, "elinor", "elinor")
             self.draw(pi)
         elif k == "search":
             cards = list(pd["cards"])
@@ -1021,7 +1023,7 @@ class Game:
         elif k == "finish":
             if v is not None:
                 self.banish(pd["uid"])
-                self.gain_lore(pi, 3, "finish_line")
+                self.gain_lore(pi, 3, "finish_line", "speedway_finish")
                 self.draw(pi, 3)
         self._after_action()
 
@@ -1051,7 +1053,7 @@ class Game:
             _, _, c = self.find(a[1])
             c.exerted = True
             self.ev("quest", c.key)
-            self.gain_lore(pi, self.lore_of(pi, c), "quest")
+            self.gain_lore(pi, self.lore_of(pi, c), "quest", c.key)
             if self.winner is None:
                 if c.key == "tamatoa_gorgeous":
                     self.push("tamatoa_play")
@@ -1436,7 +1438,7 @@ class Game:
             it.exerted = True
             p.ink_ready -= 2
             _, _, c = self.find(tgt)
-            self.gain_lore(pi, self.lore_of(pi, c), "dime")
+            self.gain_lore(pi, self.lore_of(pi, c), "dime", c.key)
         elif k == "balloons":
             p.ink_ready -= 3
             self.to_hand(iu)
@@ -1450,7 +1452,7 @@ class Game:
                 c.damage += 1        # a cost: banished only after the move (Q&A set5-no135-2)
             self._move(pi, c, dst)
             if k == "carls_house":
-                self.gain_lore(pi, 1, "carls_house")
+                self.gain_lore(pi, 1, "carls_house", "carls_house")
         else:
             raise IllegalAction(a)
 

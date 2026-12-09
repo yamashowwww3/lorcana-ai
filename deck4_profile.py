@@ -20,7 +20,6 @@ import json
 import math
 import os
 import random
-import sys
 import time
 from collections import Counter, defaultdict
 from multiprocessing import Pool
@@ -41,20 +40,8 @@ def jp(k):
     return DEFS[k].jp if k in DEFS else k
 
 
-class LoreGame(Game):
-    """Logs every lore gain with the card it came from."""
-
-    def gain_lore(self, pi, n, src=""):
-        if n > 0 and self.winner is None and self.log_on:
-            fr = sys._getframe(1).f_locals
-            obj = fr.get("l") if src == "location" else fr.get("c")
-            key = getattr(obj, "key", None) if src in ("quest", "dime", "location", "taffyta") else None
-            self.events.append((self.turn, self.active, "lore", pi, src, n, key or src))
-        super().gain_lore(pi, n, src)
-
-
 def play_logged(agents, decks, seed, first, max_steps=4000):
-    g = LoreGame(seed=seed, first=first, log=True, decks=decks)
+    g = Game(seed=seed, first=first, log=True, decks=decks)   # the engine logs lore with its card
     for _ in range(2):
         pi = g.decider()
         g.do_mulligan(agents[pi].mulligan(g))
@@ -135,7 +122,7 @@ def digest(gm):
     """Per-seat facts of one game."""
     seats = []
     for s in (0, 1):
-        seats.append({"deck": gm["decks"][s], "opp": gm["decks"][1 - s], "who": gm["who"][s],
+        seats.append({"deck": gm["decks"][s], "opp": gm["decks"][1 - s], "who": gm.get("who", ["best", "best"])[s],
                       "first": gm["first"] == s, "win": gm["winner"] == s,
                       "lore_by": Counter(), "src_by": Counter(), "plays": defaultdict(list), "first_play": {},
                       "inked": Counter(), "opening": None, "put_back": None, "kills": 0, "lost": 0,
@@ -175,7 +162,11 @@ def digest(gm):
                 seats[act]["killed"][k] += 1
             seats[owner]["lost"] += 1
             seats[owner]["lost_keys"][k] += 1
-    by_t = {s[0]: s for s in gm["snaps"]}
+    snaps = gm["snaps"]
+    if snaps and len(snaps[0]) == 10:
+        # the engine's own snapshots (training games): turn, player, lore 0/1, ink 0/1, characters 0/1, hand 0/1
+        snaps = [[t, l0, c0, 0, 0, i0, h0, l1, c1, 0, 0, i1, h1] for t, _, l0, l1, i0, i1, c0, c1, h0, h1 in snaps]
+    by_t = {s[0]: s for s in snaps}
     for s in (0, 1):
         d = seats[s]
         d["rounds"] = rnd(gm["turn"])

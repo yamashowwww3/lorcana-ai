@@ -9,6 +9,7 @@ first player alternating. Recorded: features4 of the position after each
 decision (float16) with the game result, and the mulligans.
 """
 import blas1  # noqa: F401  (one BLAS thread per process; must come before numpy)
+import gzip
 import json
 import os
 import random
@@ -65,6 +66,8 @@ def run_job(job):
     rng = random.Random(job["seed"])
     da, db = job["deck_a"], job["deck_b"]
     record = job.get("record", False)
+    keep_events = bool(out) and job.get("events", record)   # the move log of training games, for analysis
+    games = []
     X, win, margin, turn, side, opp, first = [], [], [], [], [], [], []
     mulls, results = [], []
     wins_a = 0
@@ -76,9 +79,13 @@ def run_job(job):
         agents[1 - a_seat] = make_agent(job["b"], rng)
         decks = (da, db) if a_seat == 0 else (db, da)
         g, samples, mu = play_game4(agents, decks, seed=rng.random(), first=(i // 2) % 2,
-                                    record=FEAT4 if record else None)
+                                    record=FEAT4 if record else None, events=keep_events)
         if g.winner is None:
             continue
+        if keep_events:
+            games.append({"decks": list(decks), "a_seat": a_seat, "first": g.first, "winner": g.winner,
+                          "reason": g.win_reason, "turn": g.turn, "lore": [p.lore for p in g.P],
+                          "events": g.events, "snaps": g.snaps})
         wins_a += g.winner == a_seat
         results.append((g.winner == a_seat, g.first == a_seat, g.turn, g.win_reason,
                         g.P[a_seat].lore, g.P[1 - a_seat].lore))
@@ -104,6 +111,10 @@ def run_job(job):
                                 turn=np.asarray(turn, np.int16), side=np.asarray(side, np.int8),
                                 opp=np.asarray(opp, np.int8), first=np.asarray(first, np.int8))
             os.replace(out + ".tmp.npz", out + ".npz")
+        if keep_events:
+            with gzip.open(out + ".ev.tmp", "wt") as f:
+                json.dump({"a": job["a"], "b": job["b"], "games": games}, f)
+            os.replace(out + ".ev.tmp", out + ".ev.json.gz")
         json.dump({**res, "results": results, "mulls": mulls}, open(out + ".tmp", "w"))
         os.replace(out + ".tmp", out + ".json")
     return res

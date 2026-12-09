@@ -48,12 +48,13 @@ class SearchAgent4(SearchAgent2):
         return cands[j]
 
 
-def play_game4(agents, decks, seed=None, first=None, record=None, max_steps=4000, log=False):
+def play_game4(agents, decks, seed=None, first=None, record=None, max_steps=4000, log=False, events=False):
     """agents: [agent of player 0, agent of player 1]; decks: (deck of
     player 0, deck of player 1). record: a featurizer; if given, the
     position after each decision is recorded for the player who decided.
+    events: keep the game's event log (g.events, g.snaps) for later analysis.
     Returns (game, samples [list per player], mulligans [(player, info)])."""
-    g = Game(seed=seed, first=first, log=log, decks=decks)
+    g = Game(seed=seed, first=first, log=log or events, decks=decks)
     for p in g.P:
         p.stats = {}
     samples = [[], []]
