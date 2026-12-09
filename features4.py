@@ -113,6 +113,25 @@ HANDV = np.concatenate([STATIC, np.eye(NB, dtype=np.float32)[COSTB]], axis=1) * 
 INKABLE = {k: E.DEFS[k].inkable for k in KEYS}
 
 
+_CACHE = {}
+_CACHE_MAX = 200_000
+
+
+def _cached(key, make):
+    """Memo for the zone sums: a zone with the same cards in the same order
+    gives the same float32 sum, so the features stay bit-identical."""
+    v = _CACHE.get(key)
+    if v is None:
+        if len(_CACHE) >= _CACHE_MAX:
+            _CACHE.clear()
+        v = _CACHE[key] = make()
+    return v
+
+
+def _sum_rows(table, keys, scale):
+    return lambda: table[[KI[k] for k in keys]].sum(0) * scale
+
+
 class Featurizer4:
     version = 4
 
@@ -278,41 +297,38 @@ class Featurizer4:
                 castable_now = int((cs <= me.ink_ready).sum())
             castable_next = int((cs <= ink_next).sum())
             o = self.off_hand
-            f[o:o + NS + NB] = HANDV[idx].sum(0)
+            hk = tuple(me.hand)
+            f[o:o + NS + NB] = _cached(("h",) + hk, lambda: HANDV[idx].sum(0))
             f[o + NS + NB] = castable_now / 8
             f[o + NS + NB + 1] = castable_next / 8
         else:
             ink_next = me.ink
         # ---- my deck (I know my list), discards
         if me.deck:
-            f[self.off_mdeck:self.off_mdeck + NS] = STATIC[[KI[k] for k in me.deck]].sum(0) / 50
+            d = tuple(me.deck)
+            f[self.off_mdeck:self.off_mdeck + NS] = _cached(
+                ("d",) + d, lambda: STATIC[[KI[k] for k in d]].sum(0) / 50)
         if me.discard:
-            f[self.off_mdisc:self.off_mdisc + NS] = STATIC[[KI[k] for k in me.discard]].sum(0) * 0.1
+            d = tuple(me.discard)
+            f[self.off_mdisc:self.off_mdisc + NS] = _cached(("x",) + d, _sum_rows(STATIC, d, 0.1))
         if op.discard:
-            f[self.off_odisc:self.off_odisc + NS] = STATIC[[KI[k] for k in op.discard]].sum(0) * 0.1
+            d = tuple(op.discard)
+            f[self.off_odisc:self.off_odisc + NS] = _cached(("x",) + d, _sum_rows(STATIC, d, 0.1))
 
         # ---- the opponent's likely hand: cards known to be there, plus the
         # unseen copies of its list in proportion
-        unseen = DECK_COUNT[op.side].copy()
+        seen = []
         for z in (op.chars, op.items, op.locs):
             for c in z:
-                unseen[KI[c.key]] -= 1
-                for u in c.under:
-                    unseen[KI[u]] -= 1
-        for k in op.discard:
-            unseen[KI[k]] -= 1
-        known = np.zeros(len(KEYS), np.float32)
-        for k in op.known:
-            known[KI[k]] += 1
-        unseen = np.maximum(0, unseen - known)
+                seen.append(c.key)
+                if c.under:
+                    seen.extend(c.under)
         pool = len(op.hand) + len(op.deck) + op.ink - len(op.known)
         n_unk = len(op.hand) - len(op.known)
-        exp = known.copy()
-        if pool > 0 and n_unk > 0:
-            exp += unseen * (n_unk / pool)
         o = self.off_ohand
-        f[o:o + NS] = exp @ STATIC * 0.25
-        f[o + NS:o + NS + NB] = np.bincount(COSTB, weights=exp, minlength=NB) * 0.25
+        f[o:o + NS + NB] = _cached(
+            ("o", op.side, pool, n_unk, tuple(seen), tuple(op.discard), tuple(op.known)),
+            lambda: _likely_hand(op.side, seen, op.discard, op.known, pool, n_unk))
         f[o + NS + NB] = len(op.known) / 4
         # ---- the matchup
         f[self.off_decks:self.off_decks + NS] = DECK_DESC[me.side]
@@ -344,6 +360,27 @@ class Featurizer4:
             len(me.discard) / 30, len(op.discard) / 30,
         )
         return f
+
+
+def _likely_hand(side, seen, discard, known_keys, pool, n_unk):
+    """Descriptions and cost buckets of the opponent's likely hand: cards
+    known to be there, plus the unseen copies of its list in proportion."""
+    unseen = DECK_COUNT[side].copy()
+    for k in seen:
+        unseen[KI[k]] -= 1
+    for k in discard:
+        unseen[KI[k]] -= 1
+    known = np.zeros(len(KEYS), np.float32)
+    for k in known_keys:
+        known[KI[k]] += 1
+    unseen = np.maximum(0, unseen - known)
+    exp = known.copy()
+    if pool > 0 and n_unk > 0:
+        exp += unseen * (n_unk / pool)
+    out = np.empty(NS + NB, np.float32)
+    out[:NS] = exp @ STATIC * 0.25
+    out[NS:] = np.bincount(COSTB, weights=exp, minlength=NB) * 0.25
+    return out
 
 
 FEAT4 = Featurizer4()
