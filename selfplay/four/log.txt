@@ -73,3 +73,4 @@
 23:26:31 gen 2: ACCEPT checkpoints/four/best_g02.npz
 23:29:25 gen 2: benchmark vs heuristic 0.769 by deck {'ES': 0.8, 'RS': 0.675, 'AE': 0.838, 'AR': 0.762} (174s)
 23:31:12 gen 2: vs the ES/RS champion checkpoints/league1/best_g02.npz in ES vs RS: 0.125 by deck {'ES': 0.12, 'RS': 0.13} (108s)
+00:18:49 resume at generation 3, best checkpoints/four/best_g02.npz
