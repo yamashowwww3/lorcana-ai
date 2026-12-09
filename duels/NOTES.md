@@ -495,3 +495,44 @@ league1/best_g02、MCP の `lorcana_advise` だけで判断。先攻、7ター�
 - 2 の instanceId 表示: 相手の手札 ID は変換表に無いので、`opp.revealedHand` の歌から名前を出すようにした。
   3戦目の再生で `選ぶ: BE PREPARED（Be Prepared）` と出る。歌が複数あって決めきれないときは
   「選ぶ: A > B」と優先順だけ出す（`choose` は付けない）
+
+## 12. 4デッキ版の初回（2026-12-10、AI が AR）
+
+AI = AR（アンバー/ルビー）、Bot ノーマル = RS、Infinity、先攻。モデル `checkpoints/four/best_g02.npz`。
+10ターン目に 16–21 で負け。5ターン目までに 6–0、勝率 0.99 まで行ったが、
+相手の Sisu - Empowered Sibling 2枚（6・7ターン目）で場のキャラとロケーションをほぼ全部流され、そこから立て直せなかった。
+9ターン目に勝率 0.13、10ターン目 0.005。
+
+### 準備
+
+- D4C に「AR」デッキを作った（`data/amber_ruby.json` の 60 枚を英語名にしてインポート）
+- Bot 戦の設定で「ボットのデッキ」に自分の RS を選んだ
+- 相手が札を見せる前は AE と仮定される（マリガンで `opp_side: AE`）。`opp_deck: "RS"` を付けたら RS になり、
+  マリガンの答えも 7枚戻し → 6枚戻し（Elsa を残す）に変わった。
+  Claude 側のツール定義が古いまま（再起動前の説明文）でも、`opp_deck` を渡せば通った
+
+### 画面での新しい操作（どれも動いた）
+
+- **カールの家の起動（MOVING DAY）**: ロケーションにマウスを乗せると出るポップアップの、能力の文（`cursor-pointer` の div）をクリック
+  → `select_target:MOVING DAY` でキャラ → 移動先のロケーションの順にクリック
+- **シュガーラッシュスピードウェイ（ゴール）**: 移動してきたときの誘発は `select_trigger`。「解決」で退場・ロア+3・3枚引く
+- **THE ISLANDS I PULLED FROM THE SEA**: `select_card`（`message: chooseCardFromDeck`）でデッキ全体が横並びになる。
+  札は `[data-fanned-card-id]`、`img.alt` が英語名。目当ての札を `scrollIntoView` してからクリック →「確定（1/1）」
+- **ラプンツェルの GLEAM AND GLOW**: 対象選択のあと `select_numeric`（0〜3 のボタン → 「確定」）
+- **野心と牙（Teeth and Ambitions）**: `select_target` が2回（`chooseYourCharacter` → `chooseAnotherCharacterToDealDamageTo`）
+
+### AI の答えが無かったプロンプト
+
+1. THE ISLANDS の `select_card`（デッキから選ぶ）: 「AIの対応外の選択です。解決してください。」だけ。
+   直前のターンのプランには「選択: シュガーラッシュスピードウェイ／ゴールライン」が入っていたので、それに従った
+2. ラプンツェルの `select_numeric`: `answer: resolve` だけで数が無い。プランの対象（ダメージ3の Gothel）から 3 を選んだ
+3. 野心と牙の `select_target` 2回とも: 「必須の選択です…（AIの対応外）」`answer: manual`。プランの「対象: Jebidiah → Sisu〔1枚目〕」に従った
+
+### mismatch
+
+- 3ターン目: `play 野心と牙: duels True (None), engine False`、`singers 野心と牙: duels 1, engine 0`。
+  相手の場にキャラがいないとき、duels.ink では野心と牙が出せる（エンジンは出せない扱い）
+
+### その他
+
+- ブラウザの表示領域が 1536x639 になっていた（前回は 695）。座標は毎回 `__pt()` で取り直したので問題なし
