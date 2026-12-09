@@ -61,3 +61,5 @@
 20:38:37      epoch 4: train 0.6564 val 0.642005437461577 (0s)
 20:38:37 gen 2: trained on 748 files, val 0.3919954568294576, mulligan val 0.642005437461577 (120s)
 20:55:31 gen 2: gate 0.510 unclear, 800 more games
+21:13:26 gen 2: gate 0.490 vs checkpoints/fourb/best_g01.npz by deck {'ES': 0.45, 'RS': 0.41, 'AE': 0.532, 'AR': 0.568} edge {'ES': 0.49, 'RS': 0.508, 'AE': 0.479, 'AR': 0.484} (2089s)
+21:13:26 gen 2: keep checkpoints/fourb/best_g01.npz
