@@ -53,6 +53,10 @@ def main():
                     help="deck pairings A-B played twice as often in self-play (unfavorable matchups, so the "
                          "underdog's rare wins are seen more), e.g. RS-AR,AR-RS,RS-AE,AE-RS")
     ap.add_argument("--heavy-from", type=int, default=0, help="first generation that uses --heavy")
+    ap.add_argument("--champ-train", type=int, default=0,
+                    help="games per generation of the best against the ES/RS champion (ES vs RS), kept as training "
+                         "data: positions where the stronger ES/RS player acts")
+    ap.add_argument("--champ-train-from", type=int, default=0, help="first generation that uses --champ-train")
     args = ap.parse_args()
 
     run = os.path.join(HERE, "selfplay", args.name)
@@ -129,6 +133,11 @@ def main():
                                    seed=9200 + gen * 10 + j, out_prefix=os.path.join(gdir, f"pool{j}"), record=True)
             desc = (f"{args.self_games} self-play" + (f" ({'/'.join('-'.join(p) for p in heavy)} twice as often)"
                                                        if heavy else "") + f", {args.pool_games} vs " + ", ".join(opps))
+            if args.champion and args.champ_train and gen >= args.champ_train_from:
+                jobs += match_jobs(spec(st["best"], True), dict(spec(args.champion), kind="v2"), args.champ_train,
+                                   seed=9400 + gen, out_prefix=os.path.join(gdir, "champtr"), record=True,
+                                   pairs=[("ES", "RS"), ("RS", "ES")])
+                desc += f", {args.champ_train} vs the ES/RS champion in ES vs RS"
         sp = summarize(run_jobs(jobs))
         log(f"gen {gen}: {sp['n']} games ({desc}) ({time.time() - t0:.0f}s)")
         # ------------------------------------------------ 2. train a candidate
