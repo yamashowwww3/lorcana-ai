@@ -1,0 +1,23 @@
+18:23:56 start from checkpoints/four/best_g05.npz
+18:45:49 gen 0: 1700 games (1200 self-play (AR-ES/AR-RS/AR-AE/AE-ES/AE-RS/AE-AR twice as often), 200 vs heuristic, 160 vs the ES/RS champion in ES vs RS, 160 of the ES/RS champion against itself) (1313s)
+18:45:56    mulligan ES: {'n_train': 20639, 'n_val': 2593, 'val_logloss': 0.6619607846930763, 'val_logloss_base': 0.6725163050793618, 'train_logloss': 0.6553383840419494}
+18:46:04    mulligan RS: {'n_train': 22692, 'n_val': 2774, 'val_logloss': 0.6458673189813304, 'val_logloss_base': 0.6572531910666121, 'train_logloss': 0.6246170908565003}
+18:46:11    mulligan AE: {'n_train': 19279, 'n_val': 2180, 'val_logloss': 0.6421863451154408, 'val_logloss_base': 0.6481790996493998, 'train_logloss': 0.6478492805126247}
+18:46:17    mulligan AR: {'n_train': 19402, 'n_val': 2021, 'val_logloss': 0.6453084409760129, 'val_logloss_base': 0.6589238671788459, 'train_logloss': 0.6202536490148121}
+18:46:18 gen 0: opening-hand model refit, held-out log-loss ES 0.6620/0.6725, RS 0.6459/0.6573, AE 0.6422/0.6482, AR 0.6453/0.6589
+18:46:20    value: 152153 train positions, 13319 validation (180+16 files)
+18:46:20      start val 0.47887811064720154
+18:46:38      epoch 1: train 0.2826 val 0.4959335192796969 (18s)
+18:46:55      epoch 2: train 0.2036 val 0.5644547731932147 (17s)
+18:47:10      epoch 3: train 0.1670 val 0.5830454368844155 (15s)
+18:47:10    mulligan: 3124 train, 276 validation
+18:47:10      start val 0.6554624438285828
+18:47:10      epoch 1: train 0.6646 val 0.6601359920064886 (0s)
+18:47:10      epoch 2: train 0.6617 val 0.6586090281901633 (0s)
+18:47:10      epoch 3: train 0.6577 val 0.6598322153607583 (0s)
+18:47:10      epoch 4: train 0.6570 val 0.6592189262530914 (0s)
+18:47:10      epoch 5: train 0.6559 val 0.6587654959146396 (0s)
+18:47:10      epoch 6: train 0.6561 val 0.6586259600616533 (0s)
+18:47:10 gen 0: trained on 196 files, val 0.4959335192796969, mulligan val 0.6586090281901633 (52s)
+19:08:20 gen 0: gate 0.425 vs checkpoints/four/best_g05.npz by deck {'ES': 0.41, 'RS': 0.33, 'AE': 0.457, 'AR': 0.503} edge {'ES': 0.43, 'RS': 0.405, 'AE': 0.421, 'AR': 0.444} (1270s)
+19:08:20 gen 0: keep checkpoints/four/best_g05.npz
