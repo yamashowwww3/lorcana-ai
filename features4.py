@@ -87,8 +87,9 @@ def card_vector(d):
     return v
 
 
-KEYS = sorted(E.DEFS)
+KEYS = sorted(k for k in E.DEFS if not E.DEFS[k].proxy)   # stand-ins (proxy4) are added by extend()
 KI = {k: i for i, k in enumerate(KEYS)}
+N_BASE_KEYS = len(KEYS)
 STATIC = np.stack([card_vector(E.DEFS[k]) for k in KEYS])
 COST = np.array([E.DEFS[k].cost for k in KEYS])
 DECK_COUNT = {s: np.bincount([KI[k] for k in v], minlength=len(KEYS)).astype(np.float32)
@@ -111,6 +112,35 @@ COSTB = np.array([_bucket(c) for c in COST])
 # a card in hand: its description and its cost bucket
 HANDV = np.concatenate([STATIC, np.eye(NB, dtype=np.float32)[COSTB]], axis=1) * 0.25
 INKABLE = {k: E.DEFS[k].inkable for k in KEYS}
+
+
+def extend():
+    """Adds the rows of cards and the decks put into engine4 after import
+    (proxy4: stand-in cards, real-world deck lists). The rows of the cards
+    and decks already here do not change."""
+    global STATIC, COST, COSTB, HANDV
+    new = [k for k in E.DEFS if k not in KI]
+    if new:
+        for k in new:
+            KI[k] = len(KEYS)
+            KEYS.append(k)
+            INKABLE[k] = E.DEFS[k].inkable
+        STATIC = np.concatenate([STATIC, np.stack([card_vector(E.DEFS[k]) for k in new])])
+        COST = np.concatenate([COST, np.array([E.DEFS[k].cost for k in new])])
+        COSTB = np.array([_bucket(c) for c in COST])
+        HANDV = np.concatenate([STATIC, np.eye(NB, dtype=np.float32)[COSTB]], axis=1) * 0.25
+    changed = bool(new)
+    for s, v in E.DECKS.items():
+        cnt = np.bincount([KI[k] for k in v], minlength=len(KEYS)).astype(np.float32)
+        old = DECK_COUNT.get(s)
+        if old is not None and np.array_equal(np.pad(old, (0, len(KEYS) - len(old))), cnt):
+            DECK_COUNT[s] = np.pad(old, (0, len(KEYS) - len(old)))     # same list: the old summary stays
+            continue
+        DECK_COUNT[s] = cnt
+        DECK_DESC[s] = cnt @ STATIC / len(v)
+        changed = True
+    if changed:
+        _CACHE.clear()
 
 
 _CACHE = {}
@@ -378,8 +408,10 @@ def _likely_hand(side, seen, discard, known_keys, pool, n_unk):
     if pool > 0 and n_unk > 0:
         exp += unseen * (n_unk / pool)
     out = np.empty(NS + NB, np.float32)
-    out[:NS] = exp @ STATIC * 0.25
-    out[NS:] = np.bincount(COSTB, weights=exp, minlength=NB) * 0.25
+    nz = np.flatnonzero(exp)
+    n = N_BASE_KEYS if (nz.size == 0 or nz[-1] < N_BASE_KEYS) else len(KEYS)   # four decks only: as before stand-ins
+    out[:NS] = exp[:n] @ STATIC[:n] * 0.25
+    out[NS:] = np.bincount(COSTB[:n], weights=exp[:n], minlength=NB) * 0.25
     return out
 
 
@@ -408,3 +440,6 @@ def mull_feat4(my_side, opp_side, hand, put_back, first):
     f[o + 4:o + 4 + NS] = DECK_DESC[my_side]
     f[o + 4 + NS:] = DECK_DESC[opp_side]
     return f
+
+
+extend()

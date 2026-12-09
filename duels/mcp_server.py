@@ -1,12 +1,15 @@
 """MCP server: the Lorcana AI as tools for Claude, to play on duels.ink.
 Decks: ES (Emerald/Steel), RS (Ruby/Sapphire), AE (Amber/Emerald) and AR
-(Amber/Ruby), in any pairing; found from the cards seen.
+(Amber/Ruby), in any pairing; found from the cards seen. Any other card is a
+stand-in (its numbers and keywords; its effect not played), and an opponent
+outside the four decks gets the closest real-world list (data/meta/).
 
 Tools
   lorcana_advise(state, opp_deck)  what to do now: mulligan / my turn's moves / the answer to a prompt.
                          state = the duels.ink game as JSON (what duels/extract.js returns),
                          or empty to use the latest state the page sent to the bridge.
-                         opp_deck = ES/RS/AE/AR if known before the opponent shows a card.
+                         opp_deck = ES/RS/AE/AR, or part of a real-world deck's name
+                         (e.g. "Steelsong"), if known before the opponent shows a card.
   lorcana_check(state)   engine's legal moves vs duels.ink's availableActions (debugging)
   lorcana_status()       model in use, bridge, games logged
 
@@ -78,9 +81,8 @@ def advise(state=None, opp_deck=None):
         out = adv().advise(st, opp_deck or None)
         C.save_learned()      # definitionId -> card learned from names (duels/idmap.json)
     except C.UnsupportedCard as e:
-        out = {"kind": "error", "say": f"このAIが知らないカードがあります: {e}。"
-                                       "ES（エメラルド/スティール）・RS（ルビー/サファイア）・AE（アンバー/エメラルド）・"
-                                       "AR（アンバー/ルビー）の4デッキ同士の試合だけ扱えます。"}
+        out = {"kind": "error", "say": f"カード一覧にないカードがあります: {e}。"
+                                       "tools/meta_snapshot.py でカード一覧（data/cards_db.json）を取り直してください。"}
         st = state if isinstance(state, dict) else None
     except Exception as e:   # noqa: BLE001  (the tool must answer, not crash)
         out = {"kind": "error", "say": f"{type(e).__name__}: {e}"}
@@ -184,7 +186,11 @@ def build_server():
         rest of the plan changes). Call again after those steps, after every
         prompt, and at the start of each of your turns.
 
-        opp_deck: ES, RS, AE or AR when the opponent's deck is known before it
+        Cards outside the four decks are played as stand-ins (numbers and keywords,
+        effect ignored); the answer then has `proxy_cards` and a warning.
+
+        opp_deck: ES, RS, AE or AR, or part of a real-world deck's name (e.g.
+        "Steelsong", "サファイア/スティール") when the opponent's deck is known before it
         shows a card (else the AI assumes ES<->RS, AE<->AR); kept for the game."""
         return advise(state, opp_deck)
 

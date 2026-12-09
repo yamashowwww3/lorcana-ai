@@ -121,17 +121,23 @@ class Advisor:
         if st.get("id") != self.hint_game:      # the hint is for one game
             self.opp_hint, self.hint_game = None, st.get("id")
         if opp_deck:
-            if opp_deck not in C.SIDES:
-                raise ValueError(f"opp_deck は {', '.join(C.SIDES)} のどれか")
-            self.opp_hint = opp_deck
+            self.opp_hint = C.deck_hint(opp_deck)
         conv = C.to_engine(st, seed=self.rng.randrange(1 << 30), opp_hint=self.opp_hint)
         g, pm = conv.g, conv.me
         me = g.P[pm]
         self.v2 = is_v2((me.side, g.P[1 - pm].side))
         head = {"model": self.model_name if self.v2 else self.model4_name, "my_side": me.side,
-                "opp_side": g.P[1 - pm].side,
+                "opp_side": C.proxy4.label(g.P[1 - pm].side),
                 "score": f"自分 {me.lore} - 相手 {g.P[1 - pm].lore}",
                 "warnings": conv.warnings}
+        px = sorted({c.key for p in g.P for c in p.chars + p.items + p.locs if C.DEFS[c.key].proxy}
+                    | {k for p in g.P for k in p.discard if C.DEFS[k].proxy}
+                    | {k for k in me.hand if C.DEFS[k].proxy})
+        if px:
+            head["proxy_cards"] = [C.DEFS[k].jp for k in px]
+            head["warnings"] = list(conv.warnings) + [
+                "知らないカードは代理カード（コスト・数値・キーワードだけ、効果は計算に入れていない）として扱っています。"
+                "効果の大きいカードには注意してください"]
         if g.winner is not None:
             return {**head, "kind": "over", "say": "試合は終わっています。"}
         if st.get("status") == "mulligan":
@@ -364,12 +370,52 @@ class Advisor:
             if ptype == "boolean":
                 out["say"] = ("はい（払う）" if out["answer"] == "resolve" else "いいえ") + f"（{out['say']}）"
             return out
-        return self._fallback(base, pr, trig, valid)
+        return self._fallback(base, pr, trig, valid, conv, src_i)
 
-    def _fallback(self, base, pr, trig, valid):
+    def _guess(self, conv, src_i, valid):
+        """A choice whose effect the engine does not know (a stand-in's, or
+        an ability it does not model): when every candidate is a card in play
+        on one side, the candidate whose removal leaves me best off by the
+        value net. For my cards that is the one I lose least by; for the
+        opponent's, the one it hurts most to lose. None if it cannot say
+        (my own card's effect on my cards may be a good one)."""
+        g, pm = conv.g, conv.me
+        if self.v2 or len(valid) < 2:
+            return None
+        uids = {v: conv.iid2uid.get(v) for v in valid}
+        if any(u is None for u in uids.values()):
+            return None
+        owners = {g.owner_of(u) for u in uids.values()}
+        if len(owners) != 1 or None in owners:
+            return None
+        src_owner = g.owner_of(conv.iid2uid[src_i]) if src_i in conv.iid2uid else None
+        if owners == {pm} and src_owner == pm:
+            return None
+        states = []
+        for v in valid:
+            c = g.clone()
+            c.pending = []
+            c.banish(uids[v])
+            states.append(c)
+        val = self.model4.values(g.P[pm].side, pm, states)
+        return valid[int(np.argmax(val))]
+
+    def _fallback(self, base, pr, trig, valid, conv=None, src_i=None):
         required = trig.get("optional") is False or pr.get("required")
         if valid and len(valid) == 1:
             return {**base, "say": f"候補は1つだけ: それを選ぶ（{valid[0]}）", "choose": valid[0], "answer": "resolve"}
+        pick = None
+        if conv is not None and valid:
+            try:
+                pick = self._guess(conv, src_i, valid)
+            except Exception:    # noqa: BLE001  (a guess only)
+                pick = None
+        if pick is not None:
+            k = conv.iid2key.get(pick)
+            name = C.label(k) if k else pick
+            return {**base, "say": f"選ぶ: {name}（{pick}）。効果を計算できない選択なので、"
+                                   "その札が場から消えたと仮定して一番損の小さい候補（推定）",
+                    "choose": pick, "answer": "resolve", "guess": True}
         if required:
             return {**base, "say": "必須の選択です。光っている候補から選んでください（AIの対応外）。", "answer": "manual"}
         return {**base, "say": "AIの対応外の選択です。解決してください。", "answer": "resolve"}

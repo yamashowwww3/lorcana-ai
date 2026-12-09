@@ -83,14 +83,21 @@ claude mcp add lorcana -- py duels/mcp_server.py
      - `prompt`: `say` のとおりに答える。`answer` が resolve なら「解決」、decline なら「断る」。
        `choose` があれば、その instanceId の札を選ぶ（対象・ロケーション・捨て札の札）。
      - `wait`: 相手の手番。数秒おいて、また `lorcana_advise`。
-     - `error`: `say` を読む（知らないカード＝4デッキ以外の相手、など）。
+     - `error`: `say` を読む（カード一覧にも無いカード、など）。
    - 画面と `steps` が食い違ったら（札が見つからない等）、何もせずにもう一度 `lorcana_advise`。
 5. 試合後: 勝敗と replayId を `duels/results.md` に1行追記。
    `duels/logs/<gameId>.jsonl`（局面と AI の答えの記録）と一緒に `duels` ブランチへ push。
 
 ## 注意
 
-- AI は4デッキの 70 種類のカードしか知らない。それ以外のカードが出ると `error` になる。
+- AI が正確に知っているのは4デッキの 70 種類のカード。それ以外のカードは**代理カード**として扱う
+  （サイトのカード一覧 `data/cards_db.json` のコスト・打点・意志力・ロア・キーワードだけを持ち、効果は計算に入れない）。
+  答えに `proxy_cards`（代理カードの一覧）と警告が付く。効果の大きいカードには注意。
+- 相手が4デッキ以外なら、見えたカードから環境のデッキ（`data/meta/` の中央値リスト）を当て、隠れた札をそのリストから配る。
+  `opp_side` にデッキ名が出る。分かっていれば `opp_deck` にデッキ名の一部（例 "Steelsong"、"サファイア/スティール"）を渡せる。
+- 効果を計算できない選択（代理カードの効果で自分のキャラを選ばされる等）は、その札が場から消えたと仮定して
+  一番損の小さい候補を `choose` に出す（`guess: true`、推定）。
+- カード一覧と環境のデッキは `python tools/meta_snapshot.py` で取り直せる（週に一度が目安）。
 - 使うモデル: ES 対 RS は従来の ES/RS 専用モデル（`checkpoints/current.txt`）。それ以外の組み合わせは
   4デッキ共通モデル（`checkpoints/current4.txt`、無ければ 4デッキ学習ループの最良、それも無ければヒューリスティック）。
   `lorcana_status` の `model_four_decks` で確認できる。

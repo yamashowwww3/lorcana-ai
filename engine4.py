@@ -1384,6 +1384,8 @@ class Game:
                 self.push("islands")
             else:
                 self.rng.shuffle(p.deck)
+        elif DEFS[k].proxy:
+            pass                     # a stand-in (proxy4): its effect is not played
         else:
             raise IllegalAction("unknown action " + k)
         if to_bottom:

@@ -13,8 +13,11 @@
 * `check(state)`: compares the engine's legal moves with duels.ink's
   `availableActions` (rule differences and conversion bugs show up here).
 
-Only the 39 cards of the two decks (Emerald/Steel, Ruby/Sapphire) exist in
-the engine; any other card raises UnsupportedCard.
+The engine knows the 70 cards of the four decks. Any other card becomes a
+stand-in (proxy4: its numbers and keywords, its effect not played), and an
+opponent outside the four decks gets the closest real-world deck list
+(data/meta/) for its hidden cards. Only a card missing from the site's card
+list (data/cards_db.json) raises UnsupportedCard.
 
 Field names marked "unverified" below are guesses from the bundle and
 must be checked against recorded states (duels/samples/).
@@ -32,6 +35,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 from engine4 import DECKS, DEFS, KEYS, SIDES, Card, Game  # noqa: E402
+import proxy4  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
 
@@ -181,15 +185,25 @@ def card_key(def_id, name=None, names=None):
     if isinstance(name, (list, tuple)):
         name, cost = name[0], (name[1] if len(name) > 1 else None)
     if name:
-        k = key_by_name(name, cost)
+        # the site's card list first (exact id / full name: a variant of a
+        # character is not taken for the engine's card of the same name),
+        # then the engine's own name matching for a card the list lacks
+        k = proxy4.key_of(def_id, name)
+        if k is None:
+            k = key_by_name(name, cost)
         if k is None:
             raise UnsupportedCard(f"{name} ({def_id})")
+        if proxy4.is_proxy(k):
+            return k
         if def_id and ID2KEY.get(def_id) != k:
             ID2KEY[def_id] = k
             _LEARNED[def_id] = k
         return k
     if def_id in ID2KEY:
         return ID2KEY[def_id]
+    k = proxy4.key_of(def_id)
+    if k is not None:
+        return k
     raise UnsupportedCard(f"unknown definitionId {def_id} (no name given)")
 
 
@@ -211,6 +225,8 @@ def jp(k):
 
 
 def label(k):
+    if k not in EN:                              # a stand-in: its English name, marked
+        return DEFS[k].jp
     return f"{DEFS[k].jp}（{EN[k]}）"
 
 
@@ -353,9 +369,14 @@ DEFAULT_OPP = {"ES": "RS", "RS": "ES", "AE": "AR", "AR": "AE"}
 
 
 def _side_of(keys):
-    """The deck list that holds the most of these cards (None if no card)."""
+    """The deck list that holds the most of these cards (None if no card).
+    With a card outside the four decks: the real-world list (proxy4.meta_decks)
+    holding the most of them, registered as an engine deck."""
     if not keys:
         return None
+    if any(proxy4.is_proxy(k) for k in keys):
+        s = proxy4.guess_deck(keys)
+        return proxy4.deck(s) if s else None
     score = {s: sum(1 for k in keys if k in DECKSET[s]) for s in SIDES}
     best = max(score.values())
     if best == 0:
@@ -363,6 +384,20 @@ def _side_of(keys):
     # cards in several lists (Ursula, Elinor, Jebidiah): a list holding all of them first
     full = [s for s in SIDES if score[s] == best and all(k in DECKSET[s] for k in keys)]
     return (full or [s for s in SIDES if score[s] == best])[0]
+
+
+def deck_hint(name):
+    """A deck named by the player: ES / RS / AE / AR, or a real-world list
+    by its id ("M-xxxxxx") or part of its name ("Steelsong", "サファイア/スティール";
+    the largest match). Returns the engine deck (registered)."""
+    if name in SIDES:
+        return name
+    n = str(name).strip().lower()
+    for x in proxy4.meta_decks():                # largest share first
+        if n == x["side"].lower() or n in x["name"].lower():
+            return proxy4.deck(x["side"])
+    names = "、".join(dict.fromkeys(x["name"] for x in proxy4.meta_decks()[:12]))
+    raise ValueError(f"opp_deck は {', '.join(SIDES)}、または環境のデッキ名の一部（{names} など）")
 
 
 def decks_of(st, names=None, opp_hint=None):

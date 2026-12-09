@@ -75,6 +75,24 @@ def card_db(stamp):
     return db
 
 
+def write_cards_db(db, stamp, path=None):
+    """data/cards_db.json: every card of the site's list, compact (name,
+    type, cost, inkable, S/W/L, move cost, keyword abilities, subtypes,
+    formats, English rules text). proxy4.py builds stand-in cards from it."""
+    out = {}
+    for cid, d in sorted(db.items()):
+        kws = [[a.get("ability"), a.get("value")] + ([a["shiftCostType"]] if a.get("shiftCostType") else [])
+               for a in d.get("abilities") or [] if a.get("ability")]
+        out[cid] = {"n": d.get("fullName"), "t": d.get("type"), "c": d.get("cost"), "i": bool(d.get("inkable")),
+                    "s": d.get("strength"), "w": d.get("willpower"), "l": d.get("lore"), "m": d.get("moveCost"),
+                    "k": kws, "st": d.get("subtypes") or [], "lg": d.get("legality") or [],
+                    "x": d.get("rulesText") or ""}
+    path = path or os.path.join(HERE, "data", "cards_db.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"source": SITE, "fetched": stamp, "cards": out}, f, ensure_ascii=False, separators=(",", ":"))
+    return path
+
+
 def engine_ids():
     """Engine card key -> duels.ink card id (the card's file name starts
     with the collector number and the set: 196_DLCS12_... -> 12-196)."""
@@ -117,6 +135,7 @@ def main():
                             f"meta_{q}_{stamp}_last{args.weeks}w.json"))
     cstats = json.loads(get(f"{SITE}/api/stats/cards?queue={q}&era=current", f"cards_{q}_{stamp}.json"))
     db = card_db(stamp)
+    write_cards_db(db, stamp)
     eng = engine_ids()
     ours = {db[i]["fullName"]: k for k, i in eng.items() if i in db}
 
