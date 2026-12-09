@@ -70,6 +70,8 @@ def main():
                     help="an ES/RS model (features2) whose value of each recorded ES vs RS position is kept "
                          "as a second label (e.g. the ES/RS champion)")
     ap.add_argument("--teacher-w", type=float, default=0.5, help="weight of the teacher's value in those labels")
+    ap.add_argument("--distil-epochs", type=int, default=0,
+                    help="after training, epochs on the teacher-labelled positions only (label = the teacher's value)")
     ap.add_argument("--train-min-games", type=int, default=0,
                     help="no candidate is trained until the run has this many recorded games (a net with new inputs "
                          "learns the games by heart from a few thousand)")
@@ -223,7 +225,8 @@ def main():
                 ep, lr, keep = args.epochs, args.lr, False
             vloss, mloss = train(m, files, epochs=ep, lr=lr, lr_min=lr / 10, seed=gen, keep_start=keep,
                                  log=lambda x: log("   " + x), val_only=run + os.sep,
-                                 teacher_w=args.teacher_w if args.teacher else 0.0)
+                                 teacher_w=args.teacher_w if args.teacher else 0.0,
+                                 distil_epochs=args.distil_epochs if args.teacher else 0)
             m.meta["gen"] = gen
             m.save(cand, val_loss=vloss, mull_val_loss=mloss)
             log(f"gen {gen}: trained on {len(files)} files, val {vloss}, mulligan val {mloss} ({time.time() - t1:.0f}s)")

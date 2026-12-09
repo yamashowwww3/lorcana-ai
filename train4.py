@@ -17,7 +17,7 @@ import numpy as np
 
 from features4 import MULL4_DIM, mull_feat4
 from model4 import Model4
-from train_v2 import fit
+from train_v2 import fit, logloss
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -57,6 +57,22 @@ def load(files, margin_w, teacher_w=0.0):
     return np.concatenate(X), np.concatenate(y)
 
 
+def load_teacher(files):
+    """The positions that carry a teacher's value (z["T"]): X, teacher value, game result."""
+    X, T, Y = [], [], []
+    for f in files:
+        z = np.load(f)
+        if "T" not in z.files:
+            continue
+        t = z["T"]
+        k = ~np.isnan(t)
+        if k.any():
+            X.append(z["X"][k]); T.append(t[k]); Y.append(z["win"][k])
+    if not X:
+        return None, None, None
+    return np.concatenate(X), np.concatenate(T).astype(np.float32), np.concatenate(Y)
+
+
 def load_mulls(files):
     X, y = [], []
     for f in files:
@@ -73,14 +89,35 @@ def load_mulls(files):
 
 
 def train(model, files, epochs=4, lr=1e-3, lr_min=1e-4, l2=1e-4, margin_w=0.0, val_only=None, seed=0,
-          keep_start=False, log=print, mull=True, teacher_w=0.0):
+          keep_start=False, log=print, mull=True, teacher_w=0.0, distil_epochs=0):
+    """distil_epochs: after the training on every position, a second pass on
+    the positions that carry a teacher's value only, with that value as the
+    label (the ES/RS champion's judgement of ES vs RS positions: a soft label
+    the net cannot learn by heart, unlike a game result)."""
     tf, vf = split(sorted(files), val_only=val_only)
     X, y = load(tf, margin_w, teacher_w)
     Xv, yv = load(vf, margin_w) if vf else (None, None)      # validation: the game results only
     log(f"value: {len(y)} train positions, {0 if yv is None else len(yv)} validation ({len(tf)}+{len(vf)} files)")
     v = fit(model.net, X, y, Xv, yv, epochs=epochs, lr=lr, lr_min=lr_min, l2=l2, seed=seed, log=log,
             keep_start=keep_start)
-    del X, Xv
+    del X
+    if distil_epochs:
+        Xt, Tt, _ = load_teacher(tf)
+        Xtv, Ttv, Ytv = load_teacher(vf) if vf else (None, None, None)
+        if Xt is not None and len(Tt) > 1000:
+            log(f"distil: {len(Tt)} positions with the teacher's value as label, {0 if Ttv is None else len(Ttv)} validation")
+            if Xtv is not None:
+                Xtv = Xtv.astype(np.float32)
+                log(f"  before: result loss {logloss(model.net, Xtv, Ytv):.4f} on those validation positions")
+            fit(model.net, Xt, Tt, Xtv, Ttv, epochs=distil_epochs, lr=lr, lr_min=lr_min, l2=l2, seed=seed,
+                log=log, keep_start=False)
+            if Xtv is not None:
+                log(f"  after: result loss {logloss(model.net, Xtv, Ytv):.4f} on those validation positions")
+            if Xv is not None:
+                v = logloss(model.net, Xv.astype(np.float32), yv)
+                log(f"  all validation positions after distil: {v}")
+        del Xt, Xtv
+    del Xv
     vm = None
     if mull:
         mX, my = load_mulls(tf)
