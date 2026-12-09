@@ -1,9 +1,10 @@
 {
- "gen": 3,
- "best": "checkpoints/fourb/best_g01.npz",
+ "gen": 4,
+ "best": "checkpoints/fourb/best_g03.npz",
  "pool": [
   "checkpoints/four/best_g05.npz",
-  "checkpoints/fourb/best_g01.npz"
+  "checkpoints/fourb/best_g01.npz",
+  "checkpoints/fourb/best_g03.npz"
  ],
  "history": [
   {
@@ -183,6 +184,98 @@
    "val": 0.3919954568294576,
    "mull_val": 0.642005437461577,
    "files": 748
+  },
+  {
+   "gen": 3,
+   "gate": {
+    "n": 1599,
+    "win_a": 0.5297060662914321,
+    "by_deck": {
+     "ES": 0.525,
+     "RS": 0.41,
+     "AE": 0.588,
+     "AR": 0.596
+    },
+    "edge": {
+     "ES": 0.549,
+     "RS": 0.508,
+     "AE": 0.544,
+     "AR": 0.519
+    },
+    "by_pair": {
+     "ES-ES": 0.59,
+     "ES-RS": 0.55,
+     "ES-AE": 0.49,
+     "ES-AR": 0.47,
+     "RS-ES": 0.52,
+     "RS-RS": 0.52,
+     "RS-AE": 0.46,
+     "RS-AR": 0.14,
+     "AE-ES": 0.55,
+     "AE-RS": 0.54,
+     "AE-AE": 0.6,
+     "AE-AR": 0.66,
+     "AR-ES": 0.63,
+     "AR-RS": 0.81,
+     "AR-AE": 0.45,
+     "AR-AR": 0.495
+    }
+   },
+   "accept": true,
+   "best": "checkpoints/fourb/best_g03.npz",
+   "bench": {
+    "n": 160,
+    "win_a": 0.80625,
+    "by_deck": {
+     "ES": 0.775,
+     "RS": 0.75,
+     "AE": 0.875,
+     "AR": 0.825
+    },
+    "edge": {
+     "ES": 0.825,
+     "RS": 0.85,
+     "AE": 0.738,
+     "AR": 0.812
+    },
+    "by_pair": {
+     "ES-AR": 0.9,
+     "ES-ES": 0.6,
+     "ES-RS": 1.0,
+     "ES-AE": 0.6,
+     "RS-ES": 0.9,
+     "RS-AR": 0.5,
+     "RS-AE": 0.7,
+     "RS-RS": 0.9,
+     "AE-ES": 1.0,
+     "AE-RS": 1.0,
+     "AE-AE": 0.6,
+     "AR-RS": 0.9,
+     "AR-ES": 1.0,
+     "AE-AR": 0.9,
+     "AR-AE": 0.5,
+     "AR-AR": 0.9
+    },
+    "champion": {
+     "n": 200,
+     "win_a": 0.31,
+     "by_deck": {
+      "ES": 0.3,
+      "RS": 0.32
+     },
+     "edge": {
+      "ES": 0.31,
+      "RS": 0.31
+     },
+     "by_pair": {
+      "ES-RS": 0.3,
+      "RS-ES": 0.32
+     }
+    }
+   },
+   "val": 0.39121366450986916,
+   "mull_val": 0.6429045710917376,
+   "files": 1104
   }
  ]
 }

@@ -84,3 +84,5 @@
 22:01:24 gen 3: gate 0.517 unclear, 800 more games
 22:18:58 gen 3: gate 0.530 vs checkpoints/fourb/best_g01.npz by deck {'ES': 0.525, 'RS': 0.41, 'AE': 0.588, 'AR': 0.596} edge {'ES': 0.549, 'RS': 0.508, 'AE': 0.544, 'AR': 0.519} (1921s)
 22:18:58 gen 3: ACCEPT checkpoints/fourb/best_g03.npz
+22:20:27 gen 3: benchmark vs heuristic 0.806 by deck {'ES': 0.775, 'RS': 0.75, 'AE': 0.875, 'AR': 0.825} edge {'ES': 0.825, 'RS': 0.85, 'AE': 0.738, 'AR': 0.812} (89s)
+22:22:37 gen 3: vs the ES/RS champion checkpoints/league1/best_g02.npz in ES vs RS: 0.310 by deck {'ES': 0.3, 'RS': 0.32} (130s)
