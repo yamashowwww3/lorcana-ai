@@ -66,7 +66,11 @@ class SearchAgent4(SearchAgent2):
         cands = mull_candidates(hand)
         rnd = bool(self.mull_eps and self.rng.random() < self.mull_eps)
         if rnd:
-            j = self.rng.randrange(len(cands))
+            # exploration: how many go back uniform in 0..7, then which ones
+            # (uniform over the candidates would mostly put back 3 or 4)
+            n = self.rng.randrange(len(hand) + 1)
+            same = [i for i, c in enumerate(cands) if len(c) == n]
+            j = self.rng.choice(same)
         elif self.mull_mode == "hand" and me.side in hand_model().p:
             # the hand after the mulligan judged by the opening-hand model (mull_hand)
             res = hand_model().mulligan(me.side, hand, opp_mix_of(op.side), g.first == pi,

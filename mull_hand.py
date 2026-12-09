@@ -183,7 +183,10 @@ def opp_mix_of(opp):
 
 
 # ---------------------------------------------------------------- fitting
-def load_records(globs=("selfplay/four/*/*.json",)):
+def load_records(globs=("selfplay/four/*/*.json",), v3_w=0.5):
+    """Mulligan records -> (my deck, opp deck, hand, put back, first, label,
+    opening hand or None, validation?). label: the game result, mixed with
+    the player's value at the start of its 3rd turn when recorded (v3_w)."""
     recs = []
     for gl in globs:
         for f in sorted(glob.glob(os.path.join(HERE, gl))):
@@ -197,6 +200,9 @@ def load_records(globs=("selfplay/four/*/*.json",)):
             for m in d.get("mulls", []):
                 s_me, s_op, hand, put, first, won = m[:6]
                 opening = m[7] if len(m) > 7 else None
+                v3 = m[8] if len(m) > 8 else None
+                if v3 is not None and v3_w > 0:     # less noisy: the player's own value at its 3rd turn
+                    won = (1 - v3_w) * float(won) + v3_w * float(v3)
                 if s_me in SIDES and s_op in SIDES:
                     recs.append((s_me, s_op, hand, put, bool(first), float(won), opening, val))
     return recs
@@ -264,8 +270,8 @@ def fit_side(side, recs, lam_w=5.0, lam_v=50.0, lam_b=1.0, lam_pair=20.0, lam_vp
             "lam": [lam_w, lam_v, lam_b, lam_pair, lam_vpair]}
 
 
-def fit(globs=("selfplay/four/*/*.json",), out=PATH, **kw):
-    recs = load_records(globs)
+def fit(globs=("selfplay/four/*/*.json",), out=PATH, v3_w=0.5, **kw):
+    recs = load_records(globs, v3_w=v3_w)
     print(len(recs), "mulligan records")
     params = {s: fit_side(s, recs, **kw) for s in SIDES}
     HandModel(params).save(out)

@@ -63,7 +63,9 @@ def main():
     ap.add_argument("--feat", default="4", help="4 (features4) or 4b (features4 + the cards by name)")
     ap.add_argument("--init", default="", help="the model the loop starts from (a features4 model is widened "
                                                "to 4b, the new inputs at zero)")
-    ap.add_argument("--mull", default="", help="mulligan of the AI in every game: net (default), hand (mull_hand)")
+    ap.add_argument("--mull", default="", help="mulligan of the AI in every game: net (default), hand (mull_hand, "
+                                               "refit every generation on all recorded mulligans)")
+    ap.add_argument("--mull-eps", type=float, default=0.1, help="share of random mulligans in self-play (exploration)")
     args = ap.parse_args()
 
     run = os.path.join(HERE, "selfplay", args.name)
@@ -86,7 +88,7 @@ def main():
         if args.mull and path != "heuristic":
             s["mull_mode"] = args.mull
         if explore:
-            s.update(temp=0.03, explore_turns=3, mull_eps=0.1, alt_p=0.05, hold_p=0.05)
+            s.update(temp=0.03, explore_turns=3, mull_eps=args.mull_eps, alt_p=0.05, hold_p=0.05)
         return s
 
     def feat_jobs(jobs):
@@ -164,6 +166,18 @@ def main():
         feat_jobs(jobs)
         sp = summarize(run_jobs(jobs))
         log(f"gen {gen}: {sp['n']} games ({desc}) ({time.time() - t0:.0f}s)")
+        if args.mull == "hand":
+            # the opening-hand model learns again from every mulligan recorded so far
+            # (this run's random ones included); the next games use it
+            import shutil
+            import mull_hand
+            prm = mull_hand.fit(globs=("selfplay/four/*/*.json", os.path.join(run, "g*", "*.json")),
+                                log=lambda x: log("   mulligan " + x))
+            shutil.copy(mull_hand.PATH, os.path.join(ckd, f"mull_hand_g{gen:02d}.json"))
+            mull_hand.report()
+            log(f"gen {gen}: opening-hand model refit, held-out log-loss " +
+                ", ".join(f"{sd} {p['stats']['val_logloss']:.4f}/{p['stats']['val_logloss_base']:.4f}"
+                          for sd, p in prm.items()))
         # ------------------------------------------------ 2. train a candidate
         t1 = time.time()
         files = sorted(glob.glob(os.path.join(run, "g*", "*.npz")), key=os.path.getmtime)[-args.max_files:]
