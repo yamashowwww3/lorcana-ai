@@ -21,3 +21,4 @@
 18:47:10 gen 0: trained on 196 files, val 0.4959335192796969, mulligan val 0.6586090281901633 (52s)
 19:08:20 gen 0: gate 0.425 vs checkpoints/four/best_g05.npz by deck {'ES': 0.41, 'RS': 0.33, 'AE': 0.457, 'AR': 0.503} edge {'ES': 0.43, 'RS': 0.405, 'AE': 0.421, 'AR': 0.444} (1270s)
 19:08:20 gen 0: keep checkpoints/four/best_g05.npz
+19:08:46 resume at generation 1, best checkpoints/four/best_g05.npz
