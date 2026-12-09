@@ -43,3 +43,21 @@
 19:50:19 gen 1: ACCEPT checkpoints/fourb/best_g01.npz
 19:52:30 gen 1: benchmark vs heuristic 0.769 by deck {'ES': 0.725, 'RS': 0.725, 'AE': 0.825, 'AR': 0.8} edge {'ES': 0.75, 'RS': 0.825, 'AE': 0.713, 'AR': 0.787} (131s)
 19:54:39 gen 1: vs the ES/RS champion checkpoints/league1/best_g02.npz in ES vs RS: 0.305 by deck {'ES': 0.3, 'RS': 0.31} (130s)
+20:36:06 gen 2: 1700 games (1200 self-play (AR-ES/AR-RS/AR-AE/AE-ES/AE-RS/AE-AR twice as often), 200 vs checkpoints/four/best_g05.npz, heuristic, 160 vs the ES/RS champion in ES vs RS, 160 of the ES/RS champion against itself) (2484s)
+20:36:13    mulligan ES: {'n_train': 23421, 'n_val': 2803, 'val_logloss': 0.6603343799620844, 'val_logloss_base': 0.6725418632081258, 'train_logloss': 0.6556899590323028}
+20:36:22    mulligan RS: {'n_train': 25442, 'n_val': 3016, 'val_logloss': 0.6464665480041266, 'val_logloss_base': 0.6556546595406568, 'train_logloss': 0.6276396101822607}
+20:36:30    mulligan AE: {'n_train': 21430, 'n_val': 2396, 'val_logloss': 0.6458731732140629, 'val_logloss_base': 0.6515872304822192, 'train_logloss': 0.6498042123885857}
+20:36:36    mulligan AR: {'n_train': 21543, 'n_val': 2245, 'val_logloss': 0.6406947915524841, 'val_logloss_base': 0.654857695640428, 'train_logloss': 0.6194856520656902}
+20:36:37 gen 2: opening-hand model refit, held-out log-loss ES 0.6603/0.6725, RS 0.6465/0.6557, AE 0.6459/0.6516, AR 0.6407/0.6549
+20:36:43    value: 590889 train positions, 60130 validation (677+71 files)
+20:36:44      start val 0.39125901460647583
+20:37:42      epoch 1: train 0.2995 val 0.3919954568294576 (58s)
+20:38:36      epoch 2: train 0.2761 val 0.3965933062833121 (55s)
+20:38:37    mulligan: 12172 train, 1224 validation
+20:38:37      start val 0.6420872211456299
+20:38:37      epoch 1: train 0.6589 val 0.6423870034416549 (0s)
+20:38:37      epoch 2: train 0.6576 val 0.6422883162037241 (0s)
+20:38:37      epoch 3: train 0.6565 val 0.6422401859441355 (0s)
+20:38:37      epoch 4: train 0.6564 val 0.642005437461577 (0s)
+20:38:37 gen 2: trained on 748 files, val 0.3919954568294576, mulligan val 0.642005437461577 (120s)
+20:55:31 gen 2: gate 0.510 unclear, 800 more games
