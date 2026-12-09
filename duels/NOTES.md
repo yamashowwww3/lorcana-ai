@@ -536,3 +536,82 @@ AI = AR（アンバー/ルビー）、Bot ノーマル = RS、Infinity、先攻�
 ### その他
 
 - ブラウザの表示領域が 1536x639 になっていた（前回は 695）。座標は毎回 `__pt()` で取り直したので問題なし
+
+## 13. `__lorcanaRun()` の実機テスト（2026-12-10、AI が AR）
+
+AI = AR、Bot ノーマル = RS、先攻。モデル `checkpoints/four/best_g05.npz`（`lorcana_status` で確認）。
+11ターン目に 8–22 で負け。3ターン目は勝率 0.76 だったが、相手が Tamatoa・Scar・Scrooge を並べてからは
+こちらのキャラが残らず、7ターン目 0.06、10ターン目 0.0。
+gameId `01a25bba-436b-7e3f-a887-ef608c69793b`、replayId `01a25bba-4377-7472-b1c0-fdf1f728b0a0`。
+流れは MCP.md §3 どおり（extract.js → `__lorcanaBridge()` → 毎手番 `lorcana_advise` → `__lorcanaRun()`）。
+
+pull のあと、MCP サーバーが古いまま残っていた（Claude Code を再起動しても同じプロセス。`/advice` が無く status が返る）。
+サーバーのプロセスを止めたらアプリが立て直し、`/advice` が使えるようになった。
+
+### 結果（op ごと）
+
+| op | 素の extract.js | 下のパッチを当てた extract.js | 所要（パッチ後、中央値） |
+| --- | --- | --- | --- |
+| インク | **×** 2回とも「ドラッグが始まらない」（1・2ターン目） | ○ 5/5 | 765 ms |
+| プレイ | 試していない（インクと同じ理由で通らないはず） | ○ 13/14。×1 は「ドラッグが始まらない」（下記） | 912 ms |
+| クエスト | 試していない | ○ 6/6。ただし**ドラッグは途中で切れて、ポップアップの方で通っている** | 1431 ms |
+| チャレンジ | 試していない | **×** 0/3。「ドラッグが始まらない」2回、「IDの無い札がある」1回 | — |
+| ターン終了 | ○（1ターン目、900 ms） | ○ 11/11 | 904 ms |
+
+`__lorcanaRun()` は 21 回呼んだ。`stopped` の内訳: 「ドラッグが始まらない」5、「選択待ち」4、「IDの無い札がある」1。
+止まった手はどれも画面で手で操作して通した（チャレンジはホバー →「[C] チャレンジ」→ 対象をクリック、プレイは手札からドラッグ）。
+
+### 手札からのドラッグ（インク・プレイ）が始まらない原因
+
+`drag()` は `[data-hand-card-id]` の要素の中心で pointerdown / mousedown を送るが、2つの理由で React が拾わない:
+
+1. React のハンドラ（`onMouseDown`, `onPointerDown`）は外側の `[data-hand-card-id]` ではなく、その中の div に付いている。
+   並びは `IMG` → `DIV[onMouseDown,onPointerDown,onPointerUp,onPointerLeave,onPointerCancel]` → `DIV[onPointerEnter,…]` → … → `[data-hand-card-id]`。
+   外側の要素に送ったイベントは子へは届かない
+2. 手札の札は下が画面外に出ている（高さ 639 の画面で、札の top 593・高さ 210 → 中心 y 698）。中心の座標は画面の外
+
+内側の `IMG` に、画面内の座標で送るとドラッグが始まる（`body[data-drag-type="character-hand"]` が付く）。
+今回はページ内で次のように置き換えて試した（リポジトリの extract.js は変えていない）:
+
+```js
+// drag() の先頭
+const a0 = center(src);
+const a = { x: a0.x, y: Math.min(a0.y, innerHeight - 12) };
+const hit0 = document.elementFromPoint(a.x, a.y);
+const s0 = (hit0 && src.contains(hit0)) ? hit0 : (src.querySelector("img") || src);
+fire(s0, "pointerdown", a.x, a.y);
+fire(s0, "mousedown", a.x, a.y);
+```
+
+パッチ後のプレイの ×1（10ターン目の Elsa - Concerned Sister）は、クエスト2回の直後。原因は確かめていない。
+クエストのポップアップが残っていたか、手札の並びが動いていた可能性がある。同じ札を手でドラッグしたら通った。
+
+### 場の札からのドラッグ（チャレンジ・クエスト）
+
+- 場の札（`[data-field-card-id]`）は外側の要素自体に `onMouseDown`/`onPointerDown` があり、中心も画面内。
+  pointerdown のあと 3px 動かすと `data-drag-type="character-field"` が付く。**ところが 6px 動かした時点で消える**（10・16・24・40px でも null）。
+  ドラッグは始まるが、次の pointermove で取り消されている。理由はまだ分からない（`onPointerLeave` の可能性）
+- クエストは `drag()` が失敗したあと、ポップアップの「[Q] クエスト」の方で通っていた。
+  MutationObserver で見ると、1回ごとに `character-field` → すぐポップアップ、の順
+- チャレンジにはこの逃げ道が無いので止まる。手での「ホバー → [C] チャレンジ → 対象をクリック」は毎回通った。
+  **ATTACK もクエストと同じく、ポップアップ経由で操作するのが早い**（ポップアップは pointerover を JS で送っても開く、§10）
+- 「IDの無い札がある」は、プランの1手目で出したキャラ（3ターン目の Beast）がその手番にチャレンジする場合。
+  プレイのあと `lorcana_advise` を呼び直したら ID が付いた。仕様どおり
+
+### 選択待ちと分岐（`lorcana_advise` で答えた）
+
+- THE ISLANDS の「デッキから選ぶ」（2回）: `choose_name: "Sugar Rush Speedway - Finish Line"` が出た（§12 の 1 は直った）。
+  `[data-fanned-card-id]` の `img.alt` で探して選べる。ただし JS の `el.click()` では選ばれない（「確定（0/1）」のまま）。
+  本物のクリックなら選ばれる
+- Minnie - Pirate Lookout のインク時の誘発: `select_trigger` は「解決」、続く `select_card` は `choose`（捨て札の Finish Line の ID）。そのとおりに通った
+- **ラプンツェルの GLEAM AND GLOW**: AI は「使わない（断る）」（`answer: decline`）。
+  duels.ink では `select_target` が `required: true`、`minSelect: 1` で、「断る」のボタンが無い。
+  ダメージの無い Minnie を選んだら、数の選択は出ずにそのまま終わった。
+  **AI は、必須の対象選択なら「ダメージの無いキャラを選ぶ」と答えるべき**
+- 1プランの途中で引くときは、「ここまで実行したら局面を取り直して」の手前で `__lorcanaRun()` が「選択待ち」で止まり、そこで呼び直す流れで問題なかった
+
+### その他
+
+- 1ターン目にドラッグの原因を調べていて数分かかったが、時間ガード（2分 / 残り8秒でターン終了）は働かなかった。
+  ガードが動いていたかは確かめていない
+- `__lorcanaRun()` のペースは 1 手 0.7〜1.6 秒（クエストは失敗したドラッグの分だけ長い）

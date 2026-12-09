@@ -7,3 +7,4 @@
 | 2026-12-09 | ES（AI） | RS（Bot ノーマル） | 後 | 勝ち | 21–6 | 11 | 01a2564d-aa63-7f90-beb6-959a69a7a697 | 5ターン目の勝率 0.05 から逆転 |
 | 2026-12-09 | ES（AI） | RS（Bot ノーマル） | 先 | 勝ち | 20–0 | 7 | 01a25814-6ef8-77d3-8726-fd0076b9e21e | league1/best_g02。シフトの mismatch（NOTES §11） |
 | 2026-12-10 | AR（AI） | RS（Bot ノーマル） | 先 | 負け | 16–21 | 10 | 01a25b9a-7bfe-7a11-9847-6d7ebe4fad37 | 4デッキ初回、four/best_g02。Sisu 2枚で盤面を流された（NOTES §12） |
+| 2026-12-10 | AR（AI） | RS（Bot ノーマル） | 先 | 負け | 8–22 | 11 | 01a25bba-4377-7472-b1c0-fdf1f728b0a0 | four/best_g05。__lorcanaRun の実機テスト（NOTES §13） |
