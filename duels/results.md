@@ -9,3 +9,4 @@
 | 2026-12-10 | AR（AI） | RS（Bot ノーマル） | 先 | 負け | 16–21 | 10 | 01a25b9a-7bfe-7a11-9847-6d7ebe4fad37 | 4デッキ初回、four/best_g02。Sisu 2枚で盤面を流された（NOTES §12） |
 | 2026-12-10 | AR（AI） | RS（Bot ノーマル） | 先 | 負け | 8–22 | 11 | 01a25bba-4377-7472-b1c0-fdf1f728b0a0 | four/best_g05。__lorcanaRun の実機テスト（NOTES §13） |
 | 2026-12-10 | AR（AI） | RS（Bot ノーマル） | 先 | 勝ち | 20–15 | 11 | 01a25bc5-e6a2-7400-b59a-48330df6c2af | four/best_g05。extract.js の操作を直して確認（NOTES §14） |
+| 2026-12-10 | AR（AI） | RS（Bot ノーマル） | 先 | 勝ち | 20–7 | 8 | 01a25bd2-638a-7708-9784-4c176e2842ff | four/best_g05。a64e1bc の extract.js で全操作が通った（NOTES §15） |
