@@ -1,0 +1,197 @@
+"""Self-play loop of the four-deck AI: one model for ES, RS, AE and AR in
+any pairing (engine4, features4, Model4).
+
+  python loop4.py --name four --gens 12
+
+Generation 0 starts from nothing: games of the search with a hand-written
+judgement (model4.heuristic_value), a net trained on them.
+Each next generation:
+  1. games: self-play of the best (with exploration) over all 16 pairings,
+     and some games against older bests and the heuristic search;
+  2. a candidate trained from the best on the newest game files;
+  3. gate: candidate vs best over all pairings; accepted at 52% or more
+     (as many games again when it is within 2 points of the threshold);
+  4. benchmark: the best against the heuristic search (fixed yardstick),
+     per deck and per pairing.
+Restartable: selfplay/<name>/state.json; game files are kept per job.
+"""
+import argparse
+import glob
+import json
+import os
+import subprocess
+import time
+
+from play4 import match_jobs, pairings, run_jobs, summarize
+from model4 import Model4
+from train4 import train
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HEUR = {"path": "heuristic"}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--name", default="four")
+    ap.add_argument("--gens", type=int, default=12)
+    ap.add_argument("--boot-games", type=int, default=3200)
+    ap.add_argument("--self-games", type=int, default=2400)
+    ap.add_argument("--pool-games", type=int, default=800)
+    ap.add_argument("--gate-games", type=int, default=800)
+    ap.add_argument("--bench-games", type=int, default=320)
+    ap.add_argument("--champion", default="checkpoints/league1/best_g02.npz",
+                    help="ES/RS model of the earlier loops: the best plays it in ES vs RS (yardstick)")
+    ap.add_argument("--champ-games", type=int, default=200)
+    ap.add_argument("--gate-thr", type=float, default=0.52)
+    ap.add_argument("--gate-margin", type=float, default=0.02)
+    ap.add_argument("--max-files", type=int, default=900)
+    ap.add_argument("--epochs", type=int, default=3)
+    ap.add_argument("--lr", type=float, default=5e-4)
+    ap.add_argument("--search", default="8,4,3,0")
+    ap.add_argument("--push", type=int, default=1)
+    ap.add_argument("--heavy", default="",
+                    help="deck pairings A-B played twice as often in self-play (unfavorable matchups, so the "
+                         "underdog's rare wins are seen more), e.g. RS-AR,AR-RS,RS-AE,AE-RS")
+    ap.add_argument("--heavy-from", type=int, default=0, help="first generation that uses --heavy")
+    args = ap.parse_args()
+
+    run = os.path.join(HERE, "selfplay", args.name)
+    ckd = os.path.join(HERE, "checkpoints", args.name)
+    os.makedirs(run, exist_ok=True)
+    os.makedirs(ckd, exist_ok=True)
+    state = os.path.join(run, "state.json")
+    logf = os.path.join(run, "log.txt")
+
+    def log(msg):
+        line = time.strftime("%H:%M:%S ") + msg
+        print(line, flush=True)
+        with open(logf, "a") as f:
+            f.write(line + "\n")
+
+    w, k, d, o = (int(x) for x in args.search.split(","))
+
+    def spec(path, explore=False):
+        s = {"path": path, "width": w, "topk": k, "dets": d, "opp_width": o}
+        if explore:
+            s.update(temp=0.03, explore_turns=3, mull_eps=0.1, alt_p=0.05, hold_p=0.05)
+        return s
+
+    def rel(p):
+        return os.path.relpath(p, HERE)
+
+    def save_state(st):
+        json.dump(st, open(state, "w"), indent=1)
+        json.dump(st, open(os.path.join(HERE, "analysis", f"{args.name}_state.json"), "w"), indent=1)
+
+    def push(msg, paths):
+        if not args.push:
+            return
+        try:
+            subprocess.run(["git", "add", "-f"] + paths, cwd=HERE, check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-q", "-m", msg + "\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
+                            "Claude-Session: https://claude.ai/code/session_014zUV1i576qoKxDTsQ2MPbr"],
+                           cwd=HERE, check=True, capture_output=True)
+            for _ in range(4):
+                r = subprocess.run(["git", "-c", "push.negotiate=true", "push", "-q", "origin", "HEAD:main"],
+                                   cwd=HERE, capture_output=True)
+                if r.returncode == 0:
+                    break
+                time.sleep(20)
+        except subprocess.CalledProcessError as e:
+            log(f"git: {e.stderr.decode()[:200] if e.stderr else e}")
+
+    if os.path.exists(state):
+        st = json.load(open(state))
+        log(f"resume at generation {st['gen']}, best {st['best']}")
+    else:
+        st = {"gen": 0, "best": None, "pool": [], "history": []}
+        log("start")
+
+    while st["gen"] < args.gens:
+        gen = st["gen"]
+        gdir = os.path.join(run, f"g{gen:02d}")
+        t0 = time.time()
+        # ------------------------------------------------ 1. games
+        if st["best"] is None:
+            boot = {"path": "heuristic", "width": 6, "topk": 3, "dets": 1, "opp_width": 0,
+                    "temp": 0.05, "explore_turns": 4, "mull_eps": 0.3, "alt_p": 0.1, "hold_p": 0.05}
+            jobs = match_jobs(boot, boot, args.boot_games, seed=9100 + gen, out_prefix=os.path.join(gdir, "boot"),
+                              record=True)
+            desc = f"{args.boot_games} heuristic-search games"
+        else:
+            heavy = [tuple(p.split("-")) for p in args.heavy.split(",") if p] if gen >= args.heavy_from else []
+            jobs = match_jobs(spec(st["best"], True), spec(st["best"], True), args.self_games, seed=9100 + gen,
+                              out_prefix=os.path.join(gdir, "self"), record=True,
+                              pairs=pairings() + heavy if heavy else None)
+            opps = [p for p in st["pool"] if p != st["best"]][-3:] + ["heuristic"]
+            for j, op in enumerate(opps):
+                jobs += match_jobs(spec(st["best"], True), spec(op), args.pool_games // len(opps),
+                                   seed=9200 + gen * 10 + j, out_prefix=os.path.join(gdir, f"pool{j}"), record=True)
+            desc = (f"{args.self_games} self-play" + (f" ({'/'.join('-'.join(p) for p in heavy)} twice as often)"
+                                                       if heavy else "") + f", {args.pool_games} vs " + ", ".join(opps))
+        sp = summarize(run_jobs(jobs))
+        log(f"gen {gen}: {sp['n']} games ({desc}) ({time.time() - t0:.0f}s)")
+        # ------------------------------------------------ 2. train a candidate
+        t1 = time.time()
+        files = sorted(glob.glob(os.path.join(run, "g*", "*.npz")), key=os.path.getmtime)[-args.max_files:]
+        if st["best"] is None:
+            m = Model4.new(seed=gen)
+            ep, lr, keep = 8, 1e-3, False
+        else:
+            m = Model4.load(os.path.join(HERE, st["best"]))
+            ep, lr, keep = args.epochs, args.lr, False
+        vloss, mloss = train(m, files, epochs=ep, lr=lr, lr_min=lr / 10, seed=gen, keep_start=keep,
+                             log=lambda x: log("   " + x), val_only=run + os.sep)
+        cand = os.path.join(ckd, f"cand_g{gen:02d}.npz")
+        m.meta["gen"] = gen
+        m.save(cand, val_loss=vloss, mull_val_loss=mloss)
+        log(f"gen {gen}: trained on {len(files)} files, val {vloss}, mulligan val {mloss} ({time.time() - t1:.0f}s)")
+        # ------------------------------------------------ 3. gate
+        t2 = time.time()
+        ref = st["best"] or "heuristic"
+        gj = match_jobs(spec(rel(cand)), spec(ref), args.gate_games, seed=9300 + gen,
+                        out_prefix=os.path.join(gdir, "gate"), record=True)
+        gs = summarize(run_jobs(gj))
+        if abs(gs["win_a"] - args.gate_thr) < args.gate_margin:
+            log(f"gen {gen}: gate {gs['win_a']:.3f} unclear, {args.gate_games} more games")
+            gj += match_jobs(spec(rel(cand)), spec(ref), args.gate_games, seed=9350 + gen,
+                             out_prefix=os.path.join(gdir, "gate2"), record=True)
+            gs = summarize(run_jobs(gj))
+        accept = gs["win_a"] >= args.gate_thr
+        log(f"gen {gen}: gate {gs['win_a']:.3f} vs {ref} by deck {gs['by_deck']} edge {gs.get('edge')} ({time.time() - t2:.0f}s)")
+        if accept:
+            best = os.path.join(ckd, f"best_g{gen:02d}.npz")
+            os.replace(cand, best)
+            st["best"] = rel(best)
+            st["pool"].append(rel(best))
+            log(f"gen {gen}: ACCEPT {st['best']}")
+        else:
+            log(f"gen {gen}: keep {st['best']}")
+        # ------------------------------------------------ 4. benchmark vs the heuristic search
+        bench = None
+        if accept and args.bench_games:
+            t3 = time.time()
+            bj = match_jobs(spec(st["best"]), spec("heuristic"), args.bench_games, seed=9500,
+                            out_prefix=os.path.join(gdir, "bench"))
+            bench = summarize(run_jobs(bj))
+            log(f"gen {gen}: benchmark vs heuristic {bench['win_a']:.3f} by deck {bench['by_deck']} edge {bench.get('edge')} "
+                f"({time.time() - t3:.0f}s)")
+            if args.champion and args.champ_games:
+                t4 = time.time()
+                cj = match_jobs(spec(st["best"]), dict(spec(args.champion), kind="v2"), args.champ_games,
+                                seed=9600, out_prefix=os.path.join(gdir, "champ"), pairs=[("ES", "RS"), ("RS", "ES")])
+                ch = summarize(run_jobs(cj))
+                bench["champion"] = ch
+                log(f"gen {gen}: vs the ES/RS champion {args.champion} in ES vs RS: {ch['win_a']:.3f} "
+                    f"by deck {ch['by_deck']} ({time.time() - t4:.0f}s)")
+        st["history"].append({"gen": gen, "gate": gs, "accept": accept, "best": st["best"], "bench": bench,
+                              "val": vloss, "mull_val": mloss, "files": len(files)})
+        st["gen"] = gen + 1
+        save_state(st)
+        push(f"four-deck loop generation {gen}: gate {gs['win_a']:.3f}" + (", new best" if accept else ", best kept"),
+             [f"analysis/{args.name}_state.json", os.path.relpath(logf, HERE)] + ([st["best"]] if accept else []))
+    log("done")
+
+
+if __name__ == "__main__":
+    main()

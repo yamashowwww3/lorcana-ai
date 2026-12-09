@@ -57,6 +57,8 @@ def main():
     ap.add_argument("--margin-w", type=float, default=0.2)
     ap.add_argument("--boot", default="selfplay/loop2/g*/*.npz;selfplay/loop3/g*/*.npz;selfplay/hand/g*/*.npz;"
                                       "selfplay/pol/g*/*.npz")
+    ap.add_argument("--max-files", type=int, default=1300,
+                    help="train on the newest N game files only (all of them ran out of memory at ~1900)")
     ap.add_argument("--epochs", type=int, default=2)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--l2", type=float, default=1e-3)
@@ -144,6 +146,8 @@ def main():
         for pat in args.boot.split(";"):
             if pat:
                 files += glob.glob(os.path.join(HERE, pat))
+        if args.max_files and len(files) > args.max_files:
+            files = sorted(files, key=os.path.getmtime)[-args.max_files:]
         t1 = time.time()
         m = Model.load(full(st["best"]))
         vloss = train_model(m, files, epochs=args.epochs, lr=args.lr, lr_min=args.lr / 10, seed=gen, l2=args.l2,

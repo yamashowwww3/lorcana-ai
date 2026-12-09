@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from engine import DECKS, DEFS, KEYS, Card, Game  # noqa: E402
+from engine4 import DECKS, DEFS, KEYS, SIDES, Card, Game  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
 
@@ -78,6 +78,39 @@ EN = {
     "tamatoa_gorgeous": "Tamatoa - Happy as a Clam",
     "scar": "Scar - Vicious Cheater",
     "be_prepared": "Be Prepared",
+    # Amber/Emerald
+    "kida_atlantean": "Kida - Atlantean",
+    "aurora": "Aurora - Holding Court",
+    "lady_decisive": "Lady - Decisive Dog",
+    "bobby": "Bobby Zimuruski - Spray Cheese Kid",
+    "finnick": "Finnick - Tiny Terror",
+    "lilo": "Lilo - Escape Artist",
+    "willow": "Grandmother Willow - Ancient Advisor",
+    "mike": "Mike Wazowski - Heroic Climber",
+    "tramp_enterprising": "Tramp - Enterprising Dog",
+    "nani": "Nani - Stage Manager",
+    "kit": "Kit Cloudkicker - Tough Guy",
+    "kida_protector": "Kida - Protector of Atlantis",
+    "lady_park": "Lady - Miss Park Avenue",
+    "tramp_street": "Tramp - Street-Smart Dog",
+    "under_sea": "Under the Sea",
+    # Amber/Ruby
+    "cinderella": "Cinderella - Ballroom Sensation",
+    "taffyta_crowd": "Taffyta Muttonfudge - Crowd Favorite",
+    "balloons": "Bunch of Balloons",
+    "speedway_start": "Sugar Rush Speedway - Starting Line",
+    "felix": "Fix-It Felix, Jr. - Delighted Sightseer",
+    "angel": "Angel - Siren Singer",
+    "gothel": "Mother Gothel - Withered and Wicked",
+    "beast": "Beast - Snowfield Troublemaker",
+    "teeth": "Teeth and Ambitions",
+    "speedway_finish": "Sugar Rush Speedway - Finish Line",
+    "carls_house": "Carl's House - Flying High",
+    "elsa": "Elsa - Concerned Sister",
+    "minnie": "Minnie Mouse - Pirate Lookout",
+    "islands": "The Islands I Pulled from the Sea",
+    "rapunzel": "Rapunzel - Gifted with Healing",
+    "taffyta_sour": "Taffyta Muttonfudge - Sour Speedster",
     "dime": "Lucky Dime",
     "sisu": "Sisu - Empowered Sibling",
     "tamatoa_shiny": "Tamatoa - So Shiny!",
@@ -315,10 +348,39 @@ def _keys_of(cards, names):
     return [card_key(c["d"], None, names) for c in cards]
 
 
+DECKSET = {s: set(v) for s, v in DECKS.items()}
+DEFAULT_OPP = {"ES": "RS", "RS": "ES", "AE": "AR", "AR": "AE"}
+
+
 def _side_of(keys):
-    es = sum(1 for k in keys if k in DECKS["ES"])
-    rs = sum(1 for k in keys if k in DECKS["RS"])
-    return "ES" if es >= rs else "RS"
+    """The deck list that holds the most of these cards (None if no card)."""
+    if not keys:
+        return None
+    score = {s: sum(1 for k in keys if k in DECKSET[s]) for s in SIDES}
+    best = max(score.values())
+    if best == 0:
+        return None
+    # cards in several lists (Ursula, Elinor, Jebidiah): a list holding all of them first
+    full = [s for s in SIDES if score[s] == best and all(k in DECKSET[s] for k in keys)]
+    return (full or [s for s in SIDES if score[s] == best])[0]
+
+
+def decks_of(st, names=None, opp_hint=None):
+    """(my deck, opponent's deck) from the cards seen. The opponent's deck
+    before any of its cards is seen: opp_hint, else LORCANA_OPP_DECK, else
+    the usual pairing (ES-RS, AE-AR)."""
+    names = names if names is not None else (st.get("names") or {})
+    me, op = st["me"], st["opp"]
+    mine = (_keys_of(me["hand"], names) + _keys_of(me["field"] + me["items"] + me["locations"], names)
+            + [card_key(_dk(d), None, names) for d in me["discard"] if _dk(d)])
+    my = _side_of(mine) or os.environ.get("LORCANA_MY_DECK") or "ES"
+    theirs = (_keys_of(op["field"] + op["items"] + op["locations"], names)
+              + [card_key(u, None, names) for c in op["field"] + op["items"] + op["locations"] for u in c.get("u") or [] if u]
+              + [card_key(_dk(d), None, names) for d in op["discard"] if _dk(d)]
+              + [card_key(x["d"], None, names) for x in op["inkwell"] if x.get("d")]
+              + [card_key(d, None, names) for d in (op.get("revealedHand") or []) if d])
+    opp = _side_of(theirs) or opp_hint or os.environ.get("LORCANA_OPP_DECK") or DEFAULT_OPP[my]
+    return my, opp
 
 
 def _minus(pool, keys, conv, who):
@@ -331,19 +393,17 @@ def _minus(pool, keys, conv, who):
     return list(pool.elements())
 
 
-def to_engine(state, seed=0):
+def to_engine(state, seed=0, opp_hint=None):
     st = compact(state)
     names = st.get("names") or {}
     conv = Conv()
     rng = random.Random(seed)
     me, op = st["me"], st["opp"]
-    mine_seen = (_keys_of(me["hand"], names) + _keys_of(me["field"] + me["items"] + me["locations"], names)
-                 + [card_key(_dk(d), None, names) for d in me["discard"] if _dk(d)])
-    my_side = _side_of(mine_seen)
-    op_side = "RS" if my_side == "ES" else "ES"
-    pm = 0 if my_side == "ES" else 1
+    my_side, op_side = decks_of(st, names, opp_hint)
+    # ES vs RS keeps the seats of the ES/RS engine (ES = player 0)
+    pm = 1 if my_side == "RS" and op_side == "ES" else 0
     conv.me = pm
-    g = Game(seed=seed)
+    g = Game(seed=seed, decks=(my_side, op_side) if pm == 0 else (op_side, my_side))
     g.rng = random.Random(seed + 1)
     g.sim = False
     g.phase = "main" if st.get("status") != "mulligan" else "mulligan"
@@ -463,6 +523,7 @@ def to_engine(state, seed=0):
             mine.lock_actions |= "action" in bt
             mine.lock_items |= "item" in bt
         _temp_effects(g, conv, acards)
+        _turn_state(g, conv, st, acards)
         # locks I put on the opponent this turn (they last through its turn)
         o = g.P[1 - pm]
         for c in mine.chars:
@@ -496,7 +557,7 @@ def _effects(card, effs):
 def _fix_locations(g, conv, st):
     """Characters at a location (the location's uid in Card.loc)."""
     for P in (st["me"], st["opp"]):
-        for c in P["field"]:
+        for c in P["field"] + P["items"]:
             if c.get("loc") and c.get("i") in conv.iid2uid:
                 lu = conv.iid2uid.get(c["loc"])
                 _, _, card = g.find(conv.iid2uid[c["i"]])
@@ -535,6 +596,44 @@ def _temp_effects(g, conv, acards):
             t.tmpS = opp_tmp[iid] - max(0, g.strength(1 - pm, t))
 
 
+def _turn_state(g, conv, st, acards):
+    """This turn's state that the card data does not show, read back from
+    availableActions: location abilities already used (once per turn),
+    Grandmother Willow's discount already used, and the discount on the
+    next princess/queen (Aurora) or location (Elsa)."""
+    pm = conv.me
+    p = g.P[pm]
+    for l in p.locs:
+        a = acards.get(conv.uid2iid.get(l.uid)) or {}
+        if a.get("canActivate") is False and any(x[0] == "act" and x[1] == l.uid for x in g.legal_actions()):
+            l.once = True                                                           # unverified field name
+    hand = [(c.get("i"), conv.iid2key.get(c.get("i"))) for c in st["me"]["hand"]]
+    blocked = lambda k: (p.lock_actions and DEFS[k].type == "action") or (p.lock_items and DEFS[k].type == "item")  # noqa: E731
+    # Willow: a character duels.ink cannot play that the engine could, with a Willow counted
+    for _ in range(4):
+        willows = [c for c in p.chars if c.key == "willow" and not c.once]
+        if not willows:
+            break
+        # affordable only thanks to an unused Willow, yet duels.ink says no
+        if not any((acards.get(i) or {}).get("canPlay") is False and k and DEFS[k].type == "char"
+                   and g.play_cost(pm, k) <= p.ink_ready < g.play_cost(pm, k) + len(willows)
+                   for i, k in hand):
+            break
+        willows[0].once = True
+    # Aurora / Elsa: a card duels.ink can play that the engine finds too costly
+    for i, k in hand:
+        a = acards.get(i) or {}
+        if not k or a.get("canPlay") is not True or blocked(k):
+            continue
+        need = g.play_cost(pm, k) - p.ink_ready
+        if need <= 0:
+            continue
+        if DEFS[k].type == "char" and DEFS[k].royal:
+            p.next_royal += need
+        elif DEFS[k].type == "loc":
+            p.next_loc += need
+
+
 # ------------------------------------------------------------------ engine action -> duels.ink step
 def _iid(conv, uid):
     """instanceId of a board card; None for a card that entered play during
@@ -570,7 +669,10 @@ def _text(g, a):
     if t == "play":
         _, k, mode, arg, target = a
         m = {"ink": "", "sing": f"（{n(arg)}が歌う）", "shift": f"（{n(arg)}にシフト）",
-             "belle": f"（{n(arg)}を退場させて）", "scrooge": "（アイテム4つをエグザートして）"}[mode]
+             "belle": f"（{n(arg)}を退場させて）", "scrooge": "（アイテム4つをエグザートして）",
+             "together": ""}[mode]
+        if mode == "together":
+            m = "（" + "・".join(n(u) for u in arg) + "が合唱）"
         tg = ""
         if target is not None and mode != "shift":
             tg = (f" 対象:{n(target[0])}→{n(target[1])}" if isinstance(target, tuple) else f" 対象:{n(target)}")
@@ -585,7 +687,12 @@ def _text(g, a):
         return f"移動: {n(a[1])} → {n(a[2])}"
     if t == "act":
         _, _, it = g.find(a[1])
-        tg = "" if a[2] is None else (f" 対象:{jp(a[2])}" if isinstance(a[2], str) else f" 対象:{n(a[2])}")
+        if a[2] is None:
+            tg = ""
+        elif isinstance(a[2], tuple):       # a location's ability: character there -> other location
+            tg = f" 対象:{n(a[2][0])}→{n(a[2][1])}"
+        else:
+            tg = f" 対象:{jp(a[2])}" if isinstance(a[2], str) else f" 対象:{n(a[2])}"
         return f"起動: {n(a[1])}{tg}"
     if t == "end":
         return "ターン終了"
@@ -637,6 +744,11 @@ def step_info(g, conv, a, hand):
         if mode == "sing":
             act["singerInstanceIds"] = [_iid(conv, arg)]
             out.update(op="歌う", how="歌の札を、歌い手のキャラの上へドラッグ", **_ref(g, conv, arg, "singer"))
+        elif mode == "together":
+            act["singerInstanceIds"] = [_iid(conv, u) for u in arg]
+            out.update(op="合唱", how="歌の札をプレイし、歌い手のキャラを全員選ぶ（合計コストが歌のコスト以上）",
+                       singers=[_uname(g, u) for u in arg], singerInstanceIds=act["singerInstanceIds"],
+                       singerKeys=[g.find(u)[2].key for u in arg])
         elif mode == "shift":
             act["shiftTargetInstanceId"] = _iid(conv, arg)
             out.update(op="シフト", how="手札の札を、シフト先（場の同名キャラ）の上へドラッグ",
@@ -675,7 +787,16 @@ def step_info(g, conv, a, hand):
         _, _, it = g.find(iu)
         act = {"type": "ACTIVATE_ABILITY", "cardInstanceId": _iid(conv, iu)}
         out.update(op="起動", **_ref(g, conv, iu, "card"))
-        if it is not None and it.key == "quill":
+        if isinstance(tgt, tuple):          # location: character there -> another location
+            out.update(_ref(g, conv, tgt[0], "target"))
+            out.update(_ref(g, conv, tgt[1], "location"))
+            act["cardInstanceId"] = _iid(conv, iu)
+            act["targetCharacterInstanceId"] = _iid(conv, tgt[0])                     # unverified
+            act["targetLocationInstanceId"] = _iid(conv, tgt[1])                      # unverified
+            out["how"] = "ロケーションの能力を起動 → そこにいる自分のキャラ → 移動先のロケーション"
+        elif it is not None and it.key == "balloons":
+            out["note"] = "3インク: このアイテムを手札に戻す"
+        elif it is not None and it.key == "quill":
             hid = hand.take(tgt)
             out.update(target=label(tgt), targetInstanceId=hid, targetKey=tgt, note="手札のこの札をインクにする")
             act["targetCardInstanceId"] = hid                                         # unverified
@@ -704,7 +825,8 @@ def step_info(g, conv, a, hand):
             else:
                 out.update(_ref(g, conv, t2, "target"))
         elif isinstance(v, str) and v in DEFS:  # a card by name (discard, hand, looked-at cards)
-            src = hand.discard(v) if kind in ("maxgoof", "return_item") else None
+            src = (hand.discard(v) if kind in ("maxgoof", "return_item", "return_cheap", "minnie")
+                   else hand.take(v) if kind == "discard" else None)
             out.update(target=label(v), targetInstanceId=src, targetKey=v)
         out["text"] = f"選択: {out['choice']}"
     missing = [f for f in out if f.endswith("InstanceId") and out[f] is None]
@@ -732,16 +854,41 @@ PROMPT_TEXT = {
     "search": "デッキの上を見て、アイテム1枚を手札に加えてよい",
     "return_item": "捨て札のアイテム1枚を手札に戻してよい",
     "scar_ready": "スカー: 相手キャラを退場させた → レディにしてよい（このターンはクエスト不可）",
+    # Amber/Emerald
+    "return_cheap": "レディ（ミス・パーク・アベニュー）: 捨て札のコスト2以下のキャラを2枚まで手札に戻してよい",
+    "bobby": "ボビー（出たとき）: 1枚引いてよい → その後1枚捨てる",
+    "tramp_draw": "トランプ（ストリート・スマート）: ほかの自分のキャラの数だけ引いてよい → 同じ数を捨てる",
+    "discard": "手札を1枚捨てる",
+    "finnick": "フィニック（出たとき）: 2インク払って、強さ2以下の相手キャラ1体を手札に戻してよい",
+    "kit": "キット（出たとき）: 強さ2以下の相手キャラ1体を手札に戻してよい",
+    "lilo": "リロ（ターン開始時）: 捨て札のリロをコストを払ってエグザート状態でプレイしてよい",
+    "tramp_pump": "トランプ（エンタープライジング）: 自分のキャラ1体を、ほかの自分のキャラの数だけ強さ+（このターン）",
+    "ursula_pick": "アースラ（公開した手札）: 相手の歌1枚を選んで捨てさせる",
+    # Amber/Ruby
+    "rapunzel": "ラプンツェル（出たとき）: 自分のキャラ1体のダメージを3まで取り除き、その数だけ引いてよい",
+    "islands": "デッキからロケーション1枚を手札に加える（その後デッキをシャッフル）",
+    "minnie": "ミニー（インクに置いたとき・ターン1回）: 捨て札のロケーション1枚を手札に戻してよい",
+    "balloons": "バンチ・オブ・バルーン: どのロケーションに置くか選ぶ",
+    "finish": "シュガー・ラッシュ・スピードウェイ（ゴール）: 別のロケーションから移動してきた → 退場させてロア+3・3枚引いてよい",
 }
 
 
 def _choice_text(g, conv, kind, v, hand):
     if v is None:
         return "対象なしで解決（ロア+1、1枚引く）" if kind == "elinor" else "使わない（断る）"
-    if kind in ("maxgoof", "tamatoa_play", "search", "return_item"):
+    if kind in ("maxgoof", "tamatoa_play", "search", "return_item", "return_cheap", "discard",
+                "ursula_pick", "islands", "minnie"):
         return label(v)
     if kind == "maurice":
         return "1インク払って引く"
+    if kind == "bobby":
+        return "1枚引く（その後1枚捨てる）"
+    if kind == "tramp_draw":
+        return "引く（同じ数を捨てる）"
+    if kind == "lilo":
+        return "リロをプレイする"
+    if kind == "finish":
+        return "退場させる（ロア+3、3枚引く）"
     if kind == "scar_ready":
         return "レディにする"
     if kind == "ursula_replay":
@@ -758,11 +905,11 @@ def _nid(g, conv, uid):
 
 
 # ------------------------------------------------------------------ legality check vs availableActions
-def check(state):
+def check(state, opp_hint=None):
     """Differences between the engine's legal moves and duels.ink's
     availableActions, for my main phase. Returns a list of strings."""
     st = compact(state)
-    conv = to_engine(st)
+    conv = to_engine(st, opp_hint=opp_hint)
     g = conv.g
     pm = conv.me
     out = list(conv.warnings)

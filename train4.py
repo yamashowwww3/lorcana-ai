@@ -1,0 +1,106 @@
+"""Training of the four-deck model (Model4) on games recorded by play4.
+
+  python train4.py OUT GLOB [GLOB...] [--init MODEL] [--epochs 4]
+
+Value net: every recorded position of every deck and matchup, labelled
+with the game result of the player to judge (and a little of the lore
+margin, margin_w). Mulligan net: the recorded mulligans (kept cards,
+matchup, who starts) -> won or lost.
+"""
+import argparse
+import glob
+import json
+import os
+import zlib
+
+import numpy as np
+
+from features4 import MULL4_DIM, mull_feat4
+from model4 import Model4
+from train_v2 import fit
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def label(win, margin, margin_w):
+    return ((1 - margin_w) * win + margin_w * np.clip((margin + 20) / 40, 0, 1)).astype(np.float32)
+
+
+def split(files, val_frac=0.1, val_only=None):
+    """A file is a validation file for good, by a hash of its path; with
+    val_only, only files whose path contains it can be (new games)."""
+    k = max(2, round(1 / val_frac))
+
+    def is_val(f):
+        if val_only and val_only not in os.path.abspath(f):
+            return False
+        return zlib.crc32(os.path.relpath(f, HERE).encode()) % k == 0
+    return [f for f in files if not is_val(f)], [f for f in files if is_val(f)]
+
+
+def load(files, margin_w):
+    X, y = [], []
+    for f in files:
+        z = np.load(f)
+        if len(z["win"]) == 0:
+            continue
+        X.append(z["X"])
+        y.append(label(z["win"], z["margin"], margin_w))
+    if not X:
+        return None, None
+    return np.concatenate(X), np.concatenate(y)
+
+
+def load_mulls(files):
+    X, y = [], []
+    for f in files:
+        js = f[:-4] + ".json" if f.endswith(".npz") else f
+        if not os.path.exists(js):
+            continue
+        for s_me, s_op, hand, put, first, won, _rnd in json.load(open(js)).get("mulls", []):
+            X.append(mull_feat4(s_me, s_op, hand, put, first))
+            y.append(won)
+    if not X:
+        return None, None
+    return np.asarray(X, np.float32), np.asarray(y, np.float32)
+
+
+def train(model, files, epochs=4, lr=1e-3, lr_min=1e-4, l2=1e-4, margin_w=0.0, val_only=None, seed=0,
+          keep_start=False, log=print, mull=True):
+    tf, vf = split(sorted(files), val_only=val_only)
+    X, y = load(tf, margin_w)
+    Xv, yv = load(vf, margin_w) if vf else (None, None)
+    log(f"value: {len(y)} train positions, {0 if yv is None else len(yv)} validation ({len(tf)}+{len(vf)} files)")
+    v = fit(model.net, X, y, Xv, yv, epochs=epochs, lr=lr, lr_min=lr_min, l2=l2, seed=seed, log=log,
+            keep_start=keep_start)
+    del X, Xv
+    vm = None
+    if mull:
+        mX, my = load_mulls(tf)
+        mXv, myv = load_mulls(vf) if vf else (None, None)
+        if mX is not None and len(my) > 200:
+            log(f"mulligan: {len(my)} train, {0 if myv is None else len(myv)} validation")
+            vm = fit(model.mnet, mX, my, mXv, myv, epochs=max(4, epochs * 2), lr=lr, lr_min=lr_min, l2=l2,
+                     bs=256, seed=seed, log=log, keep_start=keep_start)
+    return v, vm
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("globs", nargs="+")
+    ap.add_argument("--init", default="")
+    ap.add_argument("--epochs", type=int, default=4)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--margin-w", type=float, default=0.0)
+    ap.add_argument("--h", default="256,128")
+    args = ap.parse_args()
+    files = sorted({f for g in args.globs for f in glob.glob(g)})
+    model = Model4.load(args.init) if args.init else Model4.new(*(int(x) for x in args.h.split(",")))
+    v, vm = train(model, files, epochs=args.epochs, lr=args.lr, margin_w=args.margin_w)
+    model.save(args.out, val_loss=v, mull_val_loss=vm, trained_on=len(files))
+    print("saved", args.out, v, vm)
+
+
+if __name__ == "__main__":
+    main()
