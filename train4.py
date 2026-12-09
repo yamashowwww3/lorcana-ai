@@ -38,14 +38,20 @@ def split(files, val_frac=0.1, val_only=None):
     return [f for f in files if not is_val(f)], [f for f in files if is_val(f)]
 
 
-def load(files, margin_w):
+def load(files, margin_w, teacher_w=0.0):
+    """teacher_w: weight of a teacher's value (z["T"], NaN where none) in the label."""
     X, y = [], []
     for f in files:
         z = np.load(f)
         if len(z["win"]) == 0:
             continue
         X.append(z["X"])
-        y.append(label(z["win"], z["margin"], margin_w))
+        lab = label(z["win"], z["margin"], margin_w)
+        if teacher_w > 0 and "T" in z.files:
+            t = z["T"]
+            m = ~np.isnan(t)
+            lab[m] = (1 - teacher_w) * lab[m] + teacher_w * t[m]
+        y.append(lab)
     if not X:
         return None, None
     return np.concatenate(X), np.concatenate(y)
@@ -67,10 +73,10 @@ def load_mulls(files):
 
 
 def train(model, files, epochs=4, lr=1e-3, lr_min=1e-4, l2=1e-4, margin_w=0.0, val_only=None, seed=0,
-          keep_start=False, log=print, mull=True):
+          keep_start=False, log=print, mull=True, teacher_w=0.0):
     tf, vf = split(sorted(files), val_only=val_only)
-    X, y = load(tf, margin_w)
-    Xv, yv = load(vf, margin_w) if vf else (None, None)
+    X, y = load(tf, margin_w, teacher_w)
+    Xv, yv = load(vf, margin_w) if vf else (None, None)      # validation: the game results only
     log(f"value: {len(y)} train positions, {0 if yv is None else len(yv)} validation ({len(tf)}+{len(vf)} files)")
     v = fit(model.net, X, y, Xv, yv, epochs=epochs, lr=lr, lr_min=lr_min, l2=l2, seed=seed, log=log,
             keep_start=keep_start)

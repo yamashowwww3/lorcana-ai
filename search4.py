@@ -115,17 +115,21 @@ class SearchAgent4(SearchAgent2):
         return order[int(v.argmax())]
 
 
-def play_game4(agents, decks, seed=None, first=None, record=None, max_steps=4000, log=False, events=False):
+def play_game4(agents, decks, seed=None, first=None, record=None, max_steps=4000, log=False, events=False,
+               teacher=None):
     """agents: [agent of player 0, agent of player 1]; decks: (deck of
     player 0, deck of player 1). record: a featurizer; if given, the
     position after each decision is recorded for the player who decided.
     events: keep the game's event log (g.events, g.snaps) for later analysis.
+    teacher: (game, player) -> value; if given, its value of each recorded
+    position is kept in g.teacher_vals (one list per player, like samples).
     Returns (game, samples [list per player], mulligans [(player, info, opening hand,
     value at the start of its 3rd turn)])."""
     g = Game(seed=seed, first=first, log=log or events, decks=decks)
     for p in g.P:
         p.stats = {}
     samples = [[], []]
+    g.teacher_vals = [[], []]
     mulls = []
     for _ in range(2):
         pi = g.decider()
@@ -148,6 +152,8 @@ def play_game4(agents, decks, seed=None, first=None, record=None, max_steps=4000
         g.step(a)
         if record is not None and g.winner is None:
             samples[pi].append(record(g, pi))
+            if teacher is not None:
+                g.teacher_vals[pi].append(teacher(g, pi))
         n += 1
     mulls = [(pi, lm, opening, v3[pi]) for pi, lm, opening in mulls]
     return g, samples, mulls

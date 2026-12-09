@@ -66,6 +66,10 @@ def main():
     ap.add_argument("--mull", default="", help="mulligan of the AI in every game: net (default), hand (mull_hand, "
                                                "refit every generation on all recorded mulligans)")
     ap.add_argument("--mull-eps", type=float, default=0.1, help="share of random mulligans in self-play (exploration)")
+    ap.add_argument("--teacher", default=None,
+                    help="an ES/RS model (features2) whose value of each recorded ES vs RS position is kept "
+                         "as a second label (e.g. the ES/RS champion)")
+    ap.add_argument("--teacher-w", type=float, default=0.5, help="weight of the teacher's value in those labels")
     ap.add_argument("--train-min-games", type=int, default=0,
                     help="no candidate is trained until the run has this many recorded games (a net with new inputs "
                          "learns the games by heart from a few thousand)")
@@ -97,6 +101,8 @@ def main():
     def feat_jobs(jobs):
         for j in jobs:
             j["feat"] = args.feat
+            if args.teacher:
+                j["teacher"] = args.teacher
         return jobs
 
     def rel(p):
@@ -216,7 +222,8 @@ def main():
                     m = m.widen(FEAT4B)
                 ep, lr, keep = args.epochs, args.lr, False
             vloss, mloss = train(m, files, epochs=ep, lr=lr, lr_min=lr / 10, seed=gen, keep_start=keep,
-                                 log=lambda x: log("   " + x), val_only=run + os.sep)
+                                 log=lambda x: log("   " + x), val_only=run + os.sep,
+                                 teacher_w=args.teacher_w if args.teacher else 0.0)
             m.meta["gen"] = gen
             m.save(cand, val_loss=vloss, mull_val_loss=mloss)
             log(f"gen {gen}: trained on {len(files)} files, val {vloss}, mulligan val {mloss} ({time.time() - t1:.0f}s)")

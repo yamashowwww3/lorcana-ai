@@ -79,8 +79,20 @@ def run_job(job):
         from features4b import FEAT4B
         feat = FEAT4B
     keep_events = bool(out) and job.get("events", record)   # the move log of training games, for analysis
+    teacher = None
+    if record and job.get("teacher") and sorted([da, db]) == ["ES", "RS"]:
+        # an ES/RS model of the earlier loops judges each recorded ES vs RS position:
+        # a second label, steadier than the game's result (train4 --teacher-w)
+        from model import Model
+        tp = job["teacher"] if os.path.isabs(job["teacher"]) else os.path.join(HERE, job["teacher"])
+        if ("v2", tp) not in _CACHE:
+            _CACHE[("v2", tp)] = Model.load(tp)
+        tm = _CACHE[("v2", tp)]
+
+        def teacher(g, pi):
+            return float(tm.values(g.P[pi].side, pi, [g])[0])
     games = []
-    X, win, margin, turn, side, opp, first = [], [], [], [], [], [], []
+    X, win, margin, turn, side, opp, first, T = [], [], [], [], [], [], [], []
     mulls, results = [], []
     wins_a = 0
     t0 = time.time()
@@ -91,7 +103,7 @@ def run_job(job):
         agents[1 - a_seat] = make_agent(job["b"], rng)
         decks = (da, db) if a_seat == 0 else (db, da)
         g, samples, mu = play_game4(agents, decks, seed=rng.random(), first=(i // 2) % 2,
-                                    record=feat if record else None, events=keep_events)
+                                    record=feat if record else None, events=keep_events, teacher=teacher)
         if g.winner is None:
             continue
         if keep_events:
@@ -104,6 +116,8 @@ def run_job(job):
         for pi, p in enumerate(g.P):
             w = 1.0 if g.winner == pi else 0.0
             mg = p.lore - g.P[1 - pi].lore
+            tv = g.teacher_vals[pi] if teacher is not None else [float("nan")] * len(samples[pi])
+            T.extend(tv)
             for x in samples[pi]:
                 X.append(x); win.append(w); margin.append(mg); turn.append(g.turn)
                 side.append(SIDE_ID[p.side]); opp.append(SIDE_ID[g.P[1 - pi].side]); first.append(g.first == pi)
@@ -121,7 +135,8 @@ def run_job(job):
                                 X=np.asarray(X, np.float16).reshape(-1, feat.dim),
                                 win=np.asarray(win, np.float32), margin=np.asarray(margin, np.float32),
                                 turn=np.asarray(turn, np.int16), side=np.asarray(side, np.int8),
-                                opp=np.asarray(opp, np.int8), first=np.asarray(first, np.int8))
+                                opp=np.asarray(opp, np.int8), first=np.asarray(first, np.int8),
+                                **({"T": np.asarray(T, np.float32)} if teacher is not None else {}))
             os.replace(out + ".tmp.npz", out + ".npz")
         if keep_events:
             with gzip.open(out + ".ev.tmp", "wt") as f:
