@@ -340,6 +340,9 @@ def compact(game):
           "mull": game.get("mulliganState")}
     if game.get("opponentPlayRestrictions"):
         st["opp"]["restrictions"] = game["opponentPlayRestrictions"]
+    mi = game.get("mulliganInks") or {}
+    opp = next((v for k, v in mi.items() if k != "myInks" and isinstance(v, list) and v), None)
+    st["inks"] = {"me": mi.get("myInks"), "opp": opp}
     st["names"] = names
     return st
 
@@ -368,10 +371,17 @@ DECKSET = {s: set(v) for s, v in DECKS.items()}
 DEFAULT_OPP = {"ES": "RS", "RS": "ES", "AE": "AR", "AR": "AE"}
 
 
-def _side_of(keys):
+def _side_of(keys, colors=None):
     """The deck list that holds the most of these cards (None if no card).
     With a card outside the four decks: the real-world list (proxy4.meta_decks)
-    holding the most of them, registered as an engine deck."""
+    holding the most of them, registered as an engine deck.
+    colors (the deck's colours, public): the most likely list of those
+    colours given the cards seen (proxy4.archetype_odds), even before any
+    card is seen."""
+    if colors:
+        s = proxy4.guess_by_colors(keys, colors)
+        if s:
+            return proxy4.deck(s)
     if not keys:
         return None
     if any(proxy4.is_proxy(k) for k in keys):
@@ -405,17 +415,37 @@ def decks_of(st, names=None, opp_hint=None):
     before any of its cards is seen: opp_hint, else LORCANA_OPP_DECK, else
     the usual pairing (ES-RS, AE-AR)."""
     names = names if names is not None else (st.get("names") or {})
-    me, op = st["me"], st["opp"]
+    me = st["me"]
     mine = (_keys_of(me["hand"], names) + _keys_of(me["field"] + me["items"] + me["locations"], names)
             + [card_key(_dk(d), None, names) for d in me["discard"] if _dk(d)])
     my = _side_of(mine) or os.environ.get("LORCANA_MY_DECK") or "ES"
-    theirs = (_keys_of(op["field"] + op["items"] + op["locations"], names)
-              + [card_key(u, None, names) for c in op["field"] + op["items"] + op["locations"] for u in c.get("u") or [] if u]
-              + [card_key(_dk(d), None, names) for d in op["discard"] if _dk(d)]
-              + [card_key(x["d"], None, names) for x in op["inkwell"] if x.get("d")]
-              + [card_key(d, None, names) for d in (op.get("revealedHand") or []) if d])
-    opp = _side_of(theirs) or opp_hint or os.environ.get("LORCANA_OPP_DECK") or DEFAULT_OPP[my]
+    theirs = opp_seen_keys(st, names)
+    colors = opp_colors(st)
+    if not theirs and opp_hint:              # named by the player: before any card is seen
+        return my, opp_hint
+    opp = _side_of(theirs, colors) or opp_hint or os.environ.get("LORCANA_OPP_DECK") or DEFAULT_OPP[my]
     return my, opp
+
+
+def opp_seen_keys(st, names=None):
+    """Engine keys of the opponent's cards seen so far (board, cards under,
+    discard, inkwell cards shown, revealed hand)."""
+    names = names if names is not None else (st.get("names") or {})
+    op = st["opp"]
+    return (_keys_of(op["field"] + op["items"] + op["locations"], names)
+            + [card_key(u, None, names) for c in op["field"] + op["items"] + op["locations"] for u in c.get("u") or [] if u]
+            + [card_key(_dk(d), None, names) for d in op["discard"] if _dk(d)]
+            + [card_key(x["d"], None, names) for x in op["inkwell"] if x.get("d")]
+            + [card_key(d, None, names) for d in (op.get("revealedHand") or []) if d])
+
+
+def opp_colors(st):
+    """The opponent's deck colours from the state (extract.js "inks"), or
+    LORCANA_OPP_COLORS ("ruby/sapphire"); None if unknown."""
+    c = (st.get("inks") or {}).get("opp")
+    if not c and os.environ.get("LORCANA_OPP_COLORS"):
+        c = re.split(r"[/,\s]+", os.environ["LORCANA_OPP_COLORS"].strip().lower())
+    return [x for x in c if x] if c else None
 
 
 def _minus(pool, keys, conv, who):

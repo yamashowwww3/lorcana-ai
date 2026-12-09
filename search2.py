@@ -21,6 +21,7 @@ from agent import mull_candidates, mull_feat
 from engine import Game
 
 MAX_DEPTH = 30
+USE_PRUNE = True   # prune() on (off only for A/B tests)
 
 
 def det_clone(g, pi, hand=None, weights=None):
@@ -86,6 +87,81 @@ def sig(c, pi):
     )
 
 
+
+def prune(s, acts):
+    """Moves the search never makes, because waiting is never worse and the
+    value net cannot see why (it does not value next turn's choices).
+    Diablo - Devoted Herald's shift (discard an action, no ink): only onto a
+    Diablo that has already acted (the herald comes in exerted, so its draw
+    works in the opponent's turn) or that can still act this turn. Onto a
+    Diablo played this turn it gains nothing now, and next turn the action
+    to discard can be chosen with one more card drawn. Never onto another
+    herald (same card, an action lost for nothing)."""
+    if not USE_PRUNE:
+        return acts
+    out = []
+    for a in acts:
+        if a[0] == "play" and a[1] == "diablo_herald" and a[2] == "shift":
+            base = next((x for x in s.P[s.active].chars if x.uid == a[3]), None)
+            if base is not None and (base.key == "diablo_herald" or not (base.dry or base.exerted)):
+                continue
+        out.append(a)
+    return out or acts
+
+
+def idle_shift(c, pi, root_uids):
+    """A herald shifted in this turn that ends the turn ready: an action
+    was discarded for nothing that waiting would not also give."""
+    return any(x.key == "diablo_herald" and x.under and x.uid not in root_uids and not x.exerted
+               for x in c.P[pi].chars)
+
+
+def draw_first(root, pi, path):
+    """Draw first, then choose. The beam reads one imagined order of my
+    deck, so a plan "knows" its draws and puts them anywhere in the turn.
+    This moves the first part of the plan that draws (or looks at my deck)
+    as early as it can go while the turn still ends in the same position,
+    so the rest is chosen with the real card in hand.
+    Returns (path, n): n = the steps up to and including that draw
+    (len(path) if the plan draws nothing)."""
+    c = root.clone()
+    blocks = []                       # [start, stop, draws]: a move and the choices it asks for
+    for i, (_, a) in enumerate(path):
+        if c.winner is not None or c.active != pi or a not in c.legal_actions():
+            return path, len(path)
+        if not c.pending or not blocks:
+            blocks.append([i, i + 1, False])
+        else:
+            blocks[-1][1] = i + 1
+        n = len(c.P[pi].deck)
+        c.step(a)
+        if a[0] != "end" and len(c.P[pi].deck) < n:
+            blocks[-1][2] = True
+    j = next((b for b, blk in enumerate(blocks) if blk[2]), None)
+    if j is None:
+        return path, len(path)
+    if c.winner is not None:
+        return path, blocks[j][1]
+    end = sig(c, pi)
+    for b in range(j):                # the earliest place first
+        order = blocks[:b] + [blocks[j]] + blocks[b:j] + blocks[j + 1:]
+        c = root.clone()
+        new = []
+        for s0, s1, _ in order:
+            for t in range(s0, s1):
+                a = path[t][1]
+                if c.winner is not None or c.active != pi or a not in c.legal_actions():
+                    new = None
+                    break
+                new.append((sig(c, pi), a))
+                c.step(a)
+            if new is None:
+                break
+        if new is not None and c.winner is None and sig(c, pi) == end:
+            return new, sum(s1 - s0 for s0, s1, _ in order[:b + 1])
+    return path, blocks[j][1]
+
+
 def beam_turn(model, root, pi, width, want_paths=True, prior=0.0, ban=None):
     """Explore pi's turn from `root` (a determinised clone).
     Returns a list of (end_state, path) with distinct end states; path is a
@@ -102,7 +178,7 @@ def beam_turn(model, root, pi, width, want_paths=True, prior=0.0, ban=None):
         children, parent, seen = [], [], set()
         for bi, (s, path) in enumerate(beam):
             s_sig = sig(s, pi) if want_paths else None
-            acts = s.legal_actions()
+            acts = prune(s, s.legal_actions())
             if ban is not None:
                 kept = [a for a in acts if not (a[0] in ("play", "ink") and a[1] == ban)]
                 acts = kept or acts
@@ -159,7 +235,7 @@ def greedy_turn(model, c, pi_opp, use_policy=False):
     use_policy = use_policy and model.pnets is not None
     n = 0
     while c.winner is None and c.active == pi_opp and n < 200:
-        acts = c.legal_actions()
+        acts = prune(c, c.legal_actions())
         if len(acts) == 1:
             c.step(acts[0])
         else:
@@ -258,13 +334,39 @@ class SearchAgent2:
             return self.rng.choice(acts)
         return a
 
+    # draw first, then choose (see draw_first); the plan is cut after the
+    # draw so that the rest is planned again with the card actually drawn
+    draw_first = True
+    use_prune = True     # prune() and idle_shift() (see there)
+
     def evaluate_plans(self, g, pi, ban=None):
-        """Returns [(value, end_state, path)] for the candidate plans, best first."""
+        """Returns [(value, end_state, path)] for the candidate plans, best
+        first. With draw_first, each path starts with its draw where that
+        changes nothing in the imagined deal, and self.cuts[i] is the number
+        of steps of path i up to and including that draw."""
+        global USE_PRUNE
+        USE_PRUNE = self.use_prune
+        res = self._evaluate_plans(g, pi, ban)
+        if not self.draw_first:
+            self.cuts = [len(p) for _, _, p in res]
+            return res
+        out, self.cuts = [], []
+        for v, c, p in res:
+            p, n = draw_first(self.root, pi, p)
+            out.append((v, c, p))
+            self.cuts.append(n)
+        return out
+
+    def _evaluate_plans(self, g, pi, ban=None):
         self.stats["plans"] += 1
         side = g.P[pi].side
         hw = self.hand_model.weights(g, pi) if self.hand_model is not None else None
         root = det_clone(g, pi, self.hand, hw)
         uniq = beam_turn(self.model, root, pi, self.width, prior=self.prior, ban=ban)
+        root_uids = {x.uid for x in root.P[pi].chars}
+        if USE_PRUNE:
+            uniq = [u for u in uniq if not idle_shift(u[0], pi, root_uids)] or uniq
+        self.root = root
         wins = [(c, p) for c, p in uniq if c.winner == pi]
         if wins and not (self.redraw and self.dets > 0):
             return [(1.0, wins[0][0], wins[0][1])]
@@ -328,14 +430,14 @@ class SearchAgent2:
             if self.hold[0] == g.turn:
                 ban = self.hold[1]
         res = self.evaluate_plans(g, pi, ban=ban)
+        j = 0
         if self.alt_p and len(res) > 1 and self.rng.random() < self.alt_p:
-            return list(res[self.rng.randrange(1, min(3, len(res)))][2])
-        if (self.temp > 0 and len(res) > 1 and g.P[pi].turns_taken < self.explore_turns):
+            j = self.rng.randrange(1, min(3, len(res)))
+        elif (self.temp > 0 and len(res) > 1 and g.P[pi].turns_taken < self.explore_turns):
             vs = np.array([r[0] for r in res])
             w = np.exp((vs - vs.max()) / self.temp)
             j = self.rng.choices(range(len(res)), weights=w)[0]
-            return list(res[j][2])
-        return list(res[0][2])
+        return list(res[j][2])[: max(1, self.cuts[j])]
 
 
 class OnePlyAgent:

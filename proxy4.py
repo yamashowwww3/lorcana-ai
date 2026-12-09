@@ -26,6 +26,7 @@ Card data: data/cards_db.json (tools/meta_snapshot.py writes it).
 """
 import glob
 import json
+import math
 import os
 import re
 import sys
@@ -288,6 +289,76 @@ def deck_counts(side):
         if k is not None:
             c[k] += n
     return c
+
+
+ENGINE_COLORS = {"ES": ("emerald", "steel"), "RS": ("ruby", "sapphire"),
+                 "AE": ("amber", "emerald"), "AR": ("amber", "ruby")}
+
+
+def colors_of(side):
+    if side in ENGINE_COLORS:
+        return set(ENGINE_COLORS[side])
+    x = meta_by_side(side)
+    return set(x["colors"]) if x else set()
+
+
+_TWIN = {}
+
+
+def twin(side):
+    """The engine deck that is (nearly) this meta list: same colours and at
+    least 75% of the same 60 cards; None if there is none."""
+    if side in E.SIDES:
+        return side
+    if side not in _TWIN:
+        m = deck_counts(side)
+        best, best_ov = None, 0.0
+        for s in ENGINE_COLORS:
+            if s in E.DECKS and colors_of(s) == colors_of(side):
+                ov = sum(min(n, m[k]) for k, n in Counter(E.DECKS[s]).items()) / 60
+                if ov > best_ov:
+                    best, best_ov = s, ov
+        _TWIN[side] = best if best_ov >= 0.75 else None
+    return _TWIN[side]
+
+
+def archetype_odds(keys=(), colors=None, eps=0.25):
+    """How likely each meta list is, from what is public: the deck's colours
+    (shown in Lorcana) and the cards seen so far. Prior = the list's share of
+    the field; each card seen multiplies by (copies in the list + eps) / 60
+    (eps: real decks differ from the cluster's list). Returns [(side, p)],
+    most likely first."""
+    seen = Counter(keys or [])
+    cols = {c.lower() for c in colors or []}
+    out = []
+    for x in meta_decks():
+        if cols and set(x["colors"]) != cols:
+            continue
+        c = deck_counts(x["side"])
+        tot = sum(c.values()) or 60
+        lp = math.log(max(x["share"], 1e-4))
+        for k, n in seen.items():
+            lp += n * math.log((c[k] + eps) / tot)
+        out.append((x["side"], lp))
+    if not out:
+        return []
+    m = max(lp for _, lp in out)
+    z = sum(math.exp(lp - m) for _, lp in out)
+    return sorted(((sd, math.exp(lp - m) / z) for sd, lp in out), key=lambda t: -t[1])
+
+
+def guess_by_colors(keys, colors):
+    """The most likely deck given the colours (and the cards seen): its
+    engine twin when there is one that holds every card seen, else the
+    meta list (registered as an engine deck by deck())."""
+    odds = archetype_odds(keys, colors)
+    if not odds:
+        return None
+    side = odds[0][0]
+    t = twin(side)
+    if t is not None and all(k in set(E.DECKS[t]) for k in keys or []):
+        return t
+    return side
 
 
 def guess_deck(keys, sides=None):

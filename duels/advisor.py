@@ -133,8 +133,13 @@ class Advisor:
         self.v2 = is_v2((me.side, g.P[1 - pm].side))
         head = {"model": self.model_name if self.v2 else self.model4_name, "my_side": me.side,
                 "opp_side": C.proxy4.label(g.P[1 - pm].side),
+                "opp_colors": C.opp_colors(st),
                 "score": f"自分 {me.lore} - 相手 {g.P[1 - pm].lore}",
                 "warnings": conv.warnings}
+        if head["opp_colors"]:
+            seen = [k for k in C.opp_seen_keys(st)]
+            head["opp_archetypes"] = [{"deck": C.proxy4.label(s), "p": round(p, 2)}
+                                      for s, p in C.proxy4.archetype_odds(seen, head["opp_colors"])[:3]]
         px = sorted({c.key for p in g.P for c in p.chars + p.items + p.locs if C.DEFS[c.key].proxy}
                     | {k for p in g.P for k in p.discard if C.DEFS[k].proxy}
                     | {k for k in me.hand if C.DEFS[k].proxy})
@@ -415,18 +420,30 @@ class Advisor:
         uids = {v: conv.iid2uid.get(v) for v in valid}
         if any(u is None for u in uids.values()):
             return None
+        me = g.P[pm]
         states, keep = [], []
         for v in valid:
-            c = g.clone()
-            c.pending = []
-            try:
-                c._resolve_action(pm, key, uids[v])
-            except Exception:    # noqa: BLE001  (a target shape this action does not take)
-                continue
-            c.pending = []
-            states.append(c)
-            keep.append(v)
-        if len(states) < 2:
+            u = uids[v]
+            # the target as one card; else (as Touch the Sky) a pair of my
+            # character and my location, with the other half each way it can be
+            shapes = [u]
+            if any(x.uid == u for x in me.chars):
+                shapes += [(u, l.uid) for l in me.locs]
+            if any(x.uid == u for x in me.locs):
+                shapes += [(x.uid, u) for x in me.chars]
+            for t in shapes:
+                c = g.clone()
+                c.pending = []
+                try:
+                    c._resolve_action(pm, key, t)
+                except Exception:    # noqa: BLE001  (a target shape this action does not take)
+                    continue
+                c.pending = []
+                states.append(c)
+                keep.append(v)
+                if t == u:           # the one-card shape worked: no pairs to try
+                    break
+        if len(set(keep)) < 2:
             return None
         val = (self.model if self.v2 else self.model4).values(g.P[pm].side, pm, states)
         return keep[int(np.argmax(val))]

@@ -50,14 +50,18 @@ def make_agent(spec, rng):
         p = s["path"] if os.path.isabs(s["path"]) else os.path.join(HERE, s["path"])
         if ("v2", p) not in _CACHE:
             _CACHE[("v2", p)] = Model.load(p)
-        return SearchAgent2(_CACHE[("v2", p)], s["width"], s["topk"], s["dets"], opp_width=s["opp_width"],
-                            eps=s["eps"], rng=rng, explore_turns=s["explore_turns"], temp=s["temp"],
-                            mull_eps=s["mull_eps"], alt_p=s["alt_p"], hold_p=s["hold_p"])
+        ag = SearchAgent2(_CACHE[("v2", p)], s["width"], s["topk"], s["dets"], opp_width=s["opp_width"],
+                          eps=s["eps"], rng=rng, explore_turns=s["explore_turns"], temp=s["temp"],
+                          mull_eps=s["mull_eps"], alt_p=s["alt_p"], hold_p=s["hold_p"])
+        for k in ("draw_first", "use_prune"):
+            if k in s:
+                setattr(ag, k, s[k])
+        return ag
     m = get_model(s["path"])
     ag = SearchAgent4(m, s["width"], s["topk"], s["dets"], opp_width=s["opp_width"], eps=s["eps"], rng=rng,
                       explore_turns=s["explore_turns"], temp=s["temp"], mull_eps=s["mull_eps"],
                       alt_p=s["alt_p"], hold_p=s["hold_p"])
-    for k in ("mull_mode", "mull_k", "mull_top"):
+    for k in ("mull_mode", "mull_k", "mull_top", "draw_first", "use_prune"):
         if k in s:
             setattr(ag, k, s[k])
     return ag

@@ -75,6 +75,34 @@
   }
   const strip = v => JSON.parse(JSON.stringify(v == null ? null : v, (k, x) => HEAVY.has(k) ? undefined : x));
 
+  // Deck colours (public in Lorcana). game.mulliganInks = {myInks: [...]} at
+  // the mulligan; the opponent's colours are looked for under any key of
+  // mulliganInks / opponent / opponents naming inks or colours (field not
+  // confirmed yet). Kept per game, since mulliganInks may go after the mulligan.
+  const COLORS = new Set(["amber", "amethyst", "emerald", "ruby", "sapphire", "steel"]);
+  const isColors = a => Array.isArray(a) && a.length > 0 && a.length <= 2 && a.every(x => COLORS.has(String(x).toLowerCase()));
+  function findColors(o, depth) {
+    if (!o || typeof o !== "object" || depth > 3) return null;
+    for (const k of Object.keys(o)) {
+      if (/^(hand|field|items|locations|inkwell|discard|deck)$/.test(k)) continue;
+      const v = o[k];
+      if (/ink|colou?r/i.test(k) && isColors(v)) return v.map(x => String(x).toLowerCase());
+      if (v && typeof v === "object") { const r = findColors(v, depth + 1); if (r) return r; }
+    }
+    return null;
+  }
+  const inksSeen = {};
+  function inks(g) {
+    const mi = g.mulliganInks || {};
+    const prev = inksSeen[g.id] || {};
+    const me = isColors(mi.myInks) ? mi.myInks : prev.me || null;
+    let opp = null;
+    for (const k of Object.keys(mi)) if (k !== "myInks" && isColors(mi[k])) opp = mi[k];
+    opp = opp || findColors(g.opponent, 0) || findColors(g.opponents, 0) || prev.opp || null;
+    inksSeen[g.id] = { me, opp };
+    return inksSeen[g.id];
+  }
+
   window.__lorcanaState = function (asObject) {
     const g = findGame();
     if (!g) return asObject ? null : "null";
@@ -87,6 +115,7 @@
       aa: strip(g.availableActions) || {}, prompts: strip(g.pendingPrompts) || [], mull: strip(g.mulliganState),
     };
     if (g.opponentPlayRestrictions && g.opponentPlayRestrictions.length) st.opp.restrictions = g.opponentPlayRestrictions;
+    st.inks = inks(g);
     st.names = names;
     return asObject ? st : JSON.stringify(st);
   };
