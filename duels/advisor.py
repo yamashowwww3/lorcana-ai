@@ -304,6 +304,16 @@ class Advisor:
             return {**base, "say": ("解決" if ok else "断る") + f"（{AUTO[key]}）",
                     "answer": "resolve" if ok else "decline"}
         if key == "ursula_dec" and valid:        # the opponent discards a song: Be Prepared if offered
+            if not any(vkey.get(v) for v in valid):   # the opponent's hand ids are not mapped: use the revealed hand
+                rh = [C.card_key(d, None, st.get("names")) for d in ((st.get("opp") or {}).get("revealedHand") or []) if d]
+                rs = sorted({k for k in rh if k in C.DEFS and C.DEFS[k].song},
+                            key=lambda k: -C.DEFS[k].cost)
+                if len(rs) == 1 or (len(valid) == 1 and rs):
+                    vkey = {**vkey, **{v: rs[0] for v in valid}}
+                elif rs:
+                    return {**base, "say": "選ぶ: " + " > ".join(C.label(k) for k in
+                            sorted(rs, key=lambda k: (k != "be_prepared", -C.DEFS[k].cost))),
+                            "answer": "resolve"}
             songs = sorted((v for v in valid if vkey.get(v) in C.DEFS),
                            key=lambda v: -C.DEFS[vkey[v]].cost)       # else the costliest song
             bp = [v for v in valid if vkey.get(v) == "be_prepared"] or songs or valid

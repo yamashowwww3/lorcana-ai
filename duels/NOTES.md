@@ -486,3 +486,12 @@ league1/best_g02、MCP の `lorcana_advise` だけで判断。先攻、7ター�
   対象選択の途中で「能力をキャンセル」を押したら元に戻った（`canCancelInProgressAbility: true`）
 - 手札が多い（15〜20枚）と、マウスが手札に入った時点で並びが広がり、事前に測った座標が別の札になる。
   ドラッグの直前に `elementFromPoint` で札の ID を確かめ、違えば止めるようにした。ずれたドラッグは何も起きないことが多い
+
+### クラウド側の対応（2026-12-09）
+
+- 1 のシフト不一致: 原因は場所ではなく「Diablo - Devoted Herald の上に Diablo - Devoted Herald をシフト」を
+  エンジンが除外していたこと（`c.key != "diablo_herald"`）。engine.py / engine4.py ともに外した。
+  logs/ の4局すべてを `convert.check` で再生して不一致 0（4戦目は 7 状態 → 0）
+- 2 の instanceId 表示: 相手の手札 ID は変換表に無いので、`opp.revealedHand` の歌から名前を出すようにした。
+  3戦目の再生で `選ぶ: BE PREPARED（Be Prepared）` と出る。歌が複数あって決めきれないときは
+  「選ぶ: A > B」と優先順だけ出す（`choose` は付けない）

@@ -693,7 +693,7 @@ class Game:
         if k == "diablo_herald":
             actions_in_hand = {x for x in p.hand if DEFS[x].type == "action"}
             for c in p.chars:
-                if c.d.base_name == "ディアブロ" and c.key != "diablo_herald":
+                if c.d.base_name == "ディアブロ":
                     for a in actions_in_hand:
                         acts.append(("play", k, "shift", c.uid, a))
         if d.shift is not None and p.ink_ready >= self.play_cost(pi, k, shift=True):
