@@ -57,6 +57,13 @@ def main():
                     help="games per generation of the best against the ES/RS champion (ES vs RS), kept as training "
                          "data: positions where the stronger ES/RS player acts")
     ap.add_argument("--champ-train-from", type=int, default=0, help="first generation that uses --champ-train")
+    ap.add_argument("--champ-self", type=int, default=0,
+                    help="games per generation of the ES/RS champion against itself (ES vs RS), kept as training "
+                         "data: ES/RS positions as the stronger player plays them")
+    ap.add_argument("--feat", default="4", help="4 (features4) or 4b (features4 + the cards by name)")
+    ap.add_argument("--init", default="", help="the model the loop starts from (a features4 model is widened "
+                                               "to 4b, the new inputs at zero)")
+    ap.add_argument("--mull", default="", help="mulligan of the AI in every game: net (default), hand (mull_hand)")
     args = ap.parse_args()
 
     run = os.path.join(HERE, "selfplay", args.name)
@@ -76,9 +83,16 @@ def main():
 
     def spec(path, explore=False):
         s = {"path": path, "width": w, "topk": k, "dets": d, "opp_width": o}
+        if args.mull and path != "heuristic":
+            s["mull_mode"] = args.mull
         if explore:
             s.update(temp=0.03, explore_turns=3, mull_eps=0.1, alt_p=0.05, hold_p=0.05)
         return s
+
+    def feat_jobs(jobs):
+        for j in jobs:
+            j["feat"] = args.feat
+        return jobs
 
     def rel(p):
         return os.path.relpath(p, HERE)
@@ -109,7 +123,10 @@ def main():
         log(f"resume at generation {st['gen']}, best {st['best']}")
     else:
         st = {"gen": 0, "best": None, "pool": [], "history": []}
-        log("start")
+        if args.init:
+            st["best"] = args.init
+            st["pool"] = [args.init]
+        log("start" + (f" from {args.init}" if args.init else ""))
 
     while st["gen"] < args.gens:
         gen = st["gen"]
@@ -138,6 +155,13 @@ def main():
                                    seed=9400 + gen, out_prefix=os.path.join(gdir, "champtr"), record=True,
                                    pairs=[("ES", "RS"), ("RS", "ES")])
                 desc += f", {args.champ_train} vs the ES/RS champion in ES vs RS"
+            if args.champion and args.champ_self:
+                ch = dict(spec(args.champion, True), kind="v2")
+                ch.pop("mull_mode", None)
+                jobs += match_jobs(ch, ch, args.champ_self, seed=9450 + gen, out_prefix=os.path.join(gdir, "champself"),
+                                   record=True, pairs=[("ES", "RS"), ("RS", "ES")])
+                desc += f", {args.champ_self} of the ES/RS champion against itself"
+        feat_jobs(jobs)
         sp = summarize(run_jobs(jobs))
         log(f"gen {gen}: {sp['n']} games ({desc}) ({time.time() - t0:.0f}s)")
         # ------------------------------------------------ 2. train a candidate
@@ -157,6 +181,9 @@ def main():
                 ep, lr, keep = 8, 1e-3, False
             else:
                 m = Model4.load(os.path.join(HERE, st["best"]))
+                if args.feat == "4b" and m.feat.version != "4b":
+                    from features4b import FEAT4B
+                    m = m.widen(FEAT4B)
                 ep, lr, keep = args.epochs, args.lr, False
             vloss, mloss = train(m, files, epochs=ep, lr=lr, lr_min=lr / 10, seed=gen, keep_start=keep,
                                  log=lambda x: log("   " + x), val_only=run + os.sep)
@@ -166,13 +193,13 @@ def main():
         # ------------------------------------------------ 3. gate
         t2 = time.time()
         ref = st["best"] or "heuristic"
-        gj = match_jobs(spec(rel(cand)), spec(ref), args.gate_games, seed=9300 + gen,
-                        out_prefix=os.path.join(gdir, "gate"), record=True)
+        gj = feat_jobs(match_jobs(spec(rel(cand)), spec(ref), args.gate_games, seed=9300 + gen,
+                                  out_prefix=os.path.join(gdir, "gate"), record=True))
         gs = summarize(run_jobs(gj))
         if abs(gs["win_a"] - args.gate_thr) < args.gate_margin:
             log(f"gen {gen}: gate {gs['win_a']:.3f} unclear, {args.gate_games} more games")
-            gj += match_jobs(spec(rel(cand)), spec(ref), args.gate_games, seed=9350 + gen,
-                             out_prefix=os.path.join(gdir, "gate2"), record=True)
+            gj += feat_jobs(match_jobs(spec(rel(cand)), spec(ref), args.gate_games, seed=9350 + gen,
+                                       out_prefix=os.path.join(gdir, "gate2"), record=True))
             gs = summarize(run_jobs(gj))
         accept = gs["win_a"] >= args.gate_thr
         log(f"gen {gen}: gate {gs['win_a']:.3f} vs {ref} by deck {gs['by_deck']} edge {gs.get('edge')} ({time.time() - t2:.0f}s)")

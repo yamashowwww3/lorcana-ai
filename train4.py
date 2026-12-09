@@ -57,7 +57,8 @@ def load_mulls(files):
         js = f[:-4] + ".json" if f.endswith(".npz") else f
         if not os.path.exists(js):
             continue
-        for s_me, s_op, hand, put, first, won, _rnd in json.load(open(js)).get("mulls", []):
+        for m in json.load(open(js)).get("mulls", []):
+            s_me, s_op, hand, put, first, won = m[:6]
             X.append(mull_feat4(s_me, s_op, hand, put, first))
             y.append(won)
     if not X:

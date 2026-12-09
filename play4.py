@@ -74,6 +74,10 @@ def run_job(job):
     rng = random.Random(job["seed"])
     da, db = job["deck_a"], job["deck_b"]
     record = job.get("record", False)
+    feat = FEAT4
+    if job.get("feat") == "4b":              # features4 + the cards by name (features4b)
+        from features4b import FEAT4B
+        feat = FEAT4B
     keep_events = bool(out) and job.get("events", record)   # the move log of training games, for analysis
     games = []
     X, win, margin, turn, side, opp, first = [], [], [], [], [], [], []
@@ -87,7 +91,7 @@ def run_job(job):
         agents[1 - a_seat] = make_agent(job["b"], rng)
         decks = (da, db) if a_seat == 0 else (db, da)
         g, samples, mu = play_game4(agents, decks, seed=rng.random(), first=(i // 2) % 2,
-                                    record=FEAT4 if record else None, events=keep_events)
+                                    record=feat if record else None, events=keep_events)
         if g.winner is None:
             continue
         if keep_events:
@@ -103,18 +107,18 @@ def run_job(job):
             for x in samples[pi]:
                 X.append(x); win.append(w); margin.append(mg); turn.append(g.turn)
                 side.append(SIDE_ID[p.side]); opp.append(SIDE_ID[g.P[1 - pi].side]); first.append(g.first == pi)
-        for pi, lm in mu:
+        for pi, lm, opening, v3 in mu:
             if len(lm) == 5:                 # an earlier ES/RS agent: (side, hand, put, first, rnd)
                 lm = (lm[0], g.P[1 - pi].side) + tuple(lm[1:])
             s_me, s_op, hand, put, fst, rnd = lm
-            mulls.append((s_me, s_op, hand, put, fst, 1.0 if g.winner == pi else 0.0, rnd))
+            mulls.append((s_me, s_op, hand, put, fst, 1.0 if g.winner == pi else 0.0, rnd, opening, v3))
     res = {"a": job["a"], "b": job["b"], "deck_a": da, "deck_b": db, "n": len(results), "wins_a": wins_a,
            "sec": round(time.time() - t0, 1)}
     if out:
         os.makedirs(os.path.dirname(out), exist_ok=True)
         if record:
             np.savez_compressed(out + ".tmp.npz",
-                                X=np.asarray(X, np.float16).reshape(-1, FEAT4.dim),
+                                X=np.asarray(X, np.float16).reshape(-1, feat.dim),
                                 win=np.asarray(win, np.float32), margin=np.asarray(margin, np.float32),
                                 turn=np.asarray(turn, np.int16), side=np.asarray(side, np.int8),
                                 opp=np.asarray(opp, np.int8), first=np.asarray(first, np.int8))

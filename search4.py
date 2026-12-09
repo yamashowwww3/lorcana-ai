@@ -34,11 +34,28 @@ def sig4(c, pi):
 search2.sig = sig4
 
 
+_HAND = None
+
+
+def hand_model():
+    global _HAND
+    if _HAND is None:
+        from mull_hand import HandModel
+        _HAND = HandModel.load()
+    return _HAND
+
+
+def opp_mix_of(side):
+    from mull_hand import opp_mix_of as f
+    return f(side)
+
+
 class SearchAgent4(SearchAgent2):
     # mull_mode "net": the mulligan net alone picks what to put back.
     # mull_mode "value": the net's top `mull_top` choices are re-ranked by the
     # value net, on `mull_k` re-dealt starts of the game (below).
     mull_mode = "net"
+    mull_samples = 64     # mull_mode "hand": random draws per option
     mull_k = 8
     mull_top = 24
 
@@ -50,6 +67,12 @@ class SearchAgent4(SearchAgent2):
         rnd = bool(self.mull_eps and self.rng.random() < self.mull_eps)
         if rnd:
             j = self.rng.randrange(len(cands))
+        elif self.mull_mode == "hand" and me.side in hand_model().p:
+            # the hand after the mulligan judged by the opening-hand model (mull_hand)
+            res = hand_model().mulligan(me.side, hand, opp_mix_of(op.side), g.first == pi,
+                                        samples=self.mull_samples, rng=self.rng)
+            put = sorted(res[0][1])
+            j = next(i for i, c in enumerate(cands) if sorted(c) == put)
         else:
             q = self.model.mull_values(me.side, op.side, hand, cands, g.first == pi)
             j = self.mull_by_value(g, pi, cands, q) if self.mull_mode == "value" else int(q.argmax())
@@ -93,7 +116,8 @@ def play_game4(agents, decks, seed=None, first=None, record=None, max_steps=4000
     player 0, deck of player 1). record: a featurizer; if given, the
     position after each decision is recorded for the player who decided.
     events: keep the game's event log (g.events, g.snaps) for later analysis.
-    Returns (game, samples [list per player], mulligans [(player, info)])."""
+    Returns (game, samples [list per player], mulligans [(player, info, opening hand,
+    value at the start of its 3rd turn)])."""
     g = Game(seed=seed, first=first, log=log or events, decks=decks)
     for p in g.P:
         p.stats = {}
@@ -103,12 +127,17 @@ def play_game4(agents, decks, seed=None, first=None, record=None, max_steps=4000
         pi = g.decider()
         put = agents[pi].mulligan(g)
         lm = getattr(agents[pi], "last_mull", None)
-        if lm is not None:
-            mulls.append((pi, lm))
         g.do_mulligan(put)
+        if lm is not None:
+            mulls.append((pi, lm, list(g.P[pi].hand)))    # the hand after the mulligan (no draw on turn 1)
     n = 0
+    v3 = [None, None]     # each player's own value of its position at the start of its 3rd turn
     while g.winner is None and n < max_steps:
         pi = g.decider()
+        if pi == g.active and v3[pi] is None and g.P[pi].turns_taken == 3:
+            mdl = getattr(agents[pi], "model", None)
+            if mdl is not None:
+                v3[pi] = round(float(mdl.values(g.P[pi].side, pi, [g])[0]), 4)
         a = agents[pi].act(g)
         if log:
             g.logs.append(f"T{g.turn} {g.P[g.active].side} L{g.P[0].lore}-{g.P[1].lore}: {g.describe(a)}")
@@ -116,4 +145,5 @@ def play_game4(agents, decks, seed=None, first=None, record=None, max_steps=4000
         if record is not None and g.winner is None:
             samples[pi].append(record(g, pi))
         n += 1
+    mulls = [(pi, lm, opening, v3[pi]) for pi, lm, opening in mulls]
     return g, samples, mulls
