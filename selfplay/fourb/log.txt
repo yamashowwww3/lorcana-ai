@@ -64,3 +64,21 @@
 21:13:26 gen 2: gate 0.490 vs checkpoints/fourb/best_g01.npz by deck {'ES': 0.45, 'RS': 0.41, 'AE': 0.532, 'AR': 0.568} edge {'ES': 0.49, 'RS': 0.508, 'AE': 0.479, 'AR': 0.484} (2089s)
 21:13:26 gen 2: keep checkpoints/fourb/best_g01.npz
 21:13:40 resume at generation 3, best checkpoints/fourb/best_g01.npz
+21:43:36 gen 3: 1699 games (1200 self-play (AR-ES/AR-RS/AR-AE/AE-ES/AE-RS/AE-AR twice as often), 200 vs checkpoints/four/best_g05.npz, heuristic, 160 vs the ES/RS champion in ES vs RS, 160 of the ES/RS champion against itself) (1797s)
+21:43:43    mulligan ES: {'n_train': 25000, 'n_val': 2979, 'val_logloss': 0.6608104876226172, 'val_logloss_base': 0.6730066565488478, 'train_logloss': 0.6552025887884686}
+21:43:51    mulligan RS: {'n_train': 27028, 'n_val': 3186, 'val_logloss': 0.6467960197732362, 'val_logloss_base': 0.655444264448151, 'train_logloss': 0.6284504842282839}
+21:43:57    mulligan AE: {'n_train': 22878, 'n_val': 2492, 'val_logloss': 0.6453006500373503, 'val_logloss_base': 0.6515016922486406, 'train_logloss': 0.6505637524549062}
+21:44:03    mulligan AR: {'n_train': 22972, 'n_val': 2359, 'val_logloss': 0.6382912346353137, 'val_logloss_base': 0.653097730148464, 'train_logloss': 0.618059094863129}
+21:44:04 gen 3: opening-hand model refit, held-out log-loss ES 0.6608/0.6730, RS 0.6468/0.6554, AE 0.6453/0.6515, AR 0.6383/0.6531
+21:44:14    value: 881229 train positions, 93591 validation (994+110 files)
+21:44:15      start val 0.3933109641075134
+21:45:34      epoch 1: train 0.3187 val 0.39121366450986916 (79s)
+21:46:57      epoch 2: train 0.2920 val 0.3974880432253399 (83s)
+21:46:57    mulligan: 18074 train, 1920 validation
+21:46:57      start val 0.6449135541915894
+21:46:57      epoch 1: train 0.6580 val 0.6440147014544693 (0s)
+21:46:57      epoch 2: train 0.6563 val 0.643535359195969 (0s)
+21:46:57      epoch 3: train 0.6551 val 0.6430644405538518 (0s)
+21:46:57      epoch 4: train 0.6542 val 0.6429045710917376 (0s)
+21:46:57 gen 3: trained on 1104 files, val 0.39121366450986916, mulligan val 0.6429045710917376 (173s)
+22:01:24 gen 3: gate 0.517 unclear, 800 more games
