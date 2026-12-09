@@ -22,7 +22,7 @@ import os
 import subprocess
 import time
 
-from play4 import match_jobs, run_jobs, summarize
+from play4 import match_jobs, pairings, run_jobs, summarize
 from model4 import Model4
 from train4 import train
 
@@ -49,6 +49,10 @@ def main():
     ap.add_argument("--lr", type=float, default=5e-4)
     ap.add_argument("--search", default="8,4,3,0")
     ap.add_argument("--push", type=int, default=1)
+    ap.add_argument("--heavy", default="",
+                    help="deck pairings A-B played twice as often in self-play (unfavorable matchups, so the "
+                         "underdog's rare wins are seen more), e.g. RS-AR,AR-RS,RS-AE,AE-RS")
+    ap.add_argument("--heavy-from", type=int, default=0, help="first generation that uses --heavy")
     args = ap.parse_args()
 
     run = os.path.join(HERE, "selfplay", args.name)
@@ -115,13 +119,16 @@ def main():
                               record=True)
             desc = f"{args.boot_games} heuristic-search games"
         else:
+            heavy = [tuple(p.split("-")) for p in args.heavy.split(",") if p] if gen >= args.heavy_from else []
             jobs = match_jobs(spec(st["best"], True), spec(st["best"], True), args.self_games, seed=9100 + gen,
-                              out_prefix=os.path.join(gdir, "self"), record=True)
+                              out_prefix=os.path.join(gdir, "self"), record=True,
+                              pairs=pairings() + heavy if heavy else None)
             opps = [p for p in st["pool"] if p != st["best"]][-3:] + ["heuristic"]
             for j, op in enumerate(opps):
                 jobs += match_jobs(spec(st["best"], True), spec(op), args.pool_games // len(opps),
                                    seed=9200 + gen * 10 + j, out_prefix=os.path.join(gdir, f"pool{j}"), record=True)
-            desc = f"{args.self_games} self-play, {args.pool_games} vs " + ", ".join(opps)
+            desc = (f"{args.self_games} self-play" + (f" ({'/'.join('-'.join(p) for p in heavy)} twice as often)"
+                                                       if heavy else "") + f", {args.pool_games} vs " + ", ".join(opps))
         sp = summarize(run_jobs(jobs))
         log(f"gen {gen}: {sp['n']} games ({desc}) ({time.time() - t0:.0f}s)")
         # ------------------------------------------------ 2. train a candidate

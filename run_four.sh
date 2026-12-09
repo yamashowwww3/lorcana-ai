@@ -13,5 +13,5 @@ if pgrep -f "league.py --name league1" > /dev/null; then
   log "league1: paused after generation $G (the CPU goes to the four-deck loop)"
 fi
 grep -q "four: start" $L || log "four: start"
-python3 loop4.py --name four --gens 12 >> selfplay/four.out 2>&1 || { log "four: FAILED"; exit 1; }
+python3 loop4.py --name four --gens 12 --heavy RS-AR,AR-RS,RS-AE,AE-RS --heavy-from 4 >> selfplay/four.out 2>&1 || { log "four: FAILED"; exit 1; }
 log "four: DONE"
