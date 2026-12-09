@@ -98,6 +98,8 @@ claude mcp add lorcana -- py duels/mcp_server.py
 - 効果を計算できない選択（代理カードの効果で自分のキャラを選ばされる等）は、その札が場から消えたと仮定して
   一番損の小さい候補を `choose` に出す（`guess: true`、推定）。
 - カード一覧と環境のデッキは `python tools/meta_snapshot.py` で取り直せる（週に一度が目安）。
+- 自分のデッキは `data/decklists/<ES|RS|AE|AR>.txt` をそのまま duels.ink の「デッキリストをインポート」に貼る
+  （エンジンのリストと同じ。70枚すべて日本語Core で使える）。ランク戦（日本語BO1）は日本語Core 形式。
 - 使うモデル: ES 対 RS は従来の ES/RS 専用モデル（`checkpoints/current.txt`）。それ以外の組み合わせは
   4デッキ共通モデル（`checkpoints/current4.txt`、無ければ 4デッキ学習ループの最良、それも無ければヒューリスティック）。
   `lorcana_status` の `model_four_decks` で確認できる。
