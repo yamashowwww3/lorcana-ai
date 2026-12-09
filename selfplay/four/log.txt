@@ -177,3 +177,6 @@
 07:51:03      epoch 5: train 0.6491 val 0.6413594106082016 (0s)
 07:51:03      epoch 6: train 0.6486 val 0.6413842630314412 (0s)
 07:51:03 gen 7: trained on 900 files, val 0.4103093846679986, mulligan val 0.6413594106082016 (141s)
+08:11:16 gen 7: gate 0.523 unclear, 800 more games
+08:30:23 gen 7: gate 0.504 vs checkpoints/four/best_g05.npz by deck {'ES': 0.415, 'RS': 0.45, 'AE': 0.58, 'AR': 0.573} edge {'ES': 0.486, 'RS': 0.514, 'AE': 0.496, 'AR': 0.522} (2360s)
+08:30:23 gen 7: keep checkpoints/four/best_g05.npz
