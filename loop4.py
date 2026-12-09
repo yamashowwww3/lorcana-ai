@@ -151,7 +151,7 @@ def main():
                              out_prefix=os.path.join(gdir, "gate2"), record=True)
             gs = summarize(run_jobs(gj))
         accept = gs["win_a"] >= args.gate_thr
-        log(f"gen {gen}: gate {gs['win_a']:.3f} vs {ref} by deck {gs['by_deck']} ({time.time() - t2:.0f}s)")
+        log(f"gen {gen}: gate {gs['win_a']:.3f} vs {ref} by deck {gs['by_deck']} edge {gs.get('edge')} ({time.time() - t2:.0f}s)")
         if accept:
             best = os.path.join(ckd, f"best_g{gen:02d}.npz")
             os.replace(cand, best)
@@ -167,7 +167,7 @@ def main():
             bj = match_jobs(spec(st["best"]), spec("heuristic"), args.bench_games, seed=9500,
                             out_prefix=os.path.join(gdir, "bench"))
             bench = summarize(run_jobs(bj))
-            log(f"gen {gen}: benchmark vs heuristic {bench['win_a']:.3f} by deck {bench['by_deck']} "
+            log(f"gen {gen}: benchmark vs heuristic {bench['win_a']:.3f} by deck {bench['by_deck']} edge {bench.get('edge')} "
                 f"({time.time() - t3:.0f}s)")
             if args.champion and args.champ_games:
                 t4 = time.time()

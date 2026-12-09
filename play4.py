@@ -153,6 +153,17 @@ def summarize(results):
         d[0] += r["wins_a"]; d[1] += r["n"]
         p = by_pair.setdefault(f"{r['deck_a']}-{r['deck_b']}", [0, 0])
         p[0] += r["wins_a"]; p[1] += r["n"]
+    rate = {k: v[0] / v[1] for k, v in by_pair.items() if v[1]}
+    # by_deck mixes model strength with how good the deck is in its matchups. edge
+    # cancels the matchup: for each deck D, the mean over opponents E of the two
+    # seatings A-as-D vs B-as-E and A-as-E vs B-as-D (the mirror counts once).
+    edge = {}
+    for d in by_deck:
+        vals = [(rate[f"{d}-{e}"] + rate[f"{e}-{d}"]) / 2 for e in by_deck
+                if f"{d}-{e}" in rate and f"{e}-{d}" in rate]
+        if vals:
+            edge[d] = round(sum(vals) / len(vals), 3)
     return {"n": n, "win_a": w / n if n else None,
             "by_deck": {k: round(v[0] / v[1], 3) for k, v in by_deck.items() if v[1]},
-            "by_pair": {k: round(v[0] / v[1], 3) for k, v in by_pair.items() if v[1]}}
+            "edge": edge,
+            "by_pair": {k: round(v, 3) for k, v in rate.items()}}
