@@ -1,0 +1,25 @@
+{
+ "a": {
+  "ink_keep": [
+   "muses"
+  ]
+ },
+ "b": {},
+ "model": "checkpoints/fourb/best_g09nd.npz",
+ "four": {
+  "n": 800,
+  "win_a": 0.49,
+  "by_deck": {
+   "ES": 0.485,
+   "AE": 0.495
+  },
+  "edge": {
+   "ES": 0.49,
+   "AE": 0.49
+  },
+  "by_pair": {
+   "ES-AE": 0.485,
+   "AE-ES": 0.495
+  }
+ }
+}
