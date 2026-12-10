@@ -26,6 +26,7 @@ def main():
     ap.add_argument("--champion", default="checkpoints/league1/best_g02.npz")
     ap.add_argument("--search", default="8,4,3,0")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=71, help="another seed: new deals, for a second batch of an A/B")
     args = ap.parse_args()
     w, k, d, o = (int(x) for x in args.search.split(","))
     base = {"width": w, "topk": k, "dets": d, "opp_width": o}
@@ -35,7 +36,7 @@ def main():
     rep = {"a": ea, "b": eb, "model": args.model}
     if args.n:
         sa, sb = {**base, "path": args.model, **ea}, {**base, "path": args.model, **eb}
-        jobs = match_jobs(sa, sb, args.n, seed=71, out_prefix=os.path.join(out, "four"))
+        jobs = match_jobs(sa, sb, args.n, seed=args.seed, out_prefix=os.path.join(out, "four"))
         res = run_jobs(jobs, args.workers, log=lambda r: print(r["deck_a"], r["deck_b"], r["wins_a"], "/", r["n"], flush=True))
         rep["four"] = summarize(res)
     if args.champ:
