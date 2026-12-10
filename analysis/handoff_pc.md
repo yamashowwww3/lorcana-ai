@@ -30,7 +30,7 @@ ES・RS・AR・AE の4デッキすべてを、ES/RS専用の旧最強AI（checkp
 ## 今の状態
 
 - **duels のアドバイザー**
-  - 4デッキ用のモデルは `checkpoints/current4.txt` の checkpoints/fourb/best_g03.npz。
+  - 4デッキ用のモデルは `checkpoints/current4.txt` の checkpoints/fourb/best_g05.npz（12/10 に g03 から差し替え。保存済みの517局面はすべて答えられた）。
   - 検索の既定は 12,6,6,0。
   - 新しいモデルに差し替えたら、`python3 tools/replay_advisor.py` で、保存済みの対戦ログに全部答えられるか確かめる。
 - **fourb ループ**
@@ -39,9 +39,8 @@ ES・RS・AR・AE の4デッキすべてを、ES/RS専用の旧最強AI（checkp
   - 学習時のメモリは最大 9GB ほど。足りなければ `--max-files 600` を足す（4.5GB ほど）。
   - 自己対戦のデータ（selfplay/fourb）はクラウドに置いてきたので、PCでは集め直しになる。
   - これまでの結果は analysis/fourb_log.txt にある。
-    - 世代1と世代3が昇格した。
-    - 世代3の物差しは 31%。
-    - 世代5 は蒸留入りで、入れ替え戦の途中で引っ越した。
+    - 世代1・世代3・世代5が昇格した。
+    - 物差しは、世代3で 31%、世代5で 41%。世代5は蒸留入りで、入れ替え戦は 56.4%。
 - **マリガン**
   - ユーザーの指針を mull_guide.py に入れた。`guide`（指針どおり）と `hand_guide`（指針を守る範囲でAIが選ぶ）の2つ。
   - 今のAIのマリガンとの比較（各800戦）は途中で止めた。結果がまだなら、PCでやり直す。
