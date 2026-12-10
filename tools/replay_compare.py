@@ -352,9 +352,9 @@ def main():
         for i, (f, res) in enumerate(pool.imap_unordered(_job, jobs)):
             cf.write(json.dumps({"file": os.path.basename(f), "res": res}, ensure_ascii=False) + "\n"); cf.flush()
             add(res)
-            if i % 20 == 0:
+            if i % 20 == 0:             # interim reports beside the cache (outside the repository)
                 print(i, "/", len(jobs), dict(games), flush=True)
-                report(compare(rows), games, out_md, out_json)
+                report(compare(rows), games, cache + ".md", cache + ".json")
     report(compare(rows), games, out_md, out_json)
     print("done", dict(games), len(rows))
 
