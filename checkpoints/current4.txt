@@ -1,1 +1,1 @@
-checkpoints/fourb/best_g05.npz
+checkpoints/fourb/best_g07.npz

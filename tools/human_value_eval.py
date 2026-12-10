@@ -109,6 +109,25 @@ def main():
     L += ["", "デッキ別の対数損失:", "", "| 予測 | " + " | ".join(sorted(games)) + " |", "|---|" + "---|" * len(games)]
     for k, r in out["models"].items():
         L.append(f"| {k} | " + " | ".join(f"{r[s]['logloss']:.3f}" for s in sorted(games)) + " |")
+    if ckpts:                           # calibration of the last checkpoint by turn and seat
+        ck = ckpts[-1]
+        first = [p[3][0][0].first == p[3][0][1] for p in pos]
+        L += ["", f"## 序盤の見積もり（{ck.replace('checkpoints/', '').replace('.npz', '')}、先攻・後攻別）", "",
+              "| ターン | 席 | 局面 | 予測の平均 | 実際の勝率 |", "|---|---|---|---|---|"]
+        cal = []
+        for lo, hi in ((1, 1), (2, 2), (3, 3), (4, 6), (7, 99)):
+            for fi in (True, False):
+                idx = [i for i, q in enumerate(pos) if lo <= (q[1] or 0) <= hi and first[i] == fi]
+                if not idx:
+                    continue
+                mp, my = float(np.mean([preds[ck][i] for i in idx])), float(np.mean([y[i] for i in idx]))
+                cal.append({"turns": [lo, hi], "first": fi, "n": len(idx), "pred": mp, "actual": my})
+                L.append(f"| {lo if lo == hi else f'{lo}-' + ('' if hi == 99 else str(hi))} | {'先攻' if fi else '後攻'} | "
+                         f"{len(idx)} | {mp:.3f} | {my:.3f} |")
+        out["calibration"] = {"model": ck, "rows": cal}
+        json.dump(out, open(os.path.join(ROOT, "analysis", "human_value_eval.json"), "w"), ensure_ascii=False, indent=1)
+        L += ["", "価値ネットは同じ強さの相手（自己対戦）を前提にしている。この13人がランク戦の相手より強いぶんは、"
+              "予測が実際より低く出るずれとして現れる。同じ局面で手を比べるときには影響しない。"]
     open(os.path.join(ROOT, "analysis", "human_value_eval.md"), "w", encoding="utf-8").write("\n".join(L) + "\n")
     print("\n".join(L))
 
