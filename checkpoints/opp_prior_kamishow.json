@@ -1,0 +1,94 @@
+{
+ "ruby/sapphire": {
+  "Tamatoa": 0.283,
+  "Rub/Sap Copper": 0.278,
+  "Rub/Sap Maui": 0.211,
+  "Rub/Sap Cinderella": 0.085,
+  "Rub/Sap Everything Else Is Obsolete": 0.082,
+  "Rub/Sap Maleficent": 0.062
+ },
+ "emerald/steel": {
+  "Ursula Songs": 1.0
+ },
+ "amber/emerald": {
+  "Dogs": 0.897,
+  "Amb/Eme Ariel": 0.103
+ },
+ "amber/steel": {
+  "Steelsong": 0.675,
+  "Amb/Ste Flash": 0.249,
+  "Amb/Ste Lady": 0.075
+ },
+ "amethyst/ruby": {
+  "Ame/Rub Madam Mim": 0.872,
+  "Ame/Rub Elsa's Ice Palace": 0.072,
+  "Ame/Rub Dumbo": 0.031,
+  "Ame/Rub Chernabog's Followers": 0.026
+ },
+ "sapphire/steel": {
+  "Sap/Ste Lexington": 0.366,
+  "Sap/Ste Angela": 0.214,
+  "Sap/Ste Tinker Bell": 0.117,
+  "Sap/Ste Beast": 0.103,
+  "Sap/Ste Hades": 0.09,
+  "Pawpsicles (Aggro)": 0.069,
+  "Sap/Ste Captain Hook": 0.028,
+  "Sap/Ste Boo": 0.014
+ },
+ "amber/ruby": {
+  "Amb/Rub Beast": 0.75,
+  "Amb/Rub Hercules": 0.24,
+  "Amb/Rub Miriam Mendelsohn": 0.01
+ },
+ "emerald/sapphire": {
+  "Eme/Sap Minnie Mouse": 0.421,
+  "Shift": 0.232,
+  "Pawpsicles": 0.189,
+  "Eme/Sap Signed Contract": 0.158
+ },
+ "amethyst/steel": {
+  "Banish": 0.308,
+  "Ame/Ste John Silver": 0.242,
+  "Ame/Ste Friends on the Other Side": 0.231,
+  "Ame/Ste Berlioz": 0.165,
+  "Ame/Ste Sneezy": 0.055
+ },
+ "amber/sapphire": {
+  "Amb/Sap Akood et Emuti": 0.405,
+  "Amb/Sap Daisy Duck": 0.176,
+  "Amb/Sap Develop Your Brain": 0.135,
+  "Amb/Sap Judy Hopps": 0.095,
+  "Amb/Sap Lionheart": 0.068,
+  "Amb/Sap Nick Wilde": 0.068,
+  "Amb/Sap The Horseman Strikes!": 0.041,
+  "Amb/Sap Inkrunner": 0.014
+ },
+ "amethyst/sapphire": {
+  "Ame/Sap Cinderella": 1.0
+ },
+ "emerald/ruby": {
+  "Leviathan": 0.737,
+  "Eme/Rub A Pirate's Life": 0.237,
+  "Eme/Rub Teeth and Ambitions": 0.026
+ },
+ "amethyst/emerald": {
+  "Birds": 0.906,
+  "Ame/Eme Hypnotize": 0.094
+ },
+ "amber/amethyst": {
+  "Lilo Aggro": 0.316,
+  "Amb/Ame Nani": 0.211,
+  "Amb/Ame Rafiki": 0.158,
+  "Amb/Ame Mickey Mouse": 0.105,
+  "Amb/Ame Ariel": 0.105,
+  "Amb/Ame Percy": 0.053,
+  "Amb/Ame The White Rose": 0.053
+ },
+ "ruby/steel": {
+  "Rub/Ste Tinker Bell": 0.308,
+  "Rub/Ste Mickey Mouse": 0.231,
+  "Rub/Ste RLS Legacy": 0.231,
+  "Rub/Ste Arthur": 0.154,
+  "Rub/Ste Agrabah": 0.077
+ }
+}
