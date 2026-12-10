@@ -29,6 +29,8 @@ def main():
     ap.add_argument("--seed", type=int, default=71, help="another seed: new deals, for a second batch of an A/B")
     ap.add_argument("--with-deck", default=None,
                     help="only the pairings with this deck on either side (ES-x and x-ES): a change that only touches one deck")
+    ap.add_argument("--pairs", default=None,
+                    help="only these pairings, e.g. ES-AE,AE-ES: a change that matters in one matchup")
     args = ap.parse_args()
     w, k, d, o = (int(x) for x in args.search.split(","))
     base = {"width": w, "topk": k, "dets": d, "opp_width": o}
@@ -42,6 +44,8 @@ def main():
         if args.with_deck:
             from play4 import pairings
             pairs = [p for p in pairings() if args.with_deck in p]
+        if args.pairs:
+            pairs = [tuple(x.split("-")) for x in args.pairs.split(",")]
         jobs = match_jobs(sa, sb, args.n, seed=args.seed, out_prefix=os.path.join(out, "four"), pairs=pairs)
         res = run_jobs(jobs, args.workers, log=lambda r: print(r["deck_a"], r["deck_b"], r["wins_a"], "/", r["n"], flush=True))
         rep["four"] = summarize(res)
