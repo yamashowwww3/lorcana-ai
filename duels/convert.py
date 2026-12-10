@@ -423,7 +423,7 @@ def decks_of(st, names=None, opp_hint=None):
     colors = opp_colors(st)
     if not theirs and opp_hint:              # named by the player: before any card is seen
         return my, opp_hint
-    opp = _side_of(theirs, colors) or opp_hint or os.environ.get("LORCANA_OPP_DECK") or DEFAULT_OPP[my]
+    opp = _side_of(theirs, colors) or opp_hint or os.environ.get("LORCANA_OPP_DECK") or DEFAULT_OPP.get(my, "ES")
     return my, opp
 
 
