@@ -1,12 +1,13 @@
 {
  "gen": 11,
- "best": "checkpoints/fourb/best_g07.npz",
+ "best": "checkpoints/fourb/best_g09nd.npz",
  "pool": [
   "checkpoints/four/best_g05.npz",
   "checkpoints/fourb/best_g01.npz",
   "checkpoints/fourb/best_g03.npz",
   "checkpoints/fourb/best_g05.npz",
-  "checkpoints/fourb/best_g07.npz"
+  "checkpoints/fourb/best_g07.npz",
+  "checkpoints/fourb/best_g09nd.npz"
  ],
  "history": [
   {
@@ -677,6 +678,12 @@
    "val": 0.41123059391975403,
    "mull_val": 0.6752070865308517,
    "files": 1200
+  }
+ ],
+ "notes": [
+  {
+   "at_gen": 11,
+   "note": "best set by hand to best_g09nd: gen 9's data retrained from best_g07 without the distil epoch; gate vs best_g07 0.531 (800 games, gen 9's deals; cand_g09 with distil 0.497 on the same deals), edge ES 0.535 RS 0.532 AE 0.521 AR 0.534; benchmark vs heuristic 0.875; vs the ES/RS champion 0.415 (best_g07 0.415 on the same deals). The loop runs without the distil epoch from gen 11."
   }
  ]
 }
