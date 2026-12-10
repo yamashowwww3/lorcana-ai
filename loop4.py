@@ -272,8 +272,10 @@ def main():
                               "val": vloss, "mull_val": mloss, "files": len(files)})
         st["gen"] = gen + 1
         save_state(st)
+        # a copy of the log as it stands: the live log keeps changing and stays out of git
+        shutil.copyfile(logf, os.path.join(HERE, "analysis", f"{args.name}_log.txt"))
         push(f"four-deck loop generation {gen}: gate {gs['win_a']:.3f}" + (", new best" if accept else ", best kept"),
-             [f"analysis/{args.name}_state.json", os.path.relpath(logf, HERE)] + ([st["best"]] if accept else []))
+             [f"analysis/{args.name}_state.json", f"analysis/{args.name}_log.txt"] + ([st["best"]] if accept else []))
     log("done")
 
 

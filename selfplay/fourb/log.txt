@@ -120,3 +120,4 @@
 00:06:51    mulligan AR: {'n_train': 25486, 'n_val': 2609, 'val_logloss': 0.6351101028069648, 'val_logloss_base': 0.6507807728099323, 'train_logloss': 0.6162003501908853}
 00:06:52 gen 5: opening-hand model refit, held-out log-loss ES 0.6564/0.6716, RS 0.6469/0.6559, AE 0.6471/0.6536, AR 0.6351/0.6508
 00:07:00    value: 934103 train positions, 122318 validation (1063+137 files)
+00:07:02      start val 0.41703563928604126
