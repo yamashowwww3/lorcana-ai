@@ -25,6 +25,7 @@ from search4 import SearchAgent4, play_game4
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIDE_ID = {s: i for i, s in enumerate(SIDES)}
+ENV_ID = {"SS": 4, "BM": 5}          # environment decks (envdecks4), recorded with these ids
 _CACHE = {}
 
 DEFAULT = {"width": 8, "topk": 4, "dets": 3, "opp_width": 0, "temp": 0.0, "explore_turns": 0,
@@ -78,9 +79,8 @@ def run_job(job):
     rng = random.Random(job["seed"])
     da, db = job["deck_a"], job["deck_b"]
     if da not in SIDE_ID or db not in SIDE_ID:
-        import envdecks4                     # practice opponents (Steelsong, Bounce): not recorded
+        import envdecks4                     # practice opponents (Steelsong, Bounce)
         envdecks4.ensure(da, db)
-        assert not job.get("record"), "games with environment decks are not recorded"
     record = job.get("record", False)
     feat = FEAT4
     if job.get("feat") == "4b":              # features4 + the cards by name (features4b)
@@ -128,7 +128,9 @@ def run_job(job):
             T.extend(tv)
             for x in samples[pi]:
                 X.append(x); win.append(w); margin.append(mg); turn.append(g.turn)
-                side.append(SIDE_ID[p.side]); opp.append(SIDE_ID[g.P[1 - pi].side]); first.append(g.first == pi)
+                side.append(SIDE_ID.get(p.side, ENV_ID.get(p.side, -1)))
+                opp.append(SIDE_ID.get(g.P[1 - pi].side, ENV_ID.get(g.P[1 - pi].side, -1)))
+                first.append(g.first == pi)
         for pi, lm, opening, v3 in mu:
             if len(lm) == 5:                 # an earlier ES/RS agent: (side, hand, put, first, rnd)
                 lm = (lm[0], g.P[1 - pi].side) + tuple(lm[1:])

@@ -63,6 +63,11 @@ def main():
     ap.add_argument("--champ-self", type=int, default=0,
                     help="games per generation of the ES/RS champion against itself (ES vs RS), kept as training "
                          "data: ES/RS positions as the stronger player plays them")
+    ap.add_argument("--env-games", type=int, default=0,
+                    help="games per generation of the best against itself with one of our four decks against an "
+                         "environment deck (envdecks4: Steelsong, Bounce), kept as training data: decks of the "
+                         "real-world field, not only the four")
+    ap.add_argument("--env-from", type=int, default=0, help="first generation that uses --env-games")
     ap.add_argument("--feat", default="4", help="4 (features4) or 4b (features4 + the cards by name)")
     ap.add_argument("--init", default="", help="the model the loop starts from (a features4 model is widened "
                                                "to 4b, the new inputs at zero)")
@@ -171,6 +176,13 @@ def main():
                                    seed=9400 + gen, out_prefix=os.path.join(gdir, "champtr"), record=True,
                                    pairs=[("ES", "RS"), ("RS", "ES")])
                 desc += f", {args.champ_train} vs the ES/RS champion in ES vs RS"
+            if args.env_games and gen >= args.env_from:
+                import envdecks4
+                from engine4 import SIDES as FOUR
+                envp = [(x, e) for x in FOUR for e in envdecks4.SIDES]
+                jobs += match_jobs(spec(st["best"], True), spec(st["best"], True), args.env_games,
+                                   seed=9700 + gen, out_prefix=os.path.join(gdir, "env"), record=True, pairs=envp)
+                desc += f", {args.env_games} with the environment decks"
             if args.champion and args.champ_self:
                 ch = dict(spec(args.champion, True), kind="v2")
                 ch.pop("mull_mode", None)
