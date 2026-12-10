@@ -39,22 +39,36 @@ def split(files, val_frac=0.1, val_only=None):
 
 
 def load(files, margin_w, teacher_w=0.0):
-    """teacher_w: weight of a teacher's value (z["T"], NaN where none) in the label."""
-    X, y = [], []
+    """teacher_w: weight of a teacher's value (z["T"], NaN where none) in the label.
+    The positions go straight into one array (the sizes are read first from
+    the small "win" arrays): a list of arrays plus their concatenation held
+    twice the memory, and the four-deck loop's 1,200 files are about 4.4 GB."""
+    sizes = []
     for f in files:
-        z = np.load(f)
-        if len(z["win"]) == 0:
-            continue
-        X.append(z["X"])
-        lab = label(z["win"], z["margin"], margin_w)
-        if teacher_w > 0 and "T" in z.files:
-            t = z["T"]
-            m = ~np.isnan(t)
-            lab[m] = (1 - teacher_w) * lab[m] + teacher_w * t[m]
-        y.append(lab)
-    if not X:
+        with np.load(f) as z:
+            sizes.append(len(z["win"]))
+    n = sum(sizes)
+    if n == 0:
         return None, None
-    return np.concatenate(X), np.concatenate(y)
+    X = y = None
+    i = 0
+    for f, k in zip(files, sizes):
+        if k == 0:
+            continue
+        with np.load(f) as z:
+            x = z["X"]
+            if X is None:
+                X = np.empty((n, x.shape[1]), x.dtype)
+                y = np.empty(n, np.float32)
+            X[i:i + k] = x
+            lab = label(z["win"], z["margin"], margin_w)
+            if teacher_w > 0 and "T" in z.files:
+                t = z["T"]
+                m = ~np.isnan(t)
+                lab[m] = (1 - teacher_w) * lab[m] + teacher_w * t[m]
+            y[i:i + k] = lab
+        i += k
+    return X, y
 
 
 def load_teacher(files):
