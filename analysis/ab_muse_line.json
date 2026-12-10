@@ -1,0 +1,35 @@
+{
+ "a": {
+  "ink_keep": [
+   "muses"
+  ],
+  "muse_song_bonus": 0.05
+ },
+ "b": {},
+ "model": "checkpoints/fourb/best_g09nd.npz",
+ "four": {
+  "n": 798,
+  "win_a": 0.474937343358396,
+  "by_deck": {
+   "ES": 0.445,
+   "RS": 0.456,
+   "AE": 0.526,
+   "AR": 0.561
+  },
+  "edge": {
+   "ES": 0.471,
+   "RS": 0.474,
+   "AE": 0.487,
+   "AR": 0.478
+  },
+  "by_pair": {
+   "ES-ES": 0.447,
+   "ES-RS": 0.491,
+   "ES-AE": 0.447,
+   "ES-AR": 0.395,
+   "RS-ES": 0.456,
+   "AE-ES": 0.526,
+   "AR-ES": 0.561
+  }
+ }
+}
