@@ -1,1 +1,258 @@
-{}
+{
+ "ES": {
+  "n": {
+   "skip_variant": 20,
+   "turns": 20,
+   "ink_turns": 20,
+   "play_turns": 18,
+   "play_same": 13,
+   "turn_same": 4,
+   "lost_turns": 12,
+   "turn_same_lost": 3,
+   "ink_same": 5,
+   "won_turns": 8,
+   "turn_same_won": 1,
+   "error": 3
+  },
+  "ink_pair": {
+   "diablo_spy|muses": 1,
+   "pete|paradise": 1,
+   "pete|muses": 1,
+   "diablo_spy|paradise": 1,
+   "ancient_ways|muses": 1,
+   "paradise|muses": 1,
+   "paradise|ancient_ways": 2,
+   "malicious|ursula_dec": 1,
+   "diablo_spy|ursula_dec": 1,
+   "diablo_spy|malicious": 1,
+   "touch_sky|pete": 1,
+   "touch_sky|max_goof": 1,
+   "diablo_spy|diablo_servant": 1,
+   "malicious|max_goof": 1
+  },
+  "ink_human": {
+   "diablo_spy": 5,
+   "pete": 2,
+   "ancient_ways": 1,
+   "paradise": 3,
+   "malicious": 2,
+   "touch_sky": 2
+  },
+  "ink_ai": {
+   "muses": 4,
+   "paradise": 2,
+   "ancient_ways": 2,
+   "ursula_dec": 2,
+   "malicious": 1,
+   "pete": 1,
+   "max_goof": 2,
+   "diablo_servant": 1
+  },
+  "play_both": {
+   "diablo_spy": 4,
+   "ursula_dec": 1,
+   "huntsman": 1,
+   "diablo_herald": 4,
+   "diablo_servant": 5,
+   "ursula_all": 1,
+   "paradise": 1,
+   "touch_sky": 1,
+   "pete": 2,
+   "storm": 1
+  },
+  "use": {
+   "rest|rest": 7,
+   "challenge|rest": 2,
+   "challenge|challenge": 1,
+   "challenge|quest": 1,
+   "rest|quest": 2,
+   "quest|quest": 4,
+   "quest|rest": 1
+  },
+  "use_card": {
+   "diablo_spy|challenge|rest": 1,
+   "ursula_dec|challenge|rest": 1,
+   "huntsman|challenge|quest": 1,
+   "diablo_servant|rest|quest": 1,
+   "ursula_all|rest|quest": 1,
+   "diablo_servant|quest|rest": 1
+  },
+  "chal_target_human": {
+   "px:14-148": 2,
+   "px:13-99": 2
+  },
+  "play_only_human": {
+   "muses": 1,
+   "ancient_ways": 1,
+   "diablo_herald": 1,
+   "ursula_dec": 1,
+   "touch_sky": 1,
+   "pete": 1
+  },
+  "chal_target_ai": {
+   "px:14-148": 1
+  },
+  "play_only_ai": {
+   "diablo_spy": 1,
+   "diablo_herald": 1,
+   "storm": 1
+  }
+ },
+ "AE": {
+  "n": {
+   "skip_variant": 19,
+   "error": 4,
+   "turns": 45,
+   "ink_turns": 29,
+   "ink_same": 11,
+   "play_turns": 43,
+   "play_same": 15,
+   "turn_same": 7,
+   "lost_turns": 15,
+   "turn_same_lost": 4,
+   "ink_only_ai": 5,
+   "won_turns": 30,
+   "turn_same_won": 3,
+   "ink_only_human": 2
+  },
+  "play_both": {
+   "elinor": 2,
+   "willow": 12,
+   "kida_atlantean": 5,
+   "lady_park": 2,
+   "lady_decisive": 3,
+   "ursula_dec": 2,
+   "bobby": 4,
+   "finnick": 1,
+   "tramp_street": 2,
+   "tramp_enterprising": 2,
+   "under_sea": 2,
+   "aurora": 2,
+   "mike": 3,
+   "kida_protector": 1
+  },
+  "use": {
+   "quest|quest": 43,
+   "challenge|challenge": 12,
+   "rest|quest": 10,
+   "challenge|rest": 4,
+   "rest|rest": 36,
+   "quest|challenge": 2,
+   "quest|rest": 25,
+   "rest|challenge": 6,
+   "challenge|quest": 2
+  },
+  "chal_target_human": {
+   "cinderella": 1,
+   "px:2-173": 2,
+   "px:5-205": 2,
+   "px:6-49": 2,
+   "px:3-184": 1,
+   "px:14-171": 2,
+   "px:2-46": 1,
+   "px:1-2": 1,
+   "aurora": 1,
+   "px:5-157": 2,
+   "px:13-31": 1,
+   "willow": 2
+  },
+  "chal_target_ai": {
+   "cinderella": 3,
+   "px:6-49": 2,
+   "px:3-184": 1,
+   "px:14-171": 1,
+   "px:2-46": 1,
+   "aurora": 2,
+   "px:1-2": 1,
+   "px:10-236": 6,
+   "px:5-157": 1,
+   "px:11-3": 2
+  },
+  "ink_pair": {
+   "aurora|lilo": 1,
+   "tramp_street|ursula_dec": 1,
+   "bobby|tramp_street": 2,
+   "finnick|ursula_dec": 1,
+   "finnick|tramp_enterprising": 1,
+   "px:12-90|lilo": 1,
+   "aurora|finnick": 1,
+   "finnick|lilo": 1,
+   "lilo|tramp_enterprising": 1,
+   "tramp_enterprising|lilo": 1
+  },
+  "ink_human": {
+   "aurora": 2,
+   "tramp_street": 1,
+   "bobby": 2,
+   "finnick": 3,
+   "px:12-90": 1,
+   "lilo": 1,
+   "tramp_enterprising": 1
+  },
+  "ink_ai": {
+   "lilo": 4,
+   "ursula_dec": 2,
+   "tramp_street": 2,
+   "tramp_enterprising": 2,
+   "finnick": 1
+  },
+  "play_only_human": {
+   "lilo": 3,
+   "bobby": 2,
+   "tramp_street": 6,
+   "elinor": 3,
+   "tramp_enterprising": 4,
+   "aurora": 2,
+   "lady_decisive": 3,
+   "ursula_dec": 2,
+   "mike": 2,
+   "under_sea": 1
+  },
+  "play_only_ai": {
+   "aurora": 3,
+   "kida_protector": 3,
+   "ursula_dec": 1,
+   "bobby": 3,
+   "tramp_street": 2,
+   "kida_atlantean": 1,
+   "finnick": 1,
+   "willow": 3,
+   "tramp_enterprising": 1,
+   "elinor": 2,
+   "under_sea": 1
+  },
+  "use_card": {
+   "tramp_enterprising|rest|quest": 1,
+   "lady_park|challenge|rest": 1,
+   "lady_decisive|challenge|rest": 1,
+   "bobby|quest|challenge": 1,
+   "willow|challenge|rest": 1,
+   "lady_decisive|quest|rest": 1,
+   "mike|quest|rest": 6,
+   "lilo|quest|rest": 1,
+   "tramp_enterprising|quest|rest": 1,
+   "willow|quest|rest": 6,
+   "finnick|quest|rest": 1,
+   "willow|rest|quest": 1,
+   "lady_decisive|rest|quest": 1,
+   "lady_decisive|rest|challenge": 1,
+   "ursula_dec|rest|challenge": 3,
+   "aurora|rest|challenge": 1,
+   "tramp_enterprising|rest|challenge": 1,
+   "aurora|quest|challenge": 1,
+   "bobby|challenge|quest": 2,
+   "kida_atlantean|rest|quest": 2,
+   "lilo|rest|quest": 1,
+   "kida_protector|quest|rest": 2,
+   "bobby|rest|quest": 1,
+   "bobby|quest|rest": 1,
+   "bobby|challenge|rest": 1,
+   "kida_atlantean|quest|rest": 3,
+   "tramp_street|rest|quest": 1,
+   "tramp_street|quest|rest": 2,
+   "aurora|quest|rest": 1,
+   "kida_protector|rest|quest": 1,
+   "aurora|rest|quest": 1
+  }
+ }
+}
