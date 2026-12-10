@@ -162,6 +162,19 @@ def draw_first(root, pi, path):
     return path, blocks[j][1]
 
 
+def muse_then_song(path):
+    """The plan plays the Muses and, after it, a song (whose play triggers the Muses' bounce)."""
+    from engine4 import DEFS        # the Muses exist in the four-deck engine only
+    seen = False
+    for _, a in path:
+        if a[0] == "play":
+            if a[1] == "muses":
+                seen = True
+            elif seen and a[1] in DEFS and DEFS[a[1]].song:
+                return True
+    return False
+
+
 def beam_turn(model, root, pi, width, want_paths=True, prior=0.0, ban=None, keep_ink=()):
     """Explore pi's turn from `root` (a determinised clone).
     Returns a list of (end_state, path) with distinct end states; path is a
@@ -345,6 +358,7 @@ class SearchAgent2:
     draw_first = True
     use_prune = True     # prune() and idle_shift() (see there)
     ink_keep = frozenset()   # card keys kept out of the inkwell while another card can go (beam_turn keep_ink)
+    muse_song_bonus = 0.0    # added to a plan's value when it plays the Muses and then a song in the same turn (A/B of a human line)
 
     def evaluate_plans(self, g, pi, ban=None):
         """Returns [(value, end_state, path)] for the candidate plans, best
@@ -382,9 +396,12 @@ class SearchAgent2:
                 if all(self.replay(g, pi, p, hw).winner == pi for _ in range(self.dets)):
                     return [(1.0, c, p)]
         v_end = self.model.values(side, pi, [c for c, _ in uniq])
-        order = list(np.argsort(-v_end)[: self.topk])
+        bon = np.zeros(len(uniq))
+        if self.muse_song_bonus:
+            bon = np.array([self.muse_song_bonus if muse_then_song(p) else 0.0 for _, p in uniq])
+        order = list(np.argsort(-(v_end + bon))[: self.topk])
         if len(order) == 1 or self.dets == 0:
-            return [(float(v_end[i]), uniq[i][0], uniq[i][1]) for i in order]
+            return [(float(v_end[i] + bon[i]), uniq[i][0], uniq[i][1]) for i in order]
         res = []
         for i in order:
             c0, path = uniq[i]
@@ -406,7 +423,7 @@ class SearchAgent2:
                 vals.append(c)
             vv = self.model.values(side, pi, vals)
             ve = float(np.mean(self.model.values(side, pi, ends))) if self.redraw else float(v_end[i])
-            res.append((0.7 * float(np.mean(vv)) + 0.3 * ve, c0, path))
+            res.append((0.7 * float(np.mean(vv)) + 0.3 * ve + float(bon[i]), c0, path))
         res.sort(key=lambda r: -r[0])
         return res
 

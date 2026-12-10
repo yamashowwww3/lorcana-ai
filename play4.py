@@ -66,6 +66,8 @@ def make_agent(spec, rng):
             setattr(ag, k, s[k])
     if s.get("ink_keep"):
         ag.ink_keep = frozenset(s["ink_keep"])
+    if s.get("muse_song_bonus"):
+        ag.muse_song_bonus = float(s["muse_song_bonus"])
     return ag
 
 

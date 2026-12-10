@@ -29,6 +29,7 @@ def main():
     ap.add_argument("--seed", type=int, default=71, help="another seed: new deals, for a second batch of an A/B")
     ap.add_argument("--with-deck", default=None,
                     help="only the pairings with this deck on either side (ES-x and x-ES): a change that only touches one deck")
+    ap.add_argument("--events", action="store_true", help="keep the move log of each game (<out>.ev.json.gz), to see how A played")
     ap.add_argument("--pairs", default=None,
                     help="only these pairings, e.g. ES-AE,AE-ES: a change that matters in one matchup")
     args = ap.parse_args()
@@ -47,6 +48,9 @@ def main():
         if args.pairs:
             pairs = [tuple(x.split("-")) for x in args.pairs.split(",")]
         jobs = match_jobs(sa, sb, args.n, seed=args.seed, out_prefix=os.path.join(out, "four"), pairs=pairs)
+        if args.events:
+            for j in jobs:
+                j["events"] = True
         res = run_jobs(jobs, args.workers, log=lambda r: print(r["deck_a"], r["deck_b"], r["wins_a"], "/", r["n"], flush=True))
         rep["four"] = summarize(res)
     if args.champ:
