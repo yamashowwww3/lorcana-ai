@@ -33,7 +33,7 @@ ES・RS・AR・AE の4デッキすべてを、ES/RS専用の旧最強AI（checkp
   - 学習ループ（fourb）はクラウドのセッションで動かし続ける。PC はアドバイザー専用で、ループは回さない。
   - 2時間ごとの確認・報告もクラウドのセッションで動いている。
 - **duels のアドバイザー**
-  - 4デッキ用のモデルは `checkpoints/current4.txt` の checkpoints/fourb/best_g07.npz（世代7。12/10 に g05 から差し替え。保存済みの517局面はすべて答えられた）。
+  - 4デッキ用のモデルは `checkpoints/current4.txt` の checkpoints/fourb/best_g09nd.npz（12/10 11:20 UTC に世代7から差し替え。世代9のデータで「旧最強AIの値だけで学ぶ仕上げ」を外して学習し直したもの。入れ替え戦で世代7に 53.1%、物差しは世代7と同じ 41.5%。保存済みの517局面はすべて答えられた）。PC では duels を pull してから Claude アプリを再起動し、lorcana_status で best_g09nd になっているか確かめる。
   - 検索の既定は 12,6,6,0。マリガンは hand_human（AI戦で損なし、人間の選択に近い）。
   - コードを pull したら Claude Code を開き直して MCP サーバーを起動し直す（モデルの差し替えだけなら不要だが、エンジンや変換の修正は再起動まで反映されない）。
   - `lorcana_status` の `model_four_decks` で使っているモデルを確かめられる。
