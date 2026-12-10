@@ -71,6 +71,18 @@ class SearchAgent4(SearchAgent2):
             n = self.rng.randrange(len(hand) + 1)
             same = [i for i, c in enumerate(cands) if len(c) == n]
             j = self.rng.choice(same)
+        elif self.mull_mode == "guide":
+            # a human player's guidelines alone (mull_guide)
+            from mull_guide import guide_put
+            put = sorted(guide_put(me.side, hand))
+            j = next(i for i, c in enumerate(cands) if sorted(c) == put)
+        elif self.mull_mode == "hand_guide" and me.side in hand_model().p:
+            # the opening-hand model chooses among the choices that keep to those guidelines
+            from mull_guide import guide_ok
+            res = hand_model().mulligan(me.side, hand, opp_mix_of(op.side), g.first == pi,
+                                        samples=self.mull_samples, rng=self.rng)
+            put = sorted(next((p for _, p in res if guide_ok(me.side, hand, p)), res[0][1]))
+            j = next(i for i, c in enumerate(cands) if sorted(c) == put)
         elif self.mull_mode == "hand" and me.side in hand_model().p:
             # the hand after the mulligan judged by the opening-hand model (mull_hand)
             res = hand_model().mulligan(me.side, hand, opp_mix_of(op.side), g.first == pi,
