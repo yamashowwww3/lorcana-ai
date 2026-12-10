@@ -1,5 +1,5 @@
 {
- "gen": 12,
+ "gen": 13,
  "best": "checkpoints/fourb/best_g09nd.npz",
  "pool": [
   "checkpoints/four/best_g05.npz",
@@ -720,6 +720,49 @@
    "bench": null,
    "val": 0.3853380590414979,
    "mull_val": 0.6529044738098009,
+   "files": 1200
+  },
+  {
+   "gen": 12,
+   "gate": {
+    "n": 800,
+    "win_a": 0.4925,
+    "by_deck": {
+     "ES": 0.47,
+     "RS": 0.41,
+     "AE": 0.505,
+     "AR": 0.585
+    },
+    "edge": {
+     "ES": 0.473,
+     "RS": 0.505,
+     "AE": 0.465,
+     "AR": 0.528
+    },
+    "by_pair": {
+     "ES-ES": 0.4,
+     "ES-RS": 0.54,
+     "ES-AE": 0.46,
+     "ES-AR": 0.48,
+     "RS-ES": 0.42,
+     "RS-RS": 0.52,
+     "RS-AE": 0.44,
+     "RS-AR": 0.26,
+     "AE-ES": 0.48,
+     "AE-RS": 0.56,
+     "AE-AE": 0.4,
+     "AE-AR": 0.58,
+     "AR-ES": 0.6,
+     "AR-RS": 0.78,
+     "AR-AE": 0.4,
+     "AR-AR": 0.56
+    }
+   },
+   "accept": false,
+   "best": "checkpoints/fourb/best_g09nd.npz",
+   "bench": null,
+   "val": 0.40230527260239773,
+   "mull_val": 0.6553104975041564,
    "files": 1200
   }
  ],
