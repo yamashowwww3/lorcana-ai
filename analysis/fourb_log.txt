@@ -121,3 +121,18 @@
 00:06:52 gen 5: opening-hand model refit, held-out log-loss ES 0.6564/0.6716, RS 0.6469/0.6559, AE 0.6471/0.6536, AR 0.6351/0.6508
 00:07:00    value: 934103 train positions, 122318 validation (1063+137 files)
 00:07:02      start val 0.41703563928604126
+00:08:14      epoch 1: train 0.3214 val 0.4094256677852521 (72s)
+00:09:32      epoch 2: train 0.2998 val 0.41670407214471694 (77s)
+00:09:33    distil: 191307 positions with the teacher's value as label, 26952 validation
+00:09:34      before: result loss 0.4159 on those validation positions
+00:09:34      start val 0.4224990904331207
+00:09:49      epoch 1: train 0.3978 val 0.40482874561610166 (15s)
+00:09:50      after: result loss 0.4056 on those validation positions
+00:09:52      all validation positions after distil: 0.3973446488380432
+00:09:52    mulligan: 18930 train, 2464 validation
+00:09:52      start val 0.6602082848548889
+00:09:52      epoch 1: train 0.6520 val 0.6607837917212744 (0s)
+00:09:52      epoch 2: train 0.6499 val 0.6602464359935218 (0s)
+00:09:52      epoch 3: train 0.6489 val 0.6600201170879673 (0s)
+00:09:52      epoch 4: train 0.6489 val 0.6598435979213619 (0s)
+00:09:52 gen 5: trained on 1200 files, val 0.3973446488380432, mulligan val 0.6598435979213619 (180s)
