@@ -1,0 +1,34 @@
+{
+ "a": {
+  "ink_keep": [
+   "tramp_street"
+  ]
+ },
+ "b": {},
+ "model": "checkpoints/fourb/best_g07.npz",
+ "four": {
+  "n": 798,
+  "win_a": 0.4774436090225564,
+  "by_deck": {
+   "ES": 0.447,
+   "RS": 0.298,
+   "AE": 0.566,
+   "AR": 0.333
+  },
+  "edge": {
+   "ES": 0.452,
+   "RS": 0.456,
+   "AE": 0.487,
+   "AR": 0.487
+  },
+  "by_pair": {
+   "ES-AE": 0.447,
+   "RS-AE": 0.298,
+   "AE-ES": 0.456,
+   "AE-RS": 0.614,
+   "AE-AE": 0.553,
+   "AE-AR": 0.64,
+   "AR-AE": 0.333
+  }
+ }
+}
