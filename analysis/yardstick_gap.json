@@ -1,0 +1,47 @@
+{
+ "variants": {
+  "base0": {
+   "esrs_ll": 0.3916,
+   "other_ll": 0.3902,
+   "all_ll": 0.3906
+  },
+  "base1": {
+   "esrs_ll": 0.3904,
+   "other_ll": 0.391,
+   "all_ll": 0.3909
+  },
+  "wide2": {
+   "esrs_ll": 0.389,
+   "other_ll": 0.3918,
+   "all_ll": 0.3911
+  },
+  "tw1": {
+   "esrs_ll": 0.3914,
+   "other_ll": 0.3912,
+   "all_ll": 0.3913
+  },
+  "lr6": {
+   "esrs_ll": 0.3885,
+   "other_ll": 0.4111,
+   "all_ll": 0.4054
+  },
+  "bank1": {
+   "esrs_ll": 0.39,
+   "other_ll": 0.3915,
+   "all_ll": 0.3911
+  }
+ },
+ "champion_esrs_ll": 0.3721,
+ "esrs_only_curve": {
+  "71821": 0.3931,
+  "140509": 0.3892,
+  "285573": 0.3884
+ },
+ "fresh_nets_champion_games": {
+  "positions": 156205,
+  "val_positions": 22183,
+  "champion_val_ll": 0.3670458197593689,
+  "f2": 0.41290630501249553,
+  "f4b": 0.41953407354223576
+ }
+}
