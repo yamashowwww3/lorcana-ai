@@ -1179,7 +1179,7 @@ class Game:
             self.banish(arg)
         elif mode == "scrooge":
             order = ["maurice", "coil", "orb", "pawpsicle", "dime", "basil", "inkrunner", "quill", "trap"]
-            ready = sorted([i for i in p.items if not i.exerted], key=lambda i: order.index(i.key))
+            ready = sorted([i for i in p.items if not i.exerted], key=lambda i: order.index(i.key) if i.key in order else len(order))   # stand-in items last
             for i in ready[:4]:
                 i.exerted = True
         p.lose(k)

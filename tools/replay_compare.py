@@ -26,6 +26,7 @@ LOGS = {"CARD_PLAYED": "play", "CARD_INKED": "ink", "CARD_QUEST": "quest", "CARD
 AI_OP = {"インク": "ink", "プレイ": "play", "歌う": "play", "合唱": "play", "シフト": "play",
          "プレイ（別コスト）": "play", "クエスト": "quest", "チャレンジ": "challenge", "起動": "act", "移動": "move"}
 ID = re.compile(r"^\d+-\d+$")
+PRINT = re.compile(r"^\d+[A-Z]*-[A-Z]*\d*-\d+$|^\d+-\d+$")
 MIN_OVERLAP = 0.65
 
 
@@ -77,7 +78,9 @@ def live_form(state, opp_inks):
 
     def walk(x):
         if isinstance(x, dict):
-            if isinstance(x.get("id"), str) and ID.match(x["id"]) and ("instanceId" in x or "fullName" in x):
+            # promo and special prints carry ids like "3-D23-3" or "9-P3-5": any id beside a card name counts
+            i = x.get("id")
+            if isinstance(i, str) and ((ID.match(i) and "instanceId" in x) or (PRINT.match(i) and "fullName" in x)):
                 x["definitionId"] = x["id"]
             for v in x.values():
                 walk(v)

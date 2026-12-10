@@ -459,3 +459,20 @@ def test_jebidiah_in_amber_ruby():
     assert ("quest", j.uid) not in acts(g)
     assert ("end",) not in acts(g)                  # reckless must challenge
     assert ("challenge", j.uid, t.uid) in acts(g)
+
+
+def test_scrooge_exerts_stand_in_items_too():
+    """A stand-in item (a card outside the four decks) among the items Scrooge
+    exerts: exerted after the known ones, and no error."""
+    import proxy4
+    px = proxy4.proxy("14-166")
+    g = fresh(("RS", "ES"))
+    g.P[A].ink_ready = 0
+    for k in ("orb", "coil", "maurice"):
+        put(g, A, k)
+    s = put(g, A, px)
+    g.P[A].hand.append("scrooge")
+    a = [x for x in acts(g, "play") if x[1] == "scrooge" and x[2] == "scrooge"]
+    assert a
+    g.step(a[0])
+    assert all(i.exerted for i in g.P[A].items) and s.exerted
