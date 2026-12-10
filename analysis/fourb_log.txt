@@ -136,3 +136,15 @@
 00:09:52      epoch 3: train 0.6489 val 0.6600201170879673 (0s)
 00:09:52      epoch 4: train 0.6489 val 0.6598435979213619 (0s)
 00:09:52 gen 5: trained on 1200 files, val 0.3973446488380432, mulligan val 0.6598435979213619 (180s)
+00:11:05 resume at generation 5, best checkpoints/fourb/best_g03.npz
+00:11:05 gen 5: 1940 games (1200 self-play (AR-ES/AR-RS/AR-AE/AE-ES/AE-RS/AE-AR twice as often), 200 vs checkpoints/four/best_g05.npz, checkpoints/fourb/best_g01.npz, heuristic, 160 vs the ES/RS champion in ES vs RS, 400 of the ES/RS champion against itself) (0s)
+00:11:12    mulligan ES: {'n_train': 28558, 'n_val': 3433, 'val_logloss': 0.6566461304727292, 'val_logloss_base': 0.6717208988866997, 'train_logloss': 0.6549800240137634}
+00:11:20    mulligan RS: {'n_train': 30536, 'n_val': 3590, 'val_logloss': 0.6468865582968317, 'val_logloss_base': 0.6559449731773356, 'train_logloss': 0.6308456358131312}
+00:11:25    mulligan AE: {'n_train': 25258, 'n_val': 2880, 'val_logloss': 0.647114025551536, 'val_logloss_base': 0.6535773554313582, 'train_logloss': 0.6504840822816653}
+00:11:31    mulligan AR: {'n_train': 25486, 'n_val': 2609, 'val_logloss': 0.6351101028069648, 'val_logloss_base': 0.6507807728099323, 'train_logloss': 0.6162003501908853}
+00:11:32 gen 5: opening-hand model refit, held-out log-loss ES 0.6566/0.6717, RS 0.6469/0.6559, AE 0.6471/0.6536, AR 0.6351/0.6508
+00:11:32 gen 5: already trained, checkpoints/fourb/cand_g05.npz, val 0.3973446488380432, mulligan val 0.6598435979213619
+00:38:57 gen 5: gate 0.564 vs checkpoints/fourb/best_g03.npz by deck {'ES': 0.58, 'RS': 0.47, 'AE': 0.575, 'AR': 0.63} edge {'ES': 0.58, 'RS': 0.585, 'AE': 0.547, 'AR': 0.542} (1646s)
+00:38:57 gen 5: ACCEPT checkpoints/fourb/best_g05.npz
+00:41:17 gen 5: benchmark vs heuristic 0.838 by deck {'ES': 0.85, 'RS': 0.775, 'AE': 0.875, 'AR': 0.85} edge {'ES': 0.888, 'RS': 0.875, 'AE': 0.762, 'AR': 0.825} (140s)
+00:44:30 gen 5: vs the ES/RS champion checkpoints/league1/best_g02.npz in ES vs RS: 0.410 by deck {'ES': 0.4, 'RS': 0.42} (192s)
