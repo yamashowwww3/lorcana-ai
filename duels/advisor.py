@@ -82,6 +82,25 @@ def get_model(path=None):
     return path, _MODELS[path]
 
 
+_HANDS = {}
+MULL_STRICT = True    # the four-deck mulligan never puts back an inkable card costing 2 or less
+
+
+def hand_model_for(model4_name):
+    """The opening-hand model fitted alongside that four-deck model
+    (mull_hand_gNN.json beside best_gNN.npz), else the latest one."""
+    import re
+    d, f = os.path.split(model4_name or "")
+    m = re.match(r"best_g(\d+)\.npz$", f)
+    p = os.path.join(ROOT, d, f"mull_hand_g{m.group(1)}.json") if m else None
+    if not p or not os.path.exists(p):
+        p = os.path.join(ROOT, "checkpoints", "mull_hand.json")
+    if p not in _HANDS:
+        from mull_hand import HandModel
+        _HANDS[p] = HandModel.load(p)
+    return _HANDS[p]
+
+
 def model4_path():
     f = os.path.join(ROOT, "checkpoints", "current4.txt")
     if os.path.exists(f):
@@ -193,7 +212,21 @@ class Advisor:
         if self.v2:
             q = self.model.mnets[side].predict([mull_feat(side, hand, c, first) for c in cands])
         else:
-            q = np.asarray(self.model4.mull_values(side, g.P[1 - pm].side, hand, cands, first))
+            # Four-deck matchups: the opening-hand model picks, among the put-backs that
+            # follow the human guidelines (mull_guide.py), keeping every inkable card for
+            # turns 1-2 (MULL_STRICT). Over 800 AI games each, the hand model limited by the
+            # guidelines was even with it unlimited (48.6%); the guidelines alone lost (41.8%).
+            hm = hand_model_for(self.model4_name)
+            if side in hm.p:
+                from mull_guide import guide_ok
+                from mull_hand import opp_mix_of
+                res = hm.mulligan(side, hand, opp_mix_of(g.P[1 - pm].side), first, samples=256,
+                                  rng=random.Random(0))
+                res = [r for r in res if guide_ok(side, hand, r[1], MULL_STRICT)] or res
+                cands = [sorted(p) for _, p in res]
+                q = np.asarray([v for v, _ in res])
+            else:
+                q = np.asarray(self.model4.mull_values(side, g.P[1 - pm].side, hand, cands, first))
         order = list(np.argsort(-q))
         best = cands[order[0]]
         ids = C.HandIds(conv)

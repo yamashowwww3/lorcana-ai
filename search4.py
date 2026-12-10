@@ -76,12 +76,14 @@ class SearchAgent4(SearchAgent2):
             from mull_guide import guide_put
             put = sorted(guide_put(me.side, hand))
             j = next(i for i, c in enumerate(cands) if sorted(c) == put)
-        elif self.mull_mode == "hand_guide" and me.side in hand_model().p:
+        elif self.mull_mode in ("hand_guide", "hand_strict") and me.side in hand_model().p:
             # the opening-hand model chooses among the choices that keep to those guidelines
+            # (hand_strict: and never puts back an inkable card costing 2 or less)
             from mull_guide import guide_ok
+            strict = self.mull_mode == "hand_strict"
             res = hand_model().mulligan(me.side, hand, opp_mix_of(op.side), g.first == pi,
                                         samples=self.mull_samples, rng=self.rng)
-            put = sorted(next((p for _, p in res if guide_ok(me.side, hand, p)), res[0][1]))
+            put = sorted(next((p for _, p in res if guide_ok(me.side, hand, p, strict)), res[0][1]))
             j = next(i for i, c in enumerate(cands) if sorted(c) == put)
         elif self.mull_mode == "hand" and me.side in hand_model().p:
             # the hand after the mulligan judged by the opening-hand model (mull_hand)

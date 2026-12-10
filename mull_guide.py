@@ -17,7 +17,8 @@ Two uses:
                                      kept when the hand has inkable cards enough)
   guide_ok(side, hand, put)          whether a choice keeps to the rules, so that
                                      the opening-hand model can choose among the
-                                     choices that do (SearchAgent4 mull_mode "hand_guide")
+                                     choices that do (SearchAgent4 mull_mode "hand_guide";
+                                     "hand_strict" also never puts back a cheap inkable card)
 """
 from collections import Counter
 
@@ -37,8 +38,11 @@ def cost(k):
     return E.DEFS[k].cost
 
 
-def guide_ok(side, hand, put):
-    """Whether putting back `put` from `hand` keeps to the four rules."""
+def guide_ok(side, hand, put, strict=False):
+    """Whether putting back `put` from `hand` keeps to the four rules.
+    strict: also keep every inkable card for turns 1-2 (rule 1 read as "keep the curve")."""
+    if strict and any(inkable(k) and cost(k) <= CHEAP for k in put):
+        return False
     keep = list(hand)
     for k in put:
         keep.remove(k)
