@@ -47,6 +47,9 @@ def main():
     ap.add_argument("--gate-margin", type=float, default=0.02)
     ap.add_argument("--max-files", type=int, default=900)
     ap.add_argument("--epochs", type=int, default=3)
+    ap.add_argument("--continue-cand", type=float, default=0.0,
+                    help="when the last generation's candidate was kept with a gate score of at least this, the next "
+                         "candidate goes on training from it instead of from the best (0: always from the best)")
     ap.add_argument("--lr", type=float, default=5e-4)
     ap.add_argument("--l2", type=float, default=1e-4,
                     help="weight penalty of the value fit; 1e-3 with 1 epoch stopped the gen-6 overfit (val 0.403 -> 0.397, human games 0.561 -> 0.554)")
@@ -233,7 +236,16 @@ def main():
                 m = Model4.new(seed=gen)
                 ep, lr, keep = 8, 1e-3, False
             else:
-                m = Model4.load(os.path.join(HERE, st["best"]))
+                start = os.path.join(HERE, st["best"])
+                prev = st["history"][-1] if st["history"] else {}
+                prev_cand = os.path.join(ckd, f"cand_g{gen - 1:02d}.npz")
+                if (args.continue_cand and prev.get("gen") == gen - 1 and prev.get("accept") is False
+                        and prev.get("gate", {}).get("win_a", 0) >= args.continue_cand and os.path.exists(prev_cand)):
+                    # a kept candidate about as strong as the best: the learning goes on from it, so that
+                    # generations of training add up instead of each starting again from the same best
+                    start = prev_cand
+                    log(f"gen {gen}: training goes on from {rel(prev_cand)} (gate {prev['gate']['win_a']:.3f})")
+                m = Model4.load(start)
                 if args.feat == "4b" and m.feat.version != "4b":
                     from features4b import FEAT4B
                     m = m.widen(FEAT4B)
