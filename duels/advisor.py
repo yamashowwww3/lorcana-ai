@@ -83,7 +83,9 @@ def get_model(path=None):
 
 
 _HANDS = {}
-MULL_STRICT = True    # the four-deck mulligan never puts back an inkable card costing 2 or less
+# Keep every inkable card costing 2 or less? No: over 800 AI games that lost (45.3% against the
+# unlimited hand model), and the user's own mulligans on kamishow put such a card back in 55-81% of games.
+MULL_STRICT = False
 
 
 def hand_model_for(model4_name):
@@ -213,9 +215,9 @@ class Advisor:
             q = self.model.mnets[side].predict([mull_feat(side, hand, c, first) for c in cands])
         else:
             # Four-deck matchups: the opening-hand model picks, among the put-backs that
-            # follow the human guidelines (mull_guide.py), keeping every inkable card for
-            # turns 1-2 (MULL_STRICT). Over 800 AI games each, the hand model limited by the
-            # guidelines was even with it unlimited (48.6%); the guidelines alone lost (41.8%).
+            # follow the human guidelines (mull_guide.py). Over 800 AI games each, the hand model
+            # limited by the guidelines was even with it unlimited (48.6%); the guidelines alone
+            # lost (41.8%); also keeping every cheap inkable card lost (45.3%).
             hm = hand_model_for(self.model4_name)
             if side in hm.p:
                 from mull_guide import guide_ok
