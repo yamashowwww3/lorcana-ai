@@ -162,14 +162,16 @@ def draw_first(root, pi, path):
     return path, blocks[j][1]
 
 
-def beam_turn(model, root, pi, width, want_paths=True, prior=0.0, ban=None):
+def beam_turn(model, root, pi, width, want_paths=True, prior=0.0, ban=None, keep_ink=()):
     """Explore pi's turn from `root` (a determinised clone).
     Returns a list of (end_state, path) with distinct end states; path is a
     list of (sig before action, action) when want_paths.
     prior > 0 (needs policy nets): the beam keeps the children with the best
     value + prior * log(policy probability of the move among its siblings).
     ban: a card key that is neither played nor inked this turn (exploration:
-    "hold this card")."""
+    "hold this card").
+    keep_ink: card keys not put into the inkwell while another card could be
+    (a play-time rule, for A/B tests of the search's ink choice)."""
     side = root.P[pi].side
     use_prior = prior > 0 and model.pnets is not None
     beam = [(root, [])]
@@ -182,6 +184,10 @@ def beam_turn(model, root, pi, width, want_paths=True, prior=0.0, ban=None):
             if ban is not None:
                 kept = [a for a in acts if not (a[0] in ("play", "ink") and a[1] == ban)]
                 acts = kept or acts
+            if keep_ink:
+                inks = [a for a in acts if a[0] == "ink"]
+                if any(a[1] not in keep_ink for a in inks):
+                    acts = [a for a in acts if not (a[0] == "ink" and a[1] in keep_ink)]
             for a in acts:
                 c = s.clone()
                 c.step(a)
@@ -338,6 +344,7 @@ class SearchAgent2:
     # draw so that the rest is planned again with the card actually drawn
     draw_first = True
     use_prune = True     # prune() and idle_shift() (see there)
+    ink_keep = frozenset()   # card keys kept out of the inkwell while another card can go (beam_turn keep_ink)
 
     def evaluate_plans(self, g, pi, ban=None):
         """Returns [(value, end_state, path)] for the candidate plans, best
@@ -362,7 +369,7 @@ class SearchAgent2:
         side = g.P[pi].side
         hw = self.hand_model.weights(g, pi) if self.hand_model is not None else None
         root = det_clone(g, pi, self.hand, hw)
-        uniq = beam_turn(self.model, root, pi, self.width, prior=self.prior, ban=ban)
+        uniq = beam_turn(self.model, root, pi, self.width, prior=self.prior, ban=ban, keep_ink=self.ink_keep)
         root_uids = {x.uid for x in root.P[pi].chars}
         if USE_PRUNE:
             uniq = [u for u in uniq if not idle_shift(u[0], pi, root_uids)] or uniq

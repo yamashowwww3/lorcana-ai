@@ -64,6 +64,8 @@ def make_agent(spec, rng):
     for k in ("mull_mode", "mull_k", "mull_top", "draw_first", "use_prune"):
         if k in s:
             setattr(ag, k, s[k])
+    if s.get("ink_keep"):
+        ag.ink_keep = frozenset(s["ink_keep"])
     return ag
 
 
