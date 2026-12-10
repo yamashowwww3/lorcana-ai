@@ -1,11 +1,12 @@
 {
- "gen": 7,
- "best": "checkpoints/fourb/best_g05.npz",
+ "gen": 8,
+ "best": "checkpoints/fourb/best_g07.npz",
  "pool": [
   "checkpoints/four/best_g05.npz",
   "checkpoints/fourb/best_g01.npz",
   "checkpoints/fourb/best_g03.npz",
-  "checkpoints/fourb/best_g05.npz"
+  "checkpoints/fourb/best_g05.npz",
+  "checkpoints/fourb/best_g07.npz"
  ],
  "history": [
   {
@@ -454,6 +455,98 @@
    "bench": null,
    "val": 0.40627583861351013,
    "mull_val": 0.660337454315064,
+   "files": 1200
+  },
+  {
+   "gen": 7,
+   "gate": {
+    "n": 1600,
+    "win_a": 0.533125,
+    "by_deck": {
+     "ES": 0.525,
+     "RS": 0.422,
+     "AE": 0.585,
+     "AR": 0.6
+    },
+    "edge": {
+     "ES": 0.512,
+     "RS": 0.521,
+     "AE": 0.536,
+     "AR": 0.562
+    },
+    "by_pair": {
+     "ES-ES": 0.48,
+     "ES-RS": 0.55,
+     "ES-AE": 0.54,
+     "ES-AR": 0.53,
+     "RS-ES": 0.47,
+     "RS-RS": 0.52,
+     "RS-AE": 0.43,
+     "RS-AR": 0.27,
+     "AE-ES": 0.5,
+     "AE-RS": 0.58,
+     "AE-AE": 0.53,
+     "AE-AR": 0.73,
+     "AR-ES": 0.55,
+     "AR-RS": 0.83,
+     "AR-AE": 0.45,
+     "AR-AR": 0.57
+    }
+   },
+   "accept": true,
+   "best": "checkpoints/fourb/best_g07.npz",
+   "bench": {
+    "n": 160,
+    "win_a": 0.88125,
+    "by_deck": {
+     "ES": 0.85,
+     "RS": 0.8,
+     "AE": 0.95,
+     "AR": 0.925
+    },
+    "edge": {
+     "ES": 0.9,
+     "RS": 0.9,
+     "AE": 0.825,
+     "AR": 0.9
+    },
+    "by_pair": {
+     "ES-RS": 1.0,
+     "ES-AE": 0.6,
+     "ES-ES": 0.9,
+     "ES-AR": 0.9,
+     "RS-AE": 0.7,
+     "RS-ES": 0.9,
+     "RS-RS": 1.0,
+     "AE-ES": 1.0,
+     "AE-RS": 1.0,
+     "AE-AE": 0.8,
+     "RS-AR": 0.6,
+     "AE-AR": 1.0,
+     "AR-RS": 1.0,
+     "AR-ES": 1.0,
+     "AR-AE": 0.7,
+     "AR-AR": 1.0
+    },
+    "champion": {
+     "n": 200,
+     "win_a": 0.415,
+     "by_deck": {
+      "ES": 0.48,
+      "RS": 0.35
+     },
+     "edge": {
+      "ES": 0.415,
+      "RS": 0.415
+     },
+     "by_pair": {
+      "ES-RS": 0.48,
+      "RS-ES": 0.35
+     }
+    }
+   },
+   "val": 0.41070401668548584,
+   "mull_val": 0.664706191914827,
    "files": 1200
   }
  ]

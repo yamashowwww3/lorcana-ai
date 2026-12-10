@@ -175,3 +175,32 @@
 02:26:29 gen 6: gate 0.504 unclear, 800 more games
 03:08:34 gen 6: gate 0.494 vs checkpoints/fourb/best_g05.npz by deck {'ES': 0.505, 'RS': 0.388, 'AE': 0.525, 'AR': 0.559} edge {'ES': 0.509, 'RS': 0.48, 'AE': 0.486, 'AR': 0.501} (4596s)
 03:08:34 gen 6: keep checkpoints/fourb/best_g05.npz
+03:54:49 restart: value fit 1 epoch, l2 3e-3 (gen-6 overfit: val 0.403 -> 0.394, human games 0.561 -> 0.552 in a side test)
+03:54:49 resume at generation 7, best checkpoints/fourb/best_g05.npz
+04:50:29 gen 7: 2003 games (1200 self-play (AR-ES/AR-RS/AR-AE/AE-ES/AE-RS/AE-AR twice as often), 200 vs checkpoints/four/best_g05.npz, checkpoints/fourb/best_g01.npz, checkpoints/fourb/best_g03.npz, heuristic, 160 vs the ES/RS champion in ES vs RS, 400 of the ES/RS champion against itself) (3340s)
+04:50:36    mulligan ES: {'n_train': 31834, 'n_val': 3953, 'val_logloss': 0.6547160913510323, 'val_logloss_base': 0.6716046966204774, 'train_logloss': 0.6541186624979047}
+04:50:44    mulligan RS: {'n_train': 33976, 'n_val': 4046, 'val_logloss': 0.6482750485645452, 'val_logloss_base': 0.657527283602995, 'train_logloss': 0.6323760067926796}
+04:50:50    mulligan AE: {'n_train': 27761, 'n_val': 3208, 'val_logloss': 0.6493535662643234, 'val_logloss_base': 0.6560107954333576, 'train_logloss': 0.651063143051527}
+04:50:56    mulligan AR: {'n_train': 27945, 'n_val': 2977, 'val_logloss': 0.6318034246733212, 'val_logloss_base': 0.6477663977342325, 'train_logloss': 0.6155750713851549}
+04:50:56 gen 7: opening-hand model refit, held-out log-loss ES 0.6547/0.6716, RS 0.6483/0.6575, AE 0.6494/0.6560, AR 0.6318/0.6478
+04:51:04    value: 924206 train positions, 99123 validation (1085+115 files)
+04:51:05      start val 0.4253908395767212
+04:52:21      epoch 1: train 0.3664 val 0.4055927352850359 (75s)
+04:52:23    distil: 278785 positions with the teacher's value as label, 34907 validation
+04:52:24      before: result loss 0.4229 on those validation positions
+04:52:24      start val 0.4175356328487396
+04:52:48      epoch 1: train 0.3961 val 0.41300405231223597 (23s)
+04:52:48      after: result loss 0.4224 on those validation positions
+04:52:50      all validation positions after distil: 0.41070401668548584
+04:52:50    mulligan: 18476 train, 1964 validation
+04:52:50      start val 0.66574627161026
+04:52:50      epoch 1: train 0.6562 val 0.6649751885075975 (0s)
+04:52:50      epoch 2: train 0.6553 val 0.664706191914827 (0s)
+04:52:50      epoch 3: train 0.6550 val 0.6647900069622285 (0s)
+04:52:50      epoch 4: train 0.6547 val 0.6647740580479318 (0s)
+04:52:50 gen 7: trained on 1200 files, val 0.41070401668548584, mulligan val 0.664706191914827 (114s)
+05:28:40 gen 7: gate 0.529 unclear, 800 more games
+06:02:49 gen 7: gate 0.533 vs checkpoints/fourb/best_g05.npz by deck {'ES': 0.525, 'RS': 0.422, 'AE': 0.585, 'AR': 0.6} edge {'ES': 0.512, 'RS': 0.521, 'AE': 0.536, 'AR': 0.562} (4199s)
+06:02:49 gen 7: ACCEPT checkpoints/fourb/best_g07.npz
+06:06:50 gen 7: benchmark vs heuristic 0.881 by deck {'ES': 0.85, 'RS': 0.8, 'AE': 0.95, 'AR': 0.925} edge {'ES': 0.9, 'RS': 0.9, 'AE': 0.825, 'AR': 0.9} (241s)
+06:12:40 gen 7: vs the ES/RS champion checkpoints/league1/best_g02.npz in ES vs RS: 0.415 by deck {'ES': 0.48, 'RS': 0.35} (351s)
