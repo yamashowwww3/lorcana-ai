@@ -87,8 +87,8 @@ class SearchAgent4(SearchAgent2):
             put = sorted(next((p for _, p in res if guide_ok(me.side, hand, p, strict)), res[0][1]))
             j = next(i for i, c in enumerate(cands) if sorted(c) == put)
         elif self.mull_mode == "hand_human" and me.side in hand_model().p:
-            # the opening-hand model's value plus, weighted, how likely the user would be to
-            # make that choice (human_mull: per-card put-back rates from their kamishow games)
+            # the opening-hand model's value plus, weighted, how likely human players would be
+            # to make that choice (human_mull: per-card put-back rates from kamishow games)
             from human_mull import human_prior
             hp = human_prior()
             first = g.first == pi

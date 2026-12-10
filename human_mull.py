@@ -1,6 +1,7 @@
-"""How often a human player puts each card back in the mulligan, per deck.
+"""How often human players put each card back in the mulligan, per deck.
 
-Fitted on the user's own games from kamishow (tools/kamishow_mulligan.py fit),
+Fitted on the human games in a kamishow export (13 players' ranked games on duels.ink;
+tools/kamishow_mulligan.py fit),
 stored as counts in checkpoints/human_mull.json:
   {side: {"all": {key: [seen, back]}, "first": {...}, "second": {...}, "games": n,
           "nback": [games putting back 0..7 cards]}}
@@ -9,7 +10,7 @@ loglik(side, hand, put, first) is the log-probability of a choice under a
 model where each card is put back independently with its own rate (smoothed
 toward the deck's average). SearchAgent4's mull_mode "hand_human" adds it,
 weighted, to the opening-hand model's value, so that when the model sees
-little difference between choices, it chooses the way the human does.
+little difference between choices, it chooses the way the players do.
 """
 import json
 import math
@@ -54,7 +55,7 @@ class HumanPrior:
         ll = 0.0
         nb = self.p[side].get("nback")
         if nb and len(hand) == 7:
-            # how many cards the user puts back at all (they rarely send back a whole hand)
+            # how many cards the players put back at all (they rarely send back a whole hand)
             ll += math.log((nb[len(put)] + 1.0) / (sum(nb) + 8.0)) * COUNT_W
         for k in hand:
             r = self.rate(side, k, first)

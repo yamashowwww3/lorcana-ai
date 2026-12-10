@@ -148,7 +148,7 @@ def main(path, out=None):
         for k in kback:
             card_back[side]["k:" + k] += 1
 
-    L = ["# 人間のマリガン（kamishow）と AI のマリガンの比較", "",
+    L = ["# 人間のマリガン（kamishow の13人）と AI のマリガンの比較", "",
          f"元データ: kamishow の書き出し（{d.get('exported_at', '')[:10]}、シーズン {len(d.get('season_ids') or [])} つ）。"
          f"4デッキと同じ色で、デッキリストがエンジンの4デッキと {MIN_OVERLAP:.0%} 以上同じ試合だけ。個人の情報は含まない集計のみ。", "",
          "| デッキ | 試合 | 勝率 | 戻した枚数（平均） | 7枚全部戻す | キープ | 2コスト以下のインク可を戻した |",

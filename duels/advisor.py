@@ -83,7 +83,7 @@ def get_model(path=None):
 
 
 _HANDS = {}
-HUMAN_LAM = 0.1       # weight of the user's own mulligan habits in the four-deck mulligan
+HUMAN_LAM = 0.1       # weight of human players' mulligan habits (kamishow) in the four-deck mulligan
 
 
 def hand_model_for(model4_name):
@@ -214,10 +214,10 @@ class Advisor:
             q = self.model.mnets[side].predict([mull_feat(side, hand, c, first) for c in cands])
         else:
             # Four-deck matchups: the opening-hand model's value plus, weighted (HUMAN_LAM), how
-            # likely the user is to make that choice: per-card put-back rates from their own
-            # kamishow games (human_mull.py). On held-out games of theirs this matched their
-            # choice more often (ES 28% -> 37%) for under one point of the model's value.
-            # Earlier rule-based versions (mull_guide.py) forced back cards the user keeps
+            # likely human players are to make that choice: per-card put-back rates from the
+            # kamishow games of 13 players (human_mull.py). On held-out games this matched their
+            # choice more often (ES 20% -> 37%) for under one point of the model's value.
+            # Earlier rule-based versions (mull_guide.py) forced back cards the players keep
             # (Mike and Willow in AE) and, kept strict, lost 45.3% over 800 AI games.
             hm = hand_model_for(self.model4_name)
             if side in hm.p:
