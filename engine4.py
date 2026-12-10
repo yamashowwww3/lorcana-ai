@@ -172,7 +172,7 @@ DECK_KEYS = {s: sorted(set(v), key=lambda k: (DEFS[k].cost, k)) for s, v in DECK
 class Card:
     """A card on the board (character, item or location)."""
     __slots__ = ("uid", "key", "d", "exerted", "dry", "damage", "loc", "under",
-                 "tmpS", "rush_t", "alert_t", "noquest_t", "nt0", "nt1", "once")
+                 "tmpS", "rush_t", "alert_t", "noquest_t", "nt0", "nt1", "once", "chal_t", "rchal_t")
 
     def __init__(self, uid, key):
         self.uid = uid
@@ -190,6 +190,8 @@ class Card:
         self.nt0 = 0             # -S until the start of player 0's next turn (Kida)
         self.nt1 = 0             # same, player 1
         self.once = False        # a "once per turn" ability was used this turn
+        self.chal_t = 0          # Challenger +N this turn (Merlin - Crab)
+        self.rchal_t = False     # may challenge ready characters this turn (Cinderella - Stouthearted)
         # (for an item, `loc` is the location it affects: Bunch of Balloons)
 
     def clone(self):
@@ -199,6 +201,7 @@ class Card:
         c.tmpS = self.tmpS; c.rush_t = self.rush_t; c.alert_t = self.alert_t
         c.noquest_t = self.noquest_t
         c.nt0 = self.nt0; c.nt1 = self.nt1; c.once = self.once
+        c.chal_t = self.chal_t; c.rchal_t = self.rchal_t
         return c
 
 
@@ -206,7 +209,7 @@ class Player:
     __slots__ = ("side", "deck", "hand", "ink", "ink_ready", "inked", "discard", "lore",
                  "chars", "items", "locs", "lock_actions", "lock_items",
                  "ink_used", "ink_extra", "turns_taken", "stats",
-                 "known", "mull_n", "hist", "played", "next_royal", "next_loc")
+                 "known", "mull_n", "hist", "played", "next_royal", "next_loc", "next_char", "songs_t")
 
     def __init__(self, side, deck):
         self.side = side
@@ -231,6 +234,8 @@ class Player:
         self.played = 0          # cards played this turn
         self.next_royal = 0      # this turn, the next princess/queen costs this much less (Aurora)
         self.next_loc = 0        # this turn, the next location costs this much less (Elsa)
+        self.next_char = 0       # this turn, the next character costs this much less (Akood et Emuti)
+        self.songs_t = ()        # songs played this turn (Aurora - Delightful Musician)
 
     def lose(self, k):
         """A card leaves the hand (played, inked, discarded)."""
@@ -252,6 +257,7 @@ class Player:
         p.stats = None
         p.known = list(self.known); p.mull_n = self.mull_n; p.hist = self.hist; p.played = self.played
         p.next_royal = self.next_royal; p.next_loc = self.next_loc
+        p.next_char = self.next_char; p.songs_t = self.songs_t
         return p
 
 
@@ -332,7 +338,20 @@ class Game:
         s = c.d.S + c.tmpS - c.nt0 - c.nt1
         if c.key == "diablo_servant" and any(x.d.villain for x in self.P[pi].chars):
             s += 2
+        # ---- environment decks (envdecks4)
+        if c.key == "sisu_emb":
+            s += len(self.P[1 - pi].hand)
+        elif c.key == "namaari":
+            s += len(self.P[pi].discard)
+        if c.d.singer is not None and any(i.key == "speaker_stack" for i in self.P[pi].items):
+            s += 1
         return s
+
+    def willpower(self, pi, c):
+        w = c.d.W
+        if c.d.singer is not None and any(i.key == "speaker_stack" for i in self.P[pi].items):
+            w += 1
+        return w
 
     def lore_of(self, pi, c):
         p = self.P[pi]
@@ -350,6 +369,8 @@ class Game:
             l += len(p.items)
         if c.key == "lady_decisive" and self.strength(pi, c) >= 3:
             l += 2
+        if c.key == "powerline":
+            l += sum(1 for x in p.chars if x is not c and x.d.singer is not None)
         return max(l, 0)
 
     def char_cost(self, c):
@@ -373,6 +394,7 @@ class Game:
                 cost -= len(p.chars)
         if d.type == "char":
             cost -= sum(1 for c in p.chars if c.key == "willow" and not c.once)
+            cost -= p.next_char
             if d.royal:
                 cost -= p.next_royal
         elif d.type == "loc":
@@ -387,6 +409,7 @@ class Game:
             for c in p.chars:
                 if c.key == "willow":
                     c.once = True
+            p.next_char = 0
             if d.royal:
                 p.next_royal = 0
         elif d.type == "loc":
@@ -435,6 +458,25 @@ class Game:
                 if x.loc == uid:
                     x.loc = None
         self.ev("banish", c.key, pi)
+        if c.d.type == "char":
+            if c.key == "diablo_raven":          # may draw a card
+                self.draw(pi)
+            if c.loc is not None:
+                l = next((x for x in p.locs if x.uid == c.loc), None)
+                if l is not None and l.key == "library":     # may draw a card
+                    self.draw(pi)
+            self._left_play(pi, c)
+
+    def _left_play(self, pi, c):
+        """A character left play (banished, returned to hand, put into the deck)."""
+        k = c.key
+        if k == "merlin_crab":
+            if pi == self.active:     # chosen character gains Challenger +3 this turn
+                self.push("crab")
+        elif k == "merlin_rabbit":    # may draw a card
+            self.draw(pi)
+        elif k == "merlin_goat":
+            self.gain_lore(pi, 1, "merlin_goat", k)
 
     def to_hand(self, uid):
         pi, zone, c = self.find(uid)
@@ -447,13 +489,13 @@ class Game:
         p.known.append(c.key)
         p.known.extend(c.under)
         if c.d.type == "char":
-            pass
+            self._left_play(pi, c)
 
     def state_check(self):
         for pi in (0, 1):
             p = self.P[pi]
             for c in list(p.chars) + list(p.locs):
-                if c.damage >= c.d.W:
+                if c.damage >= self.willpower(pi, c):
                     self.banish(c.uid)
 
     def damage(self, uid, n, deal=True):
@@ -513,6 +555,8 @@ class Game:
         p.played = 0
         p.next_royal = 0
         p.next_loc = 0
+        p.next_char = 0
+        p.songs_t = ()
         for pl in self.P:
             for z in (pl.chars, pl.items, pl.locs):
                 for c in z:
@@ -538,6 +582,18 @@ class Game:
             self.gain_lore(pi, self.lore_of(pi, l), "location", l.key)
         if self.winner is not None:
             return
+        # start-of-turn abilities (environment decks)
+        for c in list(p.chars):
+            if c.key == "beast_tragic":
+                if c.damage == 0:
+                    self.draw(pi)
+                else:
+                    c.tmpS += 4
+            elif c.key == "namaari":
+                self.push("bobby")       # may draw a card, then choose and discard a card
+        for l in p.locs:
+            if l.key == "queens_castle":
+                self.draw(pi, sum(1 for c in p.chars if c.loc == l.uid))
         # draw
         if not (self.turn == 1):
             self.draw(pi)
@@ -560,6 +616,7 @@ class Game:
             for z in (pl.chars,):
                 for c in z:
                     c.tmpS = 0; c.rush_t = False; c.alert_t = False; c.noquest_t = False
+                    c.chal_t = 0; c.rchal_t = False
         if not p.deck:
             self.winner = 1 - pi
             self.win_reason = "deckout"
@@ -639,7 +696,7 @@ class Game:
         guards = []
         alert = c.d.evasive or c.d.alert or c.alert_t
         for t in o.chars:
-            if not t.exerted:
+            if not t.exerted and not c.rchal_t:
                 continue
             if t.d.evasive and not alert:
                 continue
@@ -674,6 +731,10 @@ class Game:
             res = [c.uid for c in o.items + o.locs]
             res += [c.uid for c in self.P[pi].items]
             return res
+        if key == "zeus":          # 5 damage to chosen character or location (opposing ones offered)
+            return [c.uid for c in self.targetable_opp_chars(pi)] + [l.uid for l in o.locs]
+        if key == "beyond_horizon":   # chosen players discard their hands and draw 3
+            return ["opp", "me", "both"]
         if key == "teeth":
             # deal 2 to one of yours to deal 2 to another character; only
             # opposing targets are offered (hurting a second own character
@@ -797,6 +858,26 @@ class Game:
                         acts.append(("act", it.uid, u))
             elif k == "balloons" and p.ink_ready >= 3:
                 acts.append(("act", it.uid, None))
+        # characters' abilities (environment decks)
+        dumbo = any(c.key == "dumbo" for c in p.chars)
+        if p.ink_ready >= 1:
+            seen = set()
+            for c in p.chars:
+                if dumbo and not c.exerted and c.dry and (c.key == "dumbo" or c.d.evasive):
+                    # Dumbo, and your other Evasive characters: [EXERT], 1 ink - draw a card, gain 1 lore
+                    sig = (c.key, c.damage, c.loc is not None)
+                    if sig not in seen:
+                        seen.add(sig)
+                        acts.append(("act", c.uid, "dumbo"))
+                if c.key == "luisa_climber":
+                    srcs = [x.uid for x in p.chars if x is not c and x.damage > 0] + [None]
+                    opp = [x.uid for x in self.targetable_opp_chars(pi)]
+                    for s in srcs:
+                        if c.damage + (s is not None) >= 3:
+                            for t in opp or [None]:
+                                acts.append(("act", c.uid, (s, t)))
+                        elif s is not None:
+                            acts.append(("act", c.uid, (s, None)))
         for l in p.locs:
             if l.once or len(p.locs) < 2:
                 continue
@@ -859,7 +940,16 @@ class Game:
         elif k == "search":
             f = pd.get("f", "item")
             for x in set(pd["cards"]):
-                if (DEFS[x].type == "item") if f == "item" else (DEFS[x].type == "char" and DEFS[x].cost <= 2):
+                d = DEFS[x]
+                if f == "item":
+                    ok = d.type == "item"
+                elif f == "song":
+                    ok = d.song
+                elif f == "song_panda":
+                    ok = d.song or x == "meilin"
+                else:
+                    ok = d.type == "char" and d.cost <= 2
+                if ok:
                     opts.append(("choose", x))
         elif k == "return_item":
             for x in set(p.discard):
@@ -904,6 +994,37 @@ class Game:
         elif k == "finish":
             if self.find(pd["uid"])[2] is not None:
                 opts.append(("choose", "banish"))
+        # ---- environment decks (envdecks4)
+        elif k == "aurora_song":      # a song played this turn, cost 3 or less, from the discard
+            for s in sorted(set(p.songs_t)):
+                if s in p.discard and DEFS[s].cost <= 3:
+                    opts.append(("choose", s))
+        elif k == "naveen":           # may play a song with cost 6 or less for free
+            if not p.lock_actions:
+                for s in sorted({x for x in p.hand if DEFS[x].song and DEFS[x].cost <= 6}):
+                    for t in self._song_targets(pi, s):
+                        opts.append(("choose", (s, t)))
+        elif k == "tramp_quick":      # choose one (mandatory): exert a character with 1 S or less, or Rush
+            opts = [("choose", "rush")]
+            for c in self.targetable_opp_chars(pi):
+                if not c.exerted and self.strength(1 - pi, c) <= 1:
+                    opts.append(("choose", c.uid))
+        elif k == "mim":              # banish her or return another character of yours (mandatory)
+            opts = [("choose", "self")] if self.find(pd["uid"])[2] is not None else [("choose", None)]
+            for c in p.chars:
+                if c.uid != pd["uid"]:
+                    opts.append(("choose", c.uid))
+        elif k == "crab":             # chosen character gains Challenger +3 (own ones offered)
+            opts = [("choose", c.uid) for c in p.chars] or opts
+        elif k == "exert_opp":
+            t = [("choose", c.uid) for c in self.targetable_opp_chars(pi) if not c.exerted]
+            opts = (opts + t) if pd.get("may") else (t or opts)
+        elif k == "chernabog":        # may banish them to draw a card
+            if self.find(pd["uid"])[2] is not None:
+                opts.append(("choose", "banish"))
+        elif k == "return_singer":    # a character card with Singer from the discard (mandatory)
+            opts = [("choose", x) for x in sorted({x for x in p.discard
+                                                   if DEFS[x].type == "char" and DEFS[x].singer is not None})] or opts
         else:
             raise IllegalAction(k)
         return opts
@@ -1050,6 +1171,48 @@ class Game:
                 self.banish(pd["uid"])
                 self.gain_lore(pi, 3, "finish_line", "speedway_finish")
                 self.draw(pi, 3)
+        # ---- environment decks (envdecks4)
+        elif k in ("aurora_song", "return_singer"):
+            if v is not None and v in p.discard:
+                p.discard.remove(v)
+                p.hand.append(v)
+                p.known.append(v)
+        elif k == "naveen":
+            if v is not None:
+                s, t = v
+                p.lose(s)
+                p.played += 1
+                self.ev("play", s, "free")
+                self._resolve_action(pi, s, t)
+        elif k == "tramp_quick":
+            if v == "rush":
+                _, _, c = self.find(pd["uid"])
+                if c is not None:
+                    c.rush_t = True
+            elif v is not None:
+                _, _, c = self.find(v)
+                if c is not None:
+                    c.exerted = True
+        elif k == "mim":
+            if v == "self":
+                self.banish(pd["uid"])
+            elif v is not None:
+                self.ev("mim_return", self.find(v)[2].key)
+                self.to_hand(v)
+        elif k == "crab":
+            if v is not None:
+                _, _, c = self.find(v)
+                if c is not None:
+                    c.chal_t += 3
+        elif k == "exert_opp":
+            if v is not None:
+                _, _, c = self.find(v)
+                if c is not None:
+                    c.exerted = True
+        elif k == "chernabog":
+            if v is not None:
+                self.banish(pd["uid"])
+                self.draw(pi)
         self._after_action()
 
     # ---------------------------------------------------------------- step
@@ -1088,6 +1251,10 @@ class Game:
                     p.next_royal += 1
                 if c.key == "mike":
                     self._mike(pi)
+                if c.key == "chernabog":
+                    self.push("chernabog", uid=c.uid)
+                if c.key == "merlin_curious":
+                    self.draw(pi)
         elif t == "challenge":
             self._challenge(pi, a[1], a[2])
         elif t == "move":
@@ -1104,6 +1271,10 @@ class Game:
             for c in p.chars:
                 if c.key == "elinor" and nexh >= 3:
                     self.push("elinor")
+            if p.songs_t:
+                for c in list(p.chars):
+                    if c.key == "aurora_musician":
+                        self.gain_lore(pi, 1, "aurora_musician", c.key)
         else:
             raise IllegalAction(a)
         self._after_action()
@@ -1314,6 +1485,41 @@ class Game:
         elif k == "rapunzel":
             if any(x.damage > 0 for x in p.chars):
                 self.push("rapunzel")
+        # ---- environment decks (envdecks4): Steelsong
+        elif k in ("ariel_singer", "meilin"):
+            top = [p.deck.pop() for _ in range(min(4, len(p.deck)))]
+            self.push("search", cards=top, f="song" if k == "ariel_singer" else "song_panda")
+        elif k == "aurora_musician":
+            if any(s in p.discard and DEFS[s].cost <= 3 for s in p.songs_t):
+                self.push("aurora_song")
+        elif k == "naveen":
+            if not p.lock_actions and any(DEFS[x].song and DEFS[x].cost <= 6 for x in p.hand):
+                self.push("naveen")
+        elif k == "namaari":
+            self.push("bobby")
+        # ---- Bounce
+        elif k == "tramp_quick":
+            self.push("tramp_quick", uid=c.uid)
+        elif k in ("mim_snake", "mim_fox"):
+            self.push("mim", uid=c.uid)
+        elif k == "merlin_crab":
+            self.push("crab")
+        elif k == "merlin_rabbit":
+            self.draw(pi)
+        elif k == "merlin_goat":
+            self.gain_lore(pi, 1, "merlin_goat", k)
+        elif k == "shadow":
+            self.push("exert_opp", may=True)
+        elif k == "elsa_fifth":
+            self.push("exert_opp", may=False)
+        elif k == "merlin_curious":
+            p.ink_ready += 1         # an ink drop (played as 1 ink this turn)
+        elif k == "tremaine":
+            # each opponent chooses and banishes one of their characters: the
+            # opponent gives up its least valuable one (cost, then lore, strength)
+            if o.chars:
+                t = min(o.chars, key=lambda x: (x.d.cost, x.d.L, x.d.S, x.uid))
+                self.banish(t.uid)
 
     def _resolve_action(self, pi, k, target, sung_by=None, to_bottom=False):
         p = self.P[pi]
@@ -1373,6 +1579,7 @@ class Game:
                 for x in c.under + [c.key]:
                     o.deck.insert(0, x)
                 self.ev("under_sea", c.key)
+                self._left_play(1 - pi, c)
         elif k == "teeth":
             if target is not None:
                 m, t = target
@@ -1384,6 +1591,30 @@ class Game:
                 self.push("islands")
             else:
                 self.rng.shuffle(p.deck)
+        # ---- environment decks (envdecks4)
+        elif k == "friends":
+            self.draw(pi, 2)
+        elif k == "akood":
+            p.next_char += 2
+            self.draw(pi)
+        elif k == "zeus":
+            if target is not None:
+                self.damage(target, 5)
+        elif k == "whole_new_world":
+            for qi in (pi, 1 - pi):
+                q = self.P[qi]
+                q.discard.extend(q.hand)
+                q.hand = []
+                q.known = []
+                self.draw(qi, 7)
+        elif k == "beyond_horizon":
+            if target is not None:
+                for qi in ((pi,) if target == "me" else (1 - pi,) if target == "opp" else (pi, 1 - pi)):
+                    q = self.P[qi]
+                    q.discard.extend(q.hand)
+                    q.hand = []
+                    q.known = []
+                    self.draw(qi, 3)
         elif DEFS[k].proxy:
             pass                     # a stand-in (proxy4): its effect is not played
         else:
@@ -1394,10 +1625,17 @@ class Game:
             p.discard.append(k)
         self.state_check()
         if DEFS[k].song:
+            p.songs_t = p.songs_t + (k,)
             # Muses: whenever you play a song
             for m in p.chars:
                 if m.key == "muses":
                     self.pending.append({"kind": "muse"})
+                elif m.key == "cinderella_stout":
+                    m.rchal_t = True
+                elif m.key == "powerline" and not m.once and any(
+                        DEFS[x].type == "char" and DEFS[x].singer is not None for x in p.discard):
+                    m.once = True
+                    self.pending.append({"kind": "return_singer"})
             if sung_by is not None:
                 _, _, s = self.find(sung_by)
                 if s is not None and s.key == "ursula_all" and not to_bottom:
@@ -1407,7 +1645,7 @@ class Game:
         _, _, a = self.find(au)
         dpi, _, d = self.find(du)
         a.exerted = True
-        sa = max(0, self.strength(pi, a) + a.d.challenger)
+        sa = max(0, self.strength(pi, a) + a.d.challenger + a.chal_t)
         self.ev("challenge", a.key, d.key)
         if d.d.type == "loc":
             d.damage += max(0, sa - d.d.resist)
@@ -1416,7 +1654,7 @@ class Game:
             d.damage += max(0, sa - d.d.resist)
             if not (a.key == "beast" and a.loc is not None):
                 a.damage += max(0, sd - a.d.resist)
-        killed = d.d.type == "char" and d.damage >= d.d.W
+        killed = d.d.type == "char" and d.damage >= self.willpower(dpi, d)
         self.state_check()
         if killed and a.key == "scar" and self.find(au)[2] is not None:
             self.push("scar_ready", uid=au)
@@ -1427,7 +1665,25 @@ class Game:
         _, _, it = self.find(iu)
         k = it.key
         self.ev("act", k)
-        if k == "orb":
+        if tgt == "dumbo":
+            it.exerted = True
+            p.ink_ready -= 1
+            self.draw(pi)
+            self.gain_lore(pi, 1, "dumbo", k)
+        elif k == "luisa_climber":
+            p.ink_ready -= 1
+            s, t = tgt
+            if s is not None:
+                _, _, x = self.find(s)
+                if x is not None and x.damage > 0:
+                    x.damage -= 1
+                    it.damage += 1
+            if it.damage >= 3 and t is not None:
+                _, _, y = self.find(t)
+                if y is not None:
+                    y.damage += it.damage      # moved, not dealt (Resist does not apply)
+                    it.damage = 0
+        elif k == "orb":
             p.ink_ready -= 1
             self.banish(iu)
             _, _, c = self.find(tgt)

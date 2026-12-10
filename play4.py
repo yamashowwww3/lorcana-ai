@@ -77,6 +77,10 @@ def run_job(job):
         return json.load(open(out + ".json"))
     rng = random.Random(job["seed"])
     da, db = job["deck_a"], job["deck_b"]
+    if da not in SIDE_ID or db not in SIDE_ID:
+        import envdecks4                     # practice opponents (Steelsong, Bounce): not recorded
+        envdecks4.ensure(da, db)
+        assert not job.get("record"), "games with environment decks are not recorded"
     record = job.get("record", False)
     feat = FEAT4
     if job.get("feat") == "4b":              # features4 + the cards by name (features4b)
