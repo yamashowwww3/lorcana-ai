@@ -34,6 +34,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", default="four")
     ap.add_argument("--gens", type=int, default=12)
+    ap.add_argument("--workers", type=int, default=4, help="game-playing processes (one per CPU core is a good start)")
     ap.add_argument("--boot-games", type=int, default=3200)
     ap.add_argument("--self-games", type=int, default=2400)
     ap.add_argument("--pool-games", type=int, default=800)
@@ -175,7 +176,7 @@ def main():
                                    record=True, pairs=[("ES", "RS"), ("RS", "ES")])
                 desc += f", {args.champ_self} of the ES/RS champion against itself"
         feat_jobs(jobs)
-        sp = summarize(run_jobs(jobs))
+        sp = summarize(run_jobs(jobs, workers=args.workers))
         log(f"gen {gen}: {sp['n']} games ({desc}) ({time.time() - t0:.0f}s)")
         if args.mull == "hand":
             # the opening-hand model learns again from every mulligan recorded so far
@@ -235,12 +236,12 @@ def main():
         ref = st["best"] or "heuristic"
         gj = feat_jobs(match_jobs(spec(rel(cand)), spec(ref), args.gate_games, seed=9300 + gen,
                                   out_prefix=os.path.join(gdir, "gate"), record=True))
-        gs = summarize(run_jobs(gj))
+        gs = summarize(run_jobs(gj, workers=args.workers))
         if abs(gs["win_a"] - args.gate_thr) < args.gate_margin:
             log(f"gen {gen}: gate {gs['win_a']:.3f} unclear, {args.gate_games} more games")
             gj += feat_jobs(match_jobs(spec(rel(cand)), spec(ref), args.gate_games, seed=9350 + gen,
                                        out_prefix=os.path.join(gdir, "gate2"), record=True))
-            gs = summarize(run_jobs(gj))
+            gs = summarize(run_jobs(gj, workers=args.workers))
         accept = gs["win_a"] >= args.gate_thr
         log(f"gen {gen}: gate {gs['win_a']:.3f} vs {ref} by deck {gs['by_deck']} edge {gs.get('edge')} ({time.time() - t2:.0f}s)")
         if accept:
@@ -257,14 +258,14 @@ def main():
             t3 = time.time()
             bj = match_jobs(spec(st["best"]), spec("heuristic"), args.bench_games, seed=9500,
                             out_prefix=os.path.join(gdir, "bench"))
-            bench = summarize(run_jobs(bj))
+            bench = summarize(run_jobs(bj, workers=args.workers))
             log(f"gen {gen}: benchmark vs heuristic {bench['win_a']:.3f} by deck {bench['by_deck']} edge {bench.get('edge')} "
                 f"({time.time() - t3:.0f}s)")
             if args.champion and args.champ_games:
                 t4 = time.time()
                 cj = match_jobs(spec(st["best"]), dict(spec(args.champion), kind="v2"), args.champ_games,
                                 seed=9600, out_prefix=os.path.join(gdir, "champ"), pairs=[("ES", "RS"), ("RS", "ES")])
-                ch = summarize(run_jobs(cj))
+                ch = summarize(run_jobs(cj, workers=args.workers))
                 bench["champion"] = ch
                 log(f"gen {gen}: vs the ES/RS champion {args.champion} in ES vs RS: {ch['win_a']:.3f} "
                     f"by deck {ch['by_deck']} ({time.time() - t4:.0f}s)")
