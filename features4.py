@@ -87,7 +87,8 @@ def card_vector(d):
     return v
 
 
-KEYS = sorted(k for k in E.DEFS if not E.DEFS[k].proxy)   # stand-ins (proxy4) are added by extend()
+# the cards of the four decks; stand-ins (proxy4) and the environment decks' cards (envdecks4) are added by extend()
+KEYS = sorted({k for s in E.SIDES for k in E.DECKS[s]})
 KI = {k: i for i, k in enumerate(KEYS)}
 N_BASE_KEYS = len(KEYS)
 STATIC = np.stack([card_vector(E.DEFS[k]) for k in KEYS])

@@ -58,7 +58,16 @@ def make_agent(spec, rng):
             if k in s:
                 setattr(ag, k, s[k])
         return ag
-    m = get_model(s["path"])
+    if s.get("kind") == "v2s4":
+        # an ES/RS model of the earlier loops (features2) as the value of the four-deck
+        # search agent (SearchAgent4): ES vs RS only (a check of the search apart from the net)
+        from model import Model
+        p = s["path"] if os.path.isabs(s["path"]) else os.path.join(HERE, s["path"])
+        if ("v2", p) not in _CACHE:
+            _CACHE[("v2", p)] = Model.load(p)
+        m = _CACHE[("v2", p)]
+    else:
+        m = get_model(s["path"])
     ag = SearchAgent4(m, s["width"], s["topk"], s["dets"], opp_width=s["opp_width"], eps=s["eps"], rng=rng,
                       explore_turns=s["explore_turns"], temp=s["temp"], mull_eps=s["mull_eps"],
                       alt_p=s["alt_p"], hold_p=s["hold_p"])

@@ -193,7 +193,7 @@ def card_key(def_id, name=None, names=None):
             k = key_by_name(name, cost)
         if k is None:
             raise UnsupportedCard(f"{name} ({def_id})")
-        if proxy4.is_proxy(k):
+        if proxy4.outside(k):
             return k
         if def_id and ID2KEY.get(def_id) != k:
             ID2KEY[def_id] = k
@@ -384,7 +384,7 @@ def _side_of(keys, colors=None):
             return proxy4.deck(s)
     if not keys:
         return None
-    if any(proxy4.is_proxy(k) for k in keys):
+    if any(proxy4.outside(k) for k in keys):
         s = proxy4.guess_deck(keys)
         return proxy4.deck(s) if s else None
     score = {s: sum(1 for k in keys if k in DECKSET[s]) for s in SIDES}

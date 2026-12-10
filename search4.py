@@ -27,7 +27,13 @@ def sig4(c, pi):
         tuple(sorted(x.key for x in op.items)), tuple(sorted((x.key, x.damage) for x in op.locs)),
         tuple(sorted(me.discard)), tuple(sorted(op.discard)),
         tuple(p["kind"] for p in c.pending), me.lock_actions, me.lock_items, op.lock_actions, op.lock_items,
+        # environment decks (envdecks4): constant in games of the four decks
+        me.next_char, me.songs_t if me.side not in _FOUR else (),
+        tuple(sorted((x.key, x.chal_t, x.rchal_t) for x in me.chars if x.chal_t or x.rchal_t)),
     )
+
+
+_FOUR = frozenset(("ES", "RS", "AE", "AR"))
 
 
 # beam_turn and SearchAgent2.act look `sig` up in search2's namespace

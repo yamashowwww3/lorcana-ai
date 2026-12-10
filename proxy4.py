@@ -87,11 +87,32 @@ def key_of(cid=None, name=None):
     if _ENGINE_NAMES is None:
         _ENGINE_NAMES = _engine_by_name()
     k = _ENGINE_NAMES.get(_norm(d[cid]["n"]))
-    return k if k else proxy(cid)
+    if k:
+        return k
+    import envdecks4               # a card of the environment decks: played with its effect
+    if cid in envdecks4.ENV_ID:
+        k = envdecks4.ENV_ID[cid]
+        if k not in E.DEFS:
+            envdecks4.card(k)
+            _changed()
+        return k
+    return proxy(cid)
 
 
 def is_proxy(k):
     return str(k).startswith("px:")
+
+
+_FOUR = None
+
+
+def outside(k):
+    """A card none of the four decks has (a stand-in, or a card of the
+    environment decks)."""
+    global _FOUR
+    if _FOUR is None:
+        _FOUR = {x for s in E.SIDES for x in E.DECKS[s]}
+    return is_proxy(k) or k not in _FOUR
 
 
 # ------------------------------------------------------------------ stand-in cards
