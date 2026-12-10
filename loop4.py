@@ -48,6 +48,8 @@ def main():
     ap.add_argument("--max-files", type=int, default=900)
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--lr", type=float, default=5e-4)
+    ap.add_argument("--l2", type=float, default=1e-4,
+                    help="weight penalty of the value fit; 1e-3 with 1 epoch stopped the gen-6 overfit (val 0.403 -> 0.397, human games 0.561 -> 0.554)")
     ap.add_argument("--search", default="8,4,3,0")
     ap.add_argument("--push", type=int, default=1)
     ap.add_argument("--heavy", default="",
@@ -224,7 +226,7 @@ def main():
                     from features4b import FEAT4B
                     m = m.widen(FEAT4B)
                 ep, lr, keep = args.epochs, args.lr, False
-            vloss, mloss = train(m, files, epochs=ep, lr=lr, lr_min=lr / 10, seed=gen, keep_start=keep,
+            vloss, mloss = train(m, files, epochs=ep, lr=lr, lr_min=lr / 10, l2=args.l2, seed=gen, keep_start=keep,
                                  log=lambda x: log("   " + x), val_only=run + os.sep,
                                  teacher_w=args.teacher_w if args.teacher else 0.0,
                                  distil_epochs=args.distil_epochs if args.teacher else 0)

@@ -298,6 +298,13 @@ def report(agg, games, out_md, out_json):
     json.dump(J, open(out_json, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
 
+def _job(args):
+    try:
+        return args[0], game_rows(args)
+    except Exception:           # noqa: BLE001  a replay the rebuild cannot read
+        return args[0], None
+
+
 def main():
     rdir, export = sys.argv[1], sys.argv[2]
     search = sys.argv[3] if len(sys.argv) > 3 else "4,2,2,0"
@@ -310,18 +317,37 @@ def main():
         rid = x["replay"]["url"].rsplit("/", 1)[-1]
         inks[rid] = x.get("opponent_deck_colors") or x.get("opp_deck_colors")
     files = sorted(glob.glob(os.path.join(rdir, "*.json.gz")))[:limit]
-    jobs = [(f, inks.get(os.path.basename(f)[:-8]), search) for f in files]
+    # finished games go to a cache (one JSON line each, outside the repository): a restart skips them
+    cache = sys.argv[6] if len(sys.argv) > 6 else os.path.join(rdir, "..", "replay_compare_cache.jsonl")
+    done = {}
+    if os.path.exists(cache):
+        for line in open(cache, encoding="utf-8"):
+            try:
+                x = json.loads(line)
+                done[x["file"]] = x["res"]
+            except ValueError:
+                pass
     rows, games = [], Counter()
-    with Pool(workers) as pool:
-        for i, res in enumerate(pool.imap_unordered(game_rows, jobs)):
-            if res:
-                games[res["side"]] += 1
-                rows += res["rows"]
+
+    def add(res):
+        if res:
+            games[res["side"]] += 1
+            rows.extend(res["rows"])
+    for f in files:
+        if os.path.basename(f) in done:
+            add(done[os.path.basename(f)])
+    jobs = [(f, inks.get(os.path.basename(f)[:-8]), search) for f in files if os.path.basename(f) not in done]
+    print("cached", len(done), "to do", len(jobs), flush=True)
+    out_md = os.path.join(ROOT, "analysis", "human_vs_ai_play.md")
+    out_json = os.path.join(ROOT, "analysis", "human_vs_ai_play.json")
+    with Pool(workers) as pool, open(cache, "a", encoding="utf-8") as cf:
+        for i, (f, res) in enumerate(pool.imap_unordered(_job, jobs)):
+            cf.write(json.dumps({"file": os.path.basename(f), "res": res}, ensure_ascii=False) + "\n"); cf.flush()
+            add(res)
             if i % 20 == 0:
                 print(i, "/", len(jobs), dict(games), flush=True)
-    agg = compare(rows)
-    report(agg, games, os.path.join(ROOT, "analysis", "human_vs_ai_play.md"),
-           os.path.join(ROOT, "analysis", "human_vs_ai_play.json"))
+                report(compare(rows), games, out_md, out_json)
+    report(compare(rows), games, out_md, out_json)
     print("done", dict(games), len(rows))
 
 
