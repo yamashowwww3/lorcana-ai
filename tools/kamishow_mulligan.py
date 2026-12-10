@@ -4,7 +4,8 @@ usage: python3 tools/kamishow_mulligan.py EXPORT.json [out.md]      the comparis
        python3 tools/kamishow_mulligan.py fit EXPORT.json            per-card put-back counts -> checkpoints/human_mull.json
        python3 tools/kamishow_mulligan.py eval EXPORT.json           held-out check of mull_mode hand_human
 
-For the games played with the four decks' colours, it compares what the human
+For the games played with one of the four decks (same colours, and a decklist
+sharing at least MIN_OVERLAP of its cards with the engine's), it compares what the human
 put back with what the opening-hand model would put back on the same hand:
 unlimited ("hand"), limited by the guidelines ("hand_guide") and also keeping
 every inkable card costing 2 or less ("hand_strict"). Only aggregates are
@@ -18,14 +19,15 @@ sys.path.insert(0, os.path.join(ROOT, "duels")); sys.path.insert(0, ROOT)
 import convert as C  # noqa: E402
 import engine4 as E  # noqa: E402
 from mull_guide import guide_ok  # noqa: E402
-from mull_hand import HandModel, card_list, opp_mix_of  # noqa: E402
+from mull_hand import HandModel, opp_mix_of  # noqa: E402
 
 COLOURS = {("Emerald", "Steel"): "ES", ("Ruby", "Sapphire"): "RS",
            ("Amber", "Emerald"): "AE", ("Amber", "Ruby"): "AR"}
 DB = json.load(open(os.path.join(ROOT, "data", "cards_db.json"), encoding="utf-8"))["cards"]
 SN = re.compile(r"/set(\d+)/(\d+)_")
 SN2 = re.compile(r"/[^/]*?(\d+)/(\d+)_[^/]*$")
-DECKN = {s: Counter(card_list(s)) for s in COLOURS.values()}
+DECKN = {s: Counter(E.DECKS[s]) for s in COLOURS.values()}     # the engine's 60-card lists
+MIN_OVERLAP = 0.65    # a game counts as one of the four decks when its list shares this much with the engine's
 
 
 NAMES = {}
@@ -71,8 +73,17 @@ def cheap_ink(i):
     return bool(d.get("i")) and (d.get("c") or 99) <= 2
 
 
+def overlap(side, x):
+    c = Counter()
+    for e in x.get("own_deck_cards") or []:
+        k = ekey(cid(e))
+        if k:
+            c[k] += e.get("count", 1)
+    return sum(min(n, DECKN[side][k]) for k, n in c.items()) / 60
+
+
 def _rest_of_deck(side, hand):
-    rest = list(card_list(side))
+    rest = list(E.DECKS[side])
     for k in hand:
         if k in rest:
             rest.remove(k)
@@ -95,7 +106,7 @@ def main(path, out=None):
         mull = x.get("mulligan") or {}
         init = [cid(c) for c in mull.get("initial_hand") or []]
         back = [cid(c) for c in mull.get("returned") or []]
-        if not side or len(init) != 7 or None in init or None in back:
+        if not side or len(init) != 7 or None in init or None in back or overlap(side, x) < MIN_OVERLAP:
             continue
         s = S[side]
         win = x.get("result") == "win"
@@ -139,7 +150,7 @@ def main(path, out=None):
 
     L = ["# 人間のマリガン（kamishow）と AI のマリガンの比較", "",
          f"元データ: kamishow の書き出し（{d.get('exported_at', '')[:10]}、シーズン {len(d.get('season_ids') or [])} つ）。"
-         "4デッキと同じ色で回した試合だけ。個人の情報は含まない集計のみ。", "",
+         f"4デッキと同じ色で、デッキリストがエンジンの4デッキと {MIN_OVERLAP:.0%} 以上同じ試合だけ。個人の情報は含まない集計のみ。", "",
          "| デッキ | 試合 | 勝率 | 戻した枚数（平均） | 7枚全部戻す | キープ | 2コスト以下のインク可を戻した |",
          "|---|---|---|---|---|---|---|"]
     for side in ("ES", "RS", "AE", "AR"):
@@ -198,7 +209,7 @@ def games(path):
         mull = x.get("mulligan") or {}
         init = [cid(c) for c in mull.get("initial_hand") or []]
         back = [cid(c) for c in mull.get("returned") or []]
-        if not side or len(init) != 7 or None in init or None in back:
+        if not side or len(init) != 7 or None in init or None in back or overlap(side, x) < MIN_OVERLAP:
             continue
         out.append({"side": side, "oside": COLOURS.get(tuple(sorted(x.get("opponent_deck_colors") or []))),
                     "first": x.get("turn") == "first", "win": x.get("result") == "win",
