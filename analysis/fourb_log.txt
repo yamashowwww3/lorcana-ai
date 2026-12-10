@@ -277,3 +277,23 @@
 10:46:58 gen 10: trained on 1200 files, val 0.41123059391975403, mulligan val 0.6752070865308517 (108s)
 11:18:18 gen 10: gate 0.492 vs checkpoints/fourb/best_g07.npz by deck {'ES': 0.435, 'RS': 0.455, 'AE': 0.553, 'AR': 0.525} edge {'ES': 0.478, 'RS': 0.545, 'AE': 0.499, 'AR': 0.446} (1881s)
 11:18:18 gen 10: keep checkpoints/fourb/best_g07.npz
+11:18:57 resume at generation 11, best checkpoints/fourb/best_g09nd.npz
+12:26:48 gen 11: 2003 games (1200 self-play (AR-ES/AR-RS/AR-AE/AE-ES/AE-RS/AE-AR twice as often), 200 vs checkpoints/fourb/best_g03.npz, checkpoints/fourb/best_g05.npz, checkpoints/fourb/best_g07.npz, heuristic, 160 vs the ES/RS champion in ES vs RS, 400 of the ES/RS champion against itself) (4070s)
+12:26:56    mulligan ES: {'n_train': 38234, 'n_val': 4743, 'val_logloss': 0.6552009192292181, 'val_logloss_base': 0.6738671057829225, 'train_logloss': 0.6535942682495347}
+12:27:06    mulligan RS: {'n_train': 40484, 'n_val': 4730, 'val_logloss': 0.6473520575232065, 'val_logloss_base': 0.656844476984505, 'train_logloss': 0.6354369907168592}
+12:27:14    mulligan AE: {'n_train': 32516, 'n_val': 3634, 'val_logloss': 0.6514921775297992, 'val_logloss_base': 0.6585891820641523, 'train_logloss': 0.6522138820720735}
+12:27:21    mulligan AR: {'n_train': 32648, 'n_val': 3453, 'val_logloss': 0.6289631464201775, 'val_logloss_base': 0.6463555850365639, 'train_logloss': 0.6172517799780738}
+12:27:22 gen 11: opening-hand model refit, held-out log-loss ES 0.6552/0.6739, RS 0.6474/0.6568, AE 0.6515/0.6586, AR 0.6290/0.6464
+12:27:29    value: 901544 train positions, 87802 validation (1092+108 files)
+12:27:31      start val 0.3866773843765259
+12:28:44      epoch 1: train 0.3686 val 0.3853380590414979 (73s)
+12:28:44    mulligan: 18220 train, 1738 validation
+12:28:44      start val 0.6525955200195312
+12:28:44      epoch 1: train 0.6543 val 0.6529044738098009 (0s)
+12:28:44      epoch 2: train 0.6538 val 0.6533791747759384 (0s)
+12:28:44      epoch 3: train 0.6532 val 0.6533359159542179 (0s)
+12:28:44      epoch 4: train 0.6530 val 0.6534017130370142 (0s)
+12:28:44 gen 11: trained on 1200 files, val 0.3853380590414979, mulligan val 0.6529044738098009 (82s)
+13:01:12 gen 11: gate 0.532 unclear, 800 more games
+13:39:13 gen 11: gate 0.502 vs checkpoints/fourb/best_g09nd.npz by deck {'ES': 0.46, 'RS': 0.415, 'AE': 0.58, 'AR': 0.555} edge {'ES': 0.496, 'RS': 0.508, 'AE': 0.501, 'AR': 0.505} (4229s)
+13:39:13 gen 11: keep checkpoints/fourb/best_g09nd.npz
