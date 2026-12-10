@@ -1,0 +1,45 @@
+{
+ "a": {
+  "path": "selfplay/exp/nodistil.npz",
+  "mull_mode": "hand"
+ },
+ "b": {
+  "path": "checkpoints/fourb/best_g07.npz",
+  "mull_mode": "hand"
+ },
+ "model": "checkpoints/four/best_g05.npz",
+ "four": {
+  "n": 799,
+  "win_a": 0.5306633291614519,
+  "by_deck": {
+   "ES": 0.555,
+   "RS": 0.425,
+   "AE": 0.545,
+   "AR": 0.598
+  },
+  "edge": {
+   "ES": 0.535,
+   "RS": 0.532,
+   "AE": 0.521,
+   "AR": 0.534
+  },
+  "by_pair": {
+   "ES-ES": 0.52,
+   "ES-RS": 0.56,
+   "ES-AE": 0.58,
+   "ES-AR": 0.56,
+   "RS-ES": 0.42,
+   "RS-RS": 0.56,
+   "RS-AE": 0.44,
+   "RS-AR": 0.28,
+   "AE-ES": 0.58,
+   "AE-RS": 0.62,
+   "AE-AE": 0.46,
+   "AE-AR": 0.52,
+   "AR-ES": 0.54,
+   "AR-RS": 0.82,
+   "AR-AE": 0.51,
+   "AR-AR": 0.52
+  }
+ }
+}
