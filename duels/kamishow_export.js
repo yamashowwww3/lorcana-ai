@@ -39,7 +39,9 @@
   }
   function scrub(o) {
     if (Array.isArray(o)) return o.map(scrub);
-    if (typeof o === "string") { let s = o; for (const n of names) s = s.split(n).join("PLAYER"); return s; }
+    // a whole value equal to a name only: replacing inside other strings broke card names and ids
+    // (a two-letter name turned "Friends on the Other Side" into "...Other PLAYERde")
+    if (typeof o === "string") return names.has(o) ? "PLAYER" : o;
     if (!o || typeof o !== "object") return o;
     const out = {};
     for (const [k, v] of Object.entries(o)) {
