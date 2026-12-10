@@ -15,6 +15,8 @@ import zlib
 
 import numpy as np
 
+import engine4 as E
+import envdecks4
 from features4 import MULL4_DIM, mull_feat4
 from model4 import Model4
 from train_v2 import fit, logloss
@@ -95,6 +97,10 @@ def load_mulls(files):
             continue
         for m in json.load(open(js)).get("mulls", []):
             s_me, s_op, hand, put, first, won = m[:6]
+            if s_me not in E.SIDES:
+                continue        # an environment deck's own mulligan: not ours to learn
+            if s_op not in E.DECKS:
+                envdecks4.ensure(s_op)
             X.append(mull_feat4(s_me, s_op, hand, put, first))
             y.append(won)
     if not X:
