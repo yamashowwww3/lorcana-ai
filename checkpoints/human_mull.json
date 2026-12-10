@@ -1,0 +1,922 @@
+{
+"AE": {
+"all": {
+"aurora": [
+103,
+14
+],
+"bobby": [
+102,
+42
+],
+"elinor": [
+121,
+41
+],
+"finnick": [
+77,
+51
+],
+"kida_atlantean": [
+90,
+28
+],
+"kida_protector": [
+125,
+108
+],
+"kit": [
+11,
+4
+],
+"lady_decisive": [
+128,
+32
+],
+"lady_park": [
+52,
+52
+],
+"lilo": [
+99,
+79
+],
+"mike": [
+109,
+33
+],
+"nani": [
+7,
+5
+],
+"tramp_enterprising": [
+119,
+98
+],
+"tramp_street": [
+112,
+46
+],
+"under_sea": [
+114,
+101
+],
+"ursula_dec": [
+107,
+82
+],
+"willow": [
+120,
+20
+]
+},
+"first": {
+"aurora": [
+59,
+7
+],
+"bobby": [
+55,
+22
+],
+"elinor": [
+62,
+14
+],
+"finnick": [
+34,
+18
+],
+"kida_atlantean": [
+41,
+13
+],
+"kida_protector": [
+60,
+55
+],
+"kit": [
+6,
+3
+],
+"lady_decisive": [
+64,
+19
+],
+"lady_park": [
+21,
+21
+],
+"lilo": [
+52,
+40
+],
+"mike": [
+58,
+17
+],
+"nani": [
+3,
+3
+],
+"tramp_enterprising": [
+59,
+52
+],
+"tramp_street": [
+55,
+25
+],
+"under_sea": [
+60,
+54
+],
+"ursula_dec": [
+52,
+45
+],
+"willow": [
+58,
+10
+]
+},
+"games": 247,
+"nback": [
+8,
+12,
+28,
+40,
+68,
+68,
+20,
+3
+],
+"second": {
+"aurora": [
+44,
+7
+],
+"bobby": [
+47,
+20
+],
+"elinor": [
+59,
+27
+],
+"finnick": [
+43,
+33
+],
+"kida_atlantean": [
+49,
+15
+],
+"kida_protector": [
+65,
+53
+],
+"kit": [
+5,
+1
+],
+"lady_decisive": [
+64,
+13
+],
+"lady_park": [
+31,
+31
+],
+"lilo": [
+47,
+39
+],
+"mike": [
+51,
+16
+],
+"nani": [
+4,
+2
+],
+"tramp_enterprising": [
+60,
+46
+],
+"tramp_street": [
+57,
+21
+],
+"under_sea": [
+54,
+47
+],
+"ursula_dec": [
+55,
+37
+],
+"willow": [
+62,
+10
+]
+}
+},
+"AR": {
+"all": {
+"angel": [
+30,
+16
+],
+"beast": [
+8,
+5
+],
+"carls_house": [
+23,
+2
+],
+"cinderella": [
+23,
+7
+],
+"elsa": [
+29,
+19
+],
+"felix": [
+28,
+25
+],
+"gothel": [
+6,
+1
+],
+"islands": [
+24,
+8
+],
+"jebidiah": [
+33,
+13
+],
+"minnie": [
+25,
+21
+],
+"rapunzel": [
+4,
+1
+],
+"speedway_finish": [
+16,
+1
+],
+"taffyta_crowd": [
+22,
+20
+],
+"taffyta_sour": [
+22,
+20
+],
+"teeth": [
+1,
+0
+]
+},
+"first": {
+"angel": [
+13,
+11
+],
+"beast": [
+5,
+5
+],
+"carls_house": [
+6,
+0
+],
+"cinderella": [
+6,
+0
+],
+"elsa": [
+14,
+9
+],
+"felix": [
+12,
+10
+],
+"gothel": [
+2,
+0
+],
+"islands": [
+14,
+5
+],
+"jebidiah": [
+16,
+10
+],
+"minnie": [
+9,
+6
+],
+"rapunzel": [
+2,
+0
+],
+"speedway_finish": [
+12,
+0
+],
+"taffyta_crowd": [
+14,
+12
+],
+"taffyta_sour": [
+10,
+8
+],
+"teeth": [
+1,
+0
+]
+},
+"games": 71,
+"nback": [
+2,
+4,
+7,
+12,
+16,
+20,
+9,
+1
+],
+"second": {
+"angel": [
+17,
+5
+],
+"beast": [
+3,
+0
+],
+"carls_house": [
+17,
+2
+],
+"cinderella": [
+17,
+7
+],
+"elsa": [
+15,
+10
+],
+"felix": [
+16,
+15
+],
+"gothel": [
+4,
+1
+],
+"islands": [
+10,
+3
+],
+"jebidiah": [
+17,
+3
+],
+"minnie": [
+16,
+15
+],
+"rapunzel": [
+2,
+1
+],
+"speedway_finish": [
+4,
+1
+],
+"taffyta_crowd": [
+8,
+8
+],
+"taffyta_sour": [
+12,
+12
+]
+}
+},
+"ES": {
+"all": {
+"ancient_ways": [
+352,
+313
+],
+"diablo_herald": [
+297,
+35
+],
+"diablo_servant": [
+288,
+88
+],
+"diablo_spy": [
+282,
+45
+],
+"elinor": [
+134,
+123
+],
+"huntsman": [
+56,
+48
+],
+"malicious": [
+304,
+271
+],
+"max_goof": [
+322,
+311
+],
+"muses": [
+201,
+188
+],
+"paradise": [
+247,
+197
+],
+"pete": [
+324,
+255
+],
+"raging_fire": [
+333,
+279
+],
+"storm": [
+309,
+225
+],
+"touch_sky": [
+257,
+192
+],
+"toulouse": [
+209,
+183
+],
+"ursula_all": [
+306,
+219
+],
+"ursula_dec": [
+278,
+202
+]
+},
+"first": {
+"ancient_ways": [
+166,
+149
+],
+"diablo_herald": [
+147,
+19
+],
+"diablo_servant": [
+143,
+42
+],
+"diablo_spy": [
+144,
+24
+],
+"elinor": [
+72,
+63
+],
+"huntsman": [
+28,
+25
+],
+"malicious": [
+154,
+139
+],
+"max_goof": [
+165,
+159
+],
+"muses": [
+106,
+100
+],
+"paradise": [
+125,
+96
+],
+"pete": [
+153,
+128
+],
+"raging_fire": [
+169,
+147
+],
+"storm": [
+151,
+108
+],
+"touch_sky": [
+136,
+94
+],
+"toulouse": [
+103,
+94
+],
+"ursula_all": [
+162,
+103
+],
+"ursula_dec": [
+155,
+119
+]
+},
+"games": 681,
+"nback": [
+22,
+24,
+37,
+67,
+69,
+87,
+295,
+80
+],
+"second": {
+"ancient_ways": [
+186,
+164
+],
+"diablo_herald": [
+150,
+16
+],
+"diablo_servant": [
+145,
+46
+],
+"diablo_spy": [
+138,
+21
+],
+"elinor": [
+62,
+60
+],
+"huntsman": [
+28,
+23
+],
+"malicious": [
+150,
+132
+],
+"max_goof": [
+157,
+152
+],
+"muses": [
+95,
+88
+],
+"paradise": [
+122,
+101
+],
+"pete": [
+171,
+127
+],
+"raging_fire": [
+164,
+132
+],
+"storm": [
+158,
+117
+],
+"touch_sky": [
+121,
+98
+],
+"toulouse": [
+106,
+89
+],
+"ursula_all": [
+144,
+116
+],
+"ursula_dec": [
+123,
+83
+]
+}
+},
+"RS": {
+"all": {
+"ariel": [
+57,
+40
+],
+"azurite": [
+112,
+6
+],
+"basil": [
+31,
+6
+],
+"be_prepared": [
+158,
+157
+],
+"belle": [
+71,
+19
+],
+"brawl": [
+36,
+12
+],
+"coil": [
+49,
+35
+],
+"dime": [
+23,
+23
+],
+"hide_away": [
+23,
+20
+],
+"inkrunner": [
+22,
+9
+],
+"jebidiah": [
+25,
+9
+],
+"liquidator": [
+14,
+4
+],
+"maurice": [
+47,
+14
+],
+"orb": [
+51,
+47
+],
+"pawpsicle": [
+149,
+21
+],
+"quill": [
+67,
+16
+],
+"scar": [
+52,
+51
+],
+"scrooge": [
+58,
+33
+],
+"sisu": [
+115,
+113
+],
+"tamatoa_gorgeous": [
+136,
+128
+],
+"tamatoa_shiny": [
+41,
+40
+],
+"trap": [
+1,
+1
+]
+},
+"first": {
+"ariel": [
+35,
+23
+],
+"azurite": [
+58,
+4
+],
+"basil": [
+17,
+4
+],
+"be_prepared": [
+93,
+92
+],
+"belle": [
+37,
+10
+],
+"brawl": [
+16,
+4
+],
+"coil": [
+37,
+26
+],
+"dime": [
+16,
+16
+],
+"hide_away": [
+14,
+13
+],
+"inkrunner": [
+12,
+4
+],
+"jebidiah": [
+10,
+4
+],
+"liquidator": [
+7,
+4
+],
+"maurice": [
+26,
+6
+],
+"orb": [
+29,
+25
+],
+"pawpsicle": [
+90,
+14
+],
+"quill": [
+38,
+10
+],
+"scar": [
+25,
+25
+],
+"scrooge": [
+31,
+15
+],
+"sisu": [
+75,
+73
+],
+"tamatoa_gorgeous": [
+82,
+77
+],
+"tamatoa_shiny": [
+24,
+24
+],
+"trap": [
+1,
+1
+]
+},
+"games": 336,
+"nback": [
+9,
+11,
+24,
+66,
+76,
+84,
+48,
+18
+],
+"second": {
+"ariel": [
+22,
+17
+],
+"azurite": [
+54,
+2
+],
+"basil": [
+14,
+2
+],
+"be_prepared": [
+65,
+65
+],
+"belle": [
+34,
+9
+],
+"brawl": [
+20,
+8
+],
+"coil": [
+12,
+9
+],
+"dime": [
+7,
+7
+],
+"hide_away": [
+9,
+7
+],
+"inkrunner": [
+10,
+5
+],
+"jebidiah": [
+15,
+5
+],
+"liquidator": [
+7,
+0
+],
+"maurice": [
+21,
+8
+],
+"orb": [
+22,
+22
+],
+"pawpsicle": [
+59,
+7
+],
+"quill": [
+29,
+6
+],
+"scar": [
+27,
+26
+],
+"scrooge": [
+27,
+18
+],
+"sisu": [
+40,
+40
+],
+"tamatoa_gorgeous": [
+54,
+51
+],
+"tamatoa_shiny": [
+17,
+16
+]
+}
+}
+}

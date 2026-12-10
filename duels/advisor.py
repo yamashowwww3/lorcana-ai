@@ -83,9 +83,7 @@ def get_model(path=None):
 
 
 _HANDS = {}
-# Keep every inkable card costing 2 or less? No: over 800 AI games that lost (45.3% against the
-# unlimited hand model), and the user's own mulligans on kamishow put such a card back in 55-81% of games.
-MULL_STRICT = False
+HUMAN_LAM = 0.1       # weight of the user's own mulligan habits in the four-deck mulligan
 
 
 def hand_model_for(model4_name):
@@ -211,29 +209,37 @@ class Advisor:
         hand = list(g.P[pm].hand)
         first = g.first == pm
         cands = mull_candidates(hand)
+        shown = None
         if self.v2:
             q = self.model.mnets[side].predict([mull_feat(side, hand, c, first) for c in cands])
         else:
-            # Four-deck matchups: the opening-hand model picks, among the put-backs that
-            # follow the human guidelines (mull_guide.py). Over 800 AI games each, the hand model
-            # limited by the guidelines was even with it unlimited (48.6%); the guidelines alone
-            # lost (41.8%); also keeping every cheap inkable card lost (45.3%).
+            # Four-deck matchups: the opening-hand model's value plus, weighted (HUMAN_LAM), how
+            # likely the user is to make that choice: per-card put-back rates from their own
+            # kamishow games (human_mull.py). On held-out games of theirs this matched their
+            # choice more often (ES 28% -> 37%) for under one point of the model's value.
+            # Earlier rule-based versions (mull_guide.py) forced back cards the user keeps
+            # (Mike and Willow in AE) and, kept strict, lost 45.3% over 800 AI games.
             hm = hand_model_for(self.model4_name)
             if side in hm.p:
-                from mull_guide import guide_ok
+                from human_mull import human_prior
                 from mull_hand import opp_mix_of
                 res = hm.mulligan(side, hand, opp_mix_of(g.P[1 - pm].side), first, samples=256,
                                   rng=random.Random(0))
-                res = [r for r in res if guide_ok(side, hand, r[1], MULL_STRICT)] or res
+                hp = human_prior()
+                score = [v + (HUMAN_LAM * hp.loglik(side, hand, p, first) / len(hand) if hp else 0.0)
+                         for v, p in res]
                 cands = [sorted(p) for _, p in res]
-                q = np.asarray([v for v, _ in res])
+                q = np.asarray(score)
+                shown = np.asarray([v for v, _ in res])     # the model's value, for the alternatives
             else:
                 q = np.asarray(self.model4.mull_values(side, g.P[1 - pm].side, hand, cands, first))
         order = list(np.argsort(-q))
         best = cands[order[0]]
         ids = C.HandIds(conv)
         put = [{"card": C.label(k), "instanceId": ids.take(k)} for k in best]
-        alts = [{"put_back": [C.jp(k) for k in cands[j]], "win": round(float(q[j]), 3)} for j in order[:3]]
+        if shown is None:
+            shown = q
+        alts = [{"put_back": [C.jp(k) for k in cands[j]], "win": round(float(shown[j]), 3)} for j in order[:3]]
         mull = st.get("mull") or {}
         say = ("手札をキープ" if not best else
                "戻す: " + "、".join(C.jp(k) for k in best) + f"（{len(best)}枚）")

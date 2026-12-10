@@ -56,6 +56,7 @@ class SearchAgent4(SearchAgent2):
     # value net, on `mull_k` re-dealt starts of the game (below).
     mull_mode = "net"
     mull_samples = 64     # mull_mode "hand": random draws per option
+    human_lam = 0.1       # mull_mode "hand_human": weight of the human prior (per card log-likelihood)
     mull_k = 8
     mull_top = 24
 
@@ -84,6 +85,18 @@ class SearchAgent4(SearchAgent2):
             res = hand_model().mulligan(me.side, hand, opp_mix_of(op.side), g.first == pi,
                                         samples=self.mull_samples, rng=self.rng)
             put = sorted(next((p for _, p in res if guide_ok(me.side, hand, p, strict)), res[0][1]))
+            j = next(i for i, c in enumerate(cands) if sorted(c) == put)
+        elif self.mull_mode == "hand_human" and me.side in hand_model().p:
+            # the opening-hand model's value plus, weighted, how likely the user would be to
+            # make that choice (human_mull: per-card put-back rates from their kamishow games)
+            from human_mull import human_prior
+            hp = human_prior()
+            first = g.first == pi
+            res = hand_model().mulligan(me.side, hand, opp_mix_of(op.side), first,
+                                        samples=self.mull_samples, rng=self.rng)
+            if hp is not None:
+                res = sorted(res, key=lambda r: -(r[0] + self.human_lam * hp.loglik(me.side, hand, r[1], first) / len(hand)))
+            put = sorted(res[0][1])
             j = next(i for i, c in enumerate(cands) if sorted(c) == put)
         elif self.mull_mode == "hand" and me.side in hand_model().p:
             # the hand after the mulligan judged by the opening-hand model (mull_hand)
