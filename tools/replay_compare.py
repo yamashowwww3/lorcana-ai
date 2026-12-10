@@ -260,7 +260,15 @@ def compare(rows):
 
 def report(agg, games, out_md, out_json):
     import convert as C
-    jp = lambda k: C.jp(k) if k else "なし"
+    def jp(k):
+        if not k:
+            return "なし"
+        try:
+            return C.jp(k)
+        except KeyError:            # a proxy card (a card outside the four decks)
+            import proxy4
+            cid = k[3:] if k.startswith("px:") else k
+            return (proxy4.db().get(cid) or {}).get("n", k) + "（代理）"
     L = ["# 人間のプレイとAIの推奨（ターン単位の比較）", "",
          f"kamishow エクスポートの13人のランク戦のうち、4デッキ（デッキリストの重なり{int(MIN_OVERLAP * 100)}%以上）の"
          "リプレイを1手ずつ復元し、各ターンの最初の行動の直前でアドバイザーにそのターンを計画させ、実際の行動と比べた。"
