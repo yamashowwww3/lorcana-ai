@@ -98,6 +98,13 @@ class SearchAgent4(SearchAgent2):
                 res = sorted(res, key=lambda r: -(r[0] + self.human_lam * hp.loglik(me.side, hand, r[1], first) / len(hand)))
             put = sorted(res[0][1])
             j = next(i for i, c in enumerate(cands) if sorted(c) == put)
+        elif self.mull_mode == "hand_blind" and me.side in hand_model().p:
+            # the opening-hand model without the opponent's deck (its shared weights only):
+            # the mulligan of a player who has not seen the opponent's colours
+            res = hand_model().mulligan(me.side, hand, {None: 1.0}, g.first == pi,
+                                        samples=self.mull_samples, rng=self.rng)
+            put = sorted(res[0][1])
+            j = next(i for i, c in enumerate(cands) if sorted(c) == put)
         elif self.mull_mode == "hand" and me.side in hand_model().p:
             # the hand after the mulligan judged by the opening-hand model (mull_hand)
             res = hand_model().mulligan(me.side, hand, opp_mix_of(op.side), g.first == pi,
