@@ -68,7 +68,7 @@ duels.ink の Bot 戦か、AI が打つと知っていて了解している友�
 持ち時間なしの対戦ではターンの見張りをしない、誘発がいくつも並んだとき（必須なら「解決」）、誘発の処理中は `answer: wait`、
 はい／いいえで AI が知らない選択は duels.ink のおすすめ（`recommendedChoice`）に従う（マイクの FIND A FRIEND）、
 手札から捨てる選択（POOR SOULS など）は価値で選ぶ、財宝ハンターは山札に残るアイテムの優先順（`choose_names`）、
-選択が積み重なったら最後の選択に答える、合唱の歌（Under the Sea）とアイスポーの食い違いの表示、読み込みの1行。
+選択が積み重なったら最後の選択に答える、合唱の歌（Under the Sea）とアイスポーの食い違いの表示、読み込みの1行。修正のあと、保存済みの628局面（13試合）はすべて答えられた（tools/replay_advisor.py）。
 
 1. **始める前**: duels を pull してから Claude アプリを再起動し、`lorcana_status` を呼ぶ。
    `model_four_decks` が checkpoints/fourb/best_g24.npz でなければ、pull と再起動をやり直す。
