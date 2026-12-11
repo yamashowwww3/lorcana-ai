@@ -19,6 +19,7 @@ duels.ink のタブ ──(extract.js が局面を読む)──> MCP サーバ�
 | `duels/advisor.py` | 局面を受け取り、マリガン／そのターンの手順／選択（誘発など）の答えを返す |
 | `duels/mcp_server.py` | MCP サーバー本体（ツール `lorcana_advise` `lorcana_check` `lorcana_status`） |
 | `duels/extract.js` | duels.ink のタブで実行する。局面を小さな JSON にする。ブリッジ（自動送信）も |
+| `duels/helpers.js` | 画面を手で進めるときの補助（マリガン、選択パネル、誘発の連続、座標）。extract.js と一緒に配られる |
 | `duels/samples_check.py` | 記録した局面で、エンジンの合法手と duels.ink の `availableActions` を照合 |
 | `duels/fake.py` | duels.ink の代わり（エンジンの局面を duels.ink 形式にする。テスト用） |
 | `checkpoints/current.txt` | 使う AI のファイル名（学習で新しい最強が出たら更新される） |
@@ -72,16 +73,17 @@ claude mcp add --scope user lorcana -- py <リポジトリの場所>\duels\mcp_s
    デッキは見えた札から自動で判定する。相手がまだ1枚も見せていない間は ES↔RS、AE↔AR と仮定するので、
    相手のデッキが分かっていれば `lorcana_advise` の `opp_deck`（ES / RS / AE / AR）で教える（その試合の間は有効）。
 2. ゲームのタブで次の1行を実行する（Claude in Chrome の JavaScript 実行）。MCP サーバーのブリッジが
-   `duels/extract.js` を配るので、ファイルの中身を送らなくてよい。試合ごとに実行し直してよい（前の分の見張りは止まる）。
+   `duels/extract.js` と `duels/helpers.js` を配るので、ファイルの中身を送らなくてよい。試合ごとに実行し直してよい（前の分の見張りは止まる）。
    ```js
    fetch("http://127.0.0.1:8765/extract.js").then(r => r.text()).then(t => (0, eval)(t)).then(() => __lorcanaBridge())
    ```
    `"bridge on http://127.0.0.1:8765/state"` と返れば、次の3も済んでいる。
    この1行が動かないとき（ブリッジが立っていない、ページが eval を止める等）は、`duels/extract.js` の中身をまるごと実行して
    （`"lorcana extract ready"` と返る）、3へ。
+   helpers.js の補助関数（マリガン、選択パネル、誘発の連続など）と画面の操作は `duels/logs/duels_ui_ops.md`。
 3. 続けて `__lorcanaBridge()` を実行する。以後、局面が変わるたびに MCP サーバーへ自動で送られる。
-   同時に**時間の見張り**も始まる（自分のターンが始まって 2分、または duels.ink の持ち時間の残りが 8秒を切ったら、
-   ほかに何もしていなければターンを終了する。持ち時間のない対戦（持ち時間なしのプライベートテーブル）では見張らない。止めるなら `__lorcanaBridge(8765, {guard: false})`）。
+   同時に**時間の見張り**も始まる（自分のターンが始まって 2分〈持ち時間のない対戦（持ち時間なしのプライベートテーブル）では 4分〉、
+   または duels.ink の持ち時間の残りが 8秒を切ったら、ほかに何もしていなければターンを終了する。止めるなら `__lorcanaBridge(8765, {guard: false})`）。
    `lorcana_status` の `bridge_last_state` に gameId が出れば成功。
    出ない場合（ブラウザがローカル通信を止めた場合）は、毎回 `__lorcanaState()` の結果を
    `lorcana_advise` の `state` に渡す。

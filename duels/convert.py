@@ -121,6 +121,39 @@ EN = {
 }
 
 
+def _duels_stats():
+    """On duels.ink the game's own numbers decide (cost, S, W, L, move): where the decks' files
+    (the Japanese official card data) differ, duels.ink's card list (data/cards_db.json) wins.
+    Beast - Snowfield Troublemaker: willpower 5 in data/amber_ruby.json, 1 on duels.ink (seen in
+    play: banished by 2 damage), and the engine planned with 5 (analysis/mismatch_scan.py)."""
+    fixes = []
+    try:
+        with open(os.path.join(DATA, "cards_db.json"), encoding="utf-8") as f:
+            db = json.load(f)
+    except (OSError, ValueError):
+        return fixes
+    cards = db if isinstance(db, list) else db.get("cards", db)
+    by = {}
+    for c in (cards.values() if isinstance(cards, dict) else cards):
+        if isinstance(c, dict) and c.get("n"):
+            by.setdefault(c["n"], c)
+    for k, name in EN.items():
+        d, c = DEFS.get(k), by.get(name)
+        if d is None or c is None or d.proxy:
+            continue
+        for attr, field in (("cost", "c"), ("S", "s"), ("W", "w"), ("L", "l"), ("move", "m")):
+            v = c.get(field)
+            if v is None and attr != "cost":
+                v = 0
+            if v is not None and getattr(d, attr) != v:
+                fixes.append((k, attr, getattr(d, attr), v))
+                setattr(d, attr, v)
+    return fixes
+
+
+STAT_FIXES = _duels_stats()   # [(key, stat, files' value, duels.ink's value)]
+
+
 def norm(s):
     return re.sub(r"[\W_]+", "", str(s)).lower()
 

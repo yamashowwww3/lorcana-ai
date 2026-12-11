@@ -116,6 +116,7 @@
       v: 1, id: g.id, stateVersion: g.stateVersion, status: g.status, viewingAs: g.viewingAs,
       currentPlayer: g.currentPlayer, firstPlayer: g.firstPlayer, turnNumber: g.turnNumber,
       hasInkedThisTurn: !!g.hasInkedThisTurn, winner: g.winner || null,
+      bot: g.isBotGame === true, mm: g.isMatchmaking !== false,   // auto mode runs only when bot && !mm
       me: player(g.myPlayer, true), opp: player(g.opponent, false),
       aa: strip(g.availableActions) || {}, prompts: strip(g.pendingPrompts) || [], mull: strip(g.mulliganState),
     };
@@ -155,13 +156,16 @@
   // (GET /advice: the last advice the MCP server gave). Returns a promise of
   // {done, of, stopped, log, ...}; __lorcanaRunStatus() shows the same while
   // it runs.
-  // Time: every turn ends within opts.turnLimitMs (default 120 s) of its start
-  // and before the duels.ink clock runs out (no limit in a game with no clock); past that, the remaining steps are
+  // Time: every turn ends within opts.turnLimitMs (default 120 s; 240 s,
+  // opts.noClockMs, when the game has no clock) of its start and before the
+  // duels.ink clock runs out; past that, the remaining steps are
   // dropped and the turn is ended. Actions follow each other with no added
   // pause (only the wait for the screen to react).
   // __lorcanaGuard(opts) watches my turns (started by __lorcanaBridge) and ends
   // the turn at that limit if nothing else did.
-  const DEF = { turnLimitMs: 120000, marginMs: 8000, stepMs: 1500, replanMs: 20000, endMs: 3000 };
+  // noClockMs: the turn limit in games with no duels.ink clock (friend games
+  // with the clock off): there is no time-out to fear, only the friend waiting.
+  const DEF = { turnLimitMs: 120000, noClockMs: 240000, marginMs: 8000, stepMs: 1500, replanMs: 20000, endMs: 3000 };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const frame = () => new Promise(r => requestAnimationFrame(() => r()));
   const esc = v => CSS.escape(String(v));
@@ -182,12 +186,13 @@
     if (k !== turn.key) { turn.key = k; turn.t0 = Date.now(); turn.ended = false; }
   }
   // when this turn must be over (ms since epoch)
-  // A game with no clock (a private table without time control) has no turn limit.
+  // A game with no clock (a private table without time control) gets
+  // o.noClockMs (240 s: the friend should not wait long), or turnLimitMs if given.
   function deadline(g, o) {
     noteTurn(g);
     const left = clockLeft(g);
-    if (left === Infinity) return Infinity;
-    return Math.min(turn.t0 + o.turnLimitMs, Date.now() + left) - o.marginMs;
+    const limit = left === Infinity && !(o.userLimit) ? o.noClockMs : o.turnLimitMs;
+    return Math.min(turn.t0 + limit, Date.now() + left) - o.marginMs;
   }
 
   function visible(el) { const r = el && el.getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0; }
@@ -450,7 +455,7 @@
   window.__lorcanaRunStatus = () => JSON.stringify(run);
   window.__lorcanaRunStop = () => { if (run && !run.finished) run.stop = true; return "stopping"; };
   window.__lorcanaRun = async function (advice, opts) {
-    const o = { ...DEF, ...(opts || {}) };
+    const o = { ...DEF, ...(opts || {}), userLimit: !!(opts && opts.turnLimitMs != null) };
     if (run && !run.finished) return { stopped: "実行中（__lorcanaRunStop() で止める）" };
     run = { done: 0, of: 0, log: [], finished: false, stopped: null };
     const R = run;
@@ -506,7 +511,7 @@
   // ends my turn at the time limit if nothing else did
   let guard = null;
   window.__lorcanaGuard = function (opts) {
-    const o = { ...DEF, ...(opts || {}) };
+    const o = { ...DEF, ...(opts || {}), userLimit: !!(opts && opts.turnLimitMs != null) };
     if (guard) clearInterval(guard);
     if (opts === false) { guard = null; return "guard off"; }
     noteTurn(findGame());
@@ -519,7 +524,8 @@
       const why = await endTurn();
       console.warn("lorcana guard: 時間切れ前にターン終了", why || "");
     }, 1000);
-    return "guard on: turn limit " + o.turnLimitMs / 1000 + " s (none in a game with no clock)";
+    return "guard on: turn limit " + o.turnLimitMs / 1000 + " s" +
+      (o.userLimit ? "" : " (" + o.noClockMs / 1000 + " s with no clock)");
   };
   return "lorcana extract ready";
 })();
