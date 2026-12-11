@@ -152,13 +152,11 @@
   // it runs.
   // Time: every turn ends within opts.turnLimitMs (default 120 s) of its start
   // and before the duels.ink clock runs out; past that, the remaining steps are
-  // dropped and the turn is ended. When there is time to spare, the pause
-  // between actions varies (opts.pace: {medianMs, spread, minMs, maxMs}, or
-  // false for none); with little time left there is no pause.
+  // dropped and the turn is ended. Actions follow each other with no added
+  // pause (only the wait for the screen to react).
   // __lorcanaGuard(opts) watches my turns (started by __lorcanaBridge) and ends
   // the turn at that limit if nothing else did.
-  const DEF = { turnLimitMs: 120000, marginMs: 8000, stepMs: 1500, replanMs: 20000, endMs: 3000,
-                pace: { medianMs: 1200, spread: 0.55, minMs: 300, maxMs: 4000 } };
+  const DEF = { turnLimitMs: 120000, marginMs: 8000, stepMs: 1500, replanMs: 20000, endMs: 3000 };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const frame = () => new Promise(r => requestAnimationFrame(() => r()));
   const esc = v => CSS.escape(String(v));
@@ -182,18 +180,6 @@
   function deadline(g, o) {
     noteTurn(g);
     return Math.min(turn.t0 + o.turnLimitMs, Date.now() + clockLeft(g)) - o.marginMs;
-  }
-  function gauss() {
-    let u = 0, v = 0;
-    while (!u) u = Math.random();
-    while (!v) v = Math.random();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-  }
-  // pause before the next action: varies when time is to spare, none when tight
-  function pauseMs(slack, left, pace) {
-    if (!pace || slack <= pace.minMs) return 0;
-    const p = Math.exp(Math.log(pace.medianMs) + pace.spread * gauss());
-    return Math.round(Math.max(pace.minMs, Math.min(p, pace.maxMs, slack / (left + 1))));
   }
 
   function visible(el) { const r = el && el.getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0; }
@@ -457,7 +443,6 @@
   window.__lorcanaRunStop = () => { if (run && !run.finished) run.stop = true; return "stopping"; };
   window.__lorcanaRun = async function (advice, opts) {
     const o = { ...DEF, ...(opts || {}) };
-    if (o.pace) o.pace = { ...DEF.pace, ...(o.pace === true ? {} : o.pace) };
     if (run && !run.finished) return { stopped: "実行中（__lorcanaRunStop() で止める）" };
     run = { done: 0, of: 0, log: [], finished: false, stopped: null };
     const R = run;
@@ -476,21 +461,16 @@
       const steps = advice.steps.slice(0, advice.do_now != null ? advice.do_now : advice.steps.length);
       R.of = steps.length;
       for (let i = 0; i < steps.length; i++) {
-        const s = steps[i], left = steps.length - i;
+        const s = steps[i];
         if (R.stop) return finish("止めた");
         g = findGame();
         if (!myTurn(g)) return finish("相手のターンになった");
         if (prompts(g).length) return finish("選択待ち（lorcana_advise で答える）");
         const dl = deadline(g, o), now = Date.now();
-        const reserve = left * o.stepMs + (R.of < advice.steps.length ? o.replanMs : 0) + o.endMs;
         if (now + o.stepMs + o.endMs > dl && !(s.duels && s.duels.type === "END_TURN")) {
           const why = await endTurn();
           turn.ended = !why;
           return finish("時間切れ前にターン終了", { note: why || undefined });
-        }
-        if (i > 0) {
-          const p = pauseMs(dl - now - reserve, left, o.pace);
-          if (p) await sleep(p);
         }
         const v0 = g.stateVersion, inHand = handIds(g), t1 = Date.now();
         const why = await act(s);
