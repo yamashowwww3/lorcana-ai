@@ -48,6 +48,7 @@ LOGS = os.path.join(HERE, "logs")
 _ADV = None
 _LATEST = {"state": None, "t": None, "advice": None}
 _LOCK = threading.Lock()
+_ADVISE_LOCK = threading.Lock()   # one search at a time (MCP tool and POST /advise share the advisor)
 
 
 def adv():
@@ -161,11 +162,23 @@ class Bridge(BaseHTTPRequestHandler):
 
     def do_POST(self):   # noqa: N802
         n = int(self.headers.get("Content-Length") or 0)
+        path = self.path.split("?")[0]
         try:
             st = json.loads(self.rfile.read(n).decode("utf-8"))
             with _LOCK:
                 _LATEST["state"], _LATEST["t"] = st, time.time()
-            code, body = 200, b'{"ok":true}'
+            if path == "/advise":
+                # auto mode (__auto in helpers.js) asks here: Bot games only. Never a game
+                # against a person (ranked, matchmaking or friend): see analysis/handoff_pc.md
+                if not (isinstance(st, dict) and st.get("bot") is True and st.get("mm") is False):
+                    code, body = 403, json.dumps({"error": "自動モードは Bot 戦だけ（bot=true, mm=false の局面が要る）"},
+                                                 ensure_ascii=False).encode()
+                else:
+                    with _ADVISE_LOCK:
+                        out = advise(st)
+                    code, body = 200, json.dumps({"advice": out}, ensure_ascii=False).encode()
+            else:
+                code, body = 200, b'{"ok":true}'
         except (ValueError, UnicodeDecodeError) as e:
             code, body = 400, json.dumps({"error": str(e)}).encode()
         self.send_response(code)
@@ -222,7 +235,8 @@ def build_server():
         opp_deck: ES, RS, AE or AR, or part of a real-world deck's name (e.g.
         "Steelsong", "サファイア/スティール") when the opponent's deck is known before it
         shows a card (else the AI assumes ES<->RS, AE<->AR); kept for the game."""
-        return advise(state, opp_deck)
+        with _ADVISE_LOCK:
+            return advise(state, opp_deck)
 
     @server.tool()
     def lorcana_check(state: str = "") -> dict:
@@ -242,6 +256,15 @@ def main():
     if len(sys.argv) > 2 and sys.argv[1] == "--test":
         print(json.dumps(advise(json.load(open(sys.argv[2], encoding="utf-8"))), ensure_ascii=False, indent=1))
         return
+    if len(sys.argv) > 1 and sys.argv[1] == "--bridge":   # the bridge alone (auto mode), no MCP:
+        global PORT                                      # python duels/mcp_server.py --bridge [port]
+        if len(sys.argv) > 2:
+            PORT = int(sys.argv[2])
+        if start_bridge() is None:
+            sys.exit(1)
+        print(f"bridge on http://127.0.0.1:{PORT}", file=sys.stderr)
+        while True:
+            time.sleep(3600)
     start_bridge()
     build_server().run("stdio")
 

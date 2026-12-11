@@ -116,6 +116,7 @@
       v: 1, id: g.id, stateVersion: g.stateVersion, status: g.status, viewingAs: g.viewingAs,
       currentPlayer: g.currentPlayer, firstPlayer: g.firstPlayer, turnNumber: g.turnNumber,
       hasInkedThisTurn: !!g.hasInkedThisTurn, winner: g.winner || null,
+      bot: g.isBotGame === true, mm: g.isMatchmaking !== false,   // auto mode runs only when bot && !mm
       me: player(g.myPlayer, true), opp: player(g.opponent, false),
       aa: strip(g.availableActions) || {}, prompts: strip(g.pendingPrompts) || [], mull: strip(g.mulliganState),
     };
