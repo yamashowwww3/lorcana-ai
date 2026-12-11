@@ -1,0 +1,21 @@
+{
+ "model": "checkpoints/fourb/best_g24.npz",
+ "env_model": "checkpoints/fourb/best_g09nd.npz",
+ "a": {},
+ "n": 399,
+ "by_pair": {
+  "AR-BM": {
+   "win": 0.623,
+   "se": 0.034,
+   "n": 199
+  },
+  "AR-SS": {
+   "win": 0.38,
+   "se": 0.034,
+   "n": 200
+  }
+ },
+ "by_deck": {
+  "AR": 0.501
+ }
+}
