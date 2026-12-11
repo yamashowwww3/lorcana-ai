@@ -47,6 +47,12 @@ claude mcp add lorcana -- py duels/mcp_server.py
 ```
 登録後、Claude Code を開き直す。`/mcp` で `lorcana` が connected になっていれば OK。
 
+**別のフォルダ（プロジェクト）の Claude Code からも使う場合**は、`--scope user` で全プロジェクト共通に登録する
+（どのフォルダで実行してもよい。サーバーのパスは絶対パスで書く。ログやモデルはサーバーの場所から探すので、作業フォルダはどこでもよい）:
+```
+claude mcp add --scope user lorcana -- py <リポジトリの場所>\duels\mcp_server.py
+```
+
 **Claude デスクトップアプリ（チャット）の場合**: 設定 → 開発者 → 「構成を編集」で
 `claude_desktop_config.json` を開き、次を書いて保存し、アプリを再起動:
 ```json
