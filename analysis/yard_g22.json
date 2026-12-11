@@ -1,0 +1,55 @@
+{
+ "what": "yardstick: the net vs the ES/RS champion (checkpoints/league1/best_g02.npz) in ES vs RS, 200 games per seed, same deals for both nets",
+ "runs": {
+  "best_g22/9601": {
+   "win_a": 0.39,
+   "by_deck": {
+    "ES": 0.47,
+    "RS": 0.31
+   },
+   "n": 200
+  },
+  "best_g22/9602": {
+   "win_a": 0.37,
+   "by_deck": {
+    "ES": 0.42,
+    "RS": 0.32
+   },
+   "n": 200
+  },
+  "best_g09nd/9601": {
+   "win_a": 0.435,
+   "by_deck": {
+    "ES": 0.48,
+    "RS": 0.39
+   },
+   "n": 200
+  },
+  "best_g09nd/9602": {
+   "win_a": 0.365,
+   "by_deck": {
+    "ES": 0.4,
+    "RS": 0.33
+   },
+   "n": 200
+  },
+  "best_g22/9600": {
+   "win_a": 0.355,
+   "by_deck": {
+    "ES": 0.36,
+    "RS": 0.35
+   },
+   "n": 200,
+   "from": "loop4 gen 22"
+  },
+  "best_g09nd/9600": {
+   "win_a": 0.415,
+   "n": 200,
+   "from": "earlier yardstick of best_g09nd"
+  }
+ },
+ "mean_600": {
+  "best_g22": 0.372,
+  "best_g09nd": 0.405
+ }
+}
