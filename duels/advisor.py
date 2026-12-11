@@ -310,6 +310,12 @@ class Advisor:
         mull = st.get("mull") or {}
         say = ("手札をキープ" if not best else
                "戻す: " + "、".join(C.jp(k) for k in best) + f"（{len(best)}枚）")
+        top = int(np.argmax(shown))
+        if top != order[0]:
+            # the human habit term (HUMAN_LAM) outweighed a small gap in the model's value
+            other = "、".join(C.jp(k) for k in cands[top]) or "なし（キープ）"
+            say += (f"。見込みだけなら「戻す: {other}」が {float(shown[top] - shown[order[0]]):.3f} 高いが、"
+                    "差が小さいので、人がよく選ぶ戻し方に近いこちらを採った")
         if not self.v2 and side in hm.p and sub:
             say += f"。デッキリストに無い札は、近い札とみなして計算した（{shown_sub}）"
         return {"kind": "mulligan", "first": first, "say": say, "put_back": put,
@@ -724,6 +730,10 @@ class Advisor:
     def _fallback(self, base, pr, trig, valid, conv=None, src_i=None):
         required = trig.get("optional") is False or pr.get("required")
         ptype = pr.get("type")
+        if ptype == "order_cards":
+            # the rest of a look-at-the-top (Scrooge's FORTUNE HUNTER) to the bottom of the deck:
+            # the order there almost never comes back into the game
+            return {**base, "say": "並べる順は気にしなくてよい →「順番を確定」", "answer": "resolve"}
         if ptype == "boolean" and pr.get("recommendedChoice") in ("yes", "no"):
             # a yes/no the engine does not model (Mike's FIND A FRIEND: the revealed
             # character to my hand?): the choice duels.ink recommends

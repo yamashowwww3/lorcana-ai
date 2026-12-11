@@ -151,6 +151,13 @@ class CardDef:
         self.en = raw.get("en")
 
 
+# Where the Japanese card data (data/*.json, kept as fetched) differs from the card as played,
+# the game's number wins. Beast - Snowfield Troublemaker: willpower 5 in the data, 1 on duels.ink
+# (banished by 2 damage in a game on 12/12); a 2-cost Rush that takes no damage when challenging
+# from a location is a 3/1 card. Until 12/12 the AR games were played with a 3/5.
+STAT_FIXES = {"beast": {"W": 1}}
+
+
 def load_decks():
     defs, decks = {}, {}
     for side, fn in DECK_FILES.items():
@@ -158,6 +165,8 @@ def load_decks():
         lst = []
         for raw in d["cards"]:
             cd = CardDef(raw)
+            for attr, v in STAT_FIXES.get(cd.key, {}).items():
+                setattr(cd, attr, v)
             defs[cd.key] = cd
             lst += [cd.key] * raw["count"]
         decks[side] = lst
