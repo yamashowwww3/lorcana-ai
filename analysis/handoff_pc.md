@@ -62,6 +62,8 @@ ES・RS・AR・AE の4デッキすべてを、ES/RS専用の旧最強AI（checkp
 1. **始める前**: duels を pull してから Claude アプリを再起動し、新しい会話で `lorcana_status` を呼ぶ。
    `model_four_decks` が checkpoints/fourb/best_g24.npz でなければ、pull と再起動をやり直す。
    MCP サーバーが古いまま残っていることがある（duels/NOTES.md §13）。そのときはサーバーのプロセスを止めると、アプリが立て直す。
+   `__lorcanaBridge()` のあと `lorcana_status` の `bridge_last_state` に gameId が出なければ、別の会話の lorcana サーバーが
+   ブリッジのポート（8765）を使っている（あとから起きたサーバーはブリッジを立てられない）。lorcana を使うほかの会話を閉じる。
 2. **進め方**: 1手ずつの操作は MCP.md §3 どおり。`__lorcanaRun()` が止まった手（合唱・起動・別コスト・ID の無い札など）は、
    `steps` の `how` を見て手で行い、もう一度 `lorcana_advise` を呼ぶ。
 3. **呼ぶ時機**: マリガン、自分のターンの始め、選択画面（prompt）が出るたび、`__lorcanaRun()` が止まったとき。
