@@ -71,6 +71,14 @@ def main():
                          "environment deck (envdecks4: Steelsong, Bounce), kept as training data: decks of the "
                          "real-world field, not only the four")
     ap.add_argument("--env-from", type=int, default=0, help="first generation that uses --env-games")
+    ap.add_argument("--focus", default="",
+                    help="our decks for human play, e.g. AE,AR: from --focus-from on, self-play, the pool games and the "
+                         "gate play only these decks against the --field decks (both seats), so the experience goes "
+                         "to the matchups that are played against people")
+    ap.add_argument("--field", default="RS:4,ES:3,AE:3,SS:2,BM:2,AR:1",
+                    help="the opponents of --focus with weights (games in proportion): the share of each deck among "
+                         "the opponents of human ranked play (analysis/human_meta.md)")
+    ap.add_argument("--focus-from", type=int, default=0, help="first generation that uses --focus")
     ap.add_argument("--feat", default="4", help="4 (features4) or 4b (features4 + the cards by name)")
     ap.add_argument("--init", default="", help="the model the loop starts from (a features4 model is widened "
                                                "to 4b, the new inputs at zero)")
@@ -121,6 +129,20 @@ def main():
     def rel(p):
         return os.path.relpath(p, HERE)
 
+    def focus_pairs(gen, four_only=False):
+        """Pairings of --focus against --field, each in both seats, repeated by weight; None before --focus-from."""
+        if not args.focus or gen < args.focus_from:
+            return None
+        from engine4 import SIDES as FOUR
+        field = [(d, int(w)) for d, w in (x.split(":") for x in args.field.split(","))]
+        out = []
+        for x in args.focus.split(","):
+            for o, w in field:
+                if four_only and o not in FOUR:
+                    continue
+                out += [(x, o), (o, x)] * w
+        return out
+
     def save_state(st):
         json.dump(st, open(state, "w"), indent=1)
         json.dump(st, open(os.path.join(HERE, "analysis", f"{args.name}_state.json"), "w"), indent=1)
@@ -165,21 +187,26 @@ def main():
             desc = f"{args.boot_games} heuristic-search games"
         else:
             heavy = [tuple(p.split("-")) for p in args.heavy.split(",") if p] if gen >= args.heavy_from else []
+            fp = focus_pairs(gen)
+            if fp:
+                heavy = []
             jobs = match_jobs(spec(st["best"], True), spec(st["best"], True), args.self_games, seed=9100 + gen,
                               out_prefix=os.path.join(gdir, "self"), record=True,
-                              pairs=pairings() + heavy if heavy else None)
+                              pairs=fp or (pairings() + heavy if heavy else None))
             opps = [p for p in st["pool"] if p != st["best"]][-3:] + ["heuristic"]
             for j, op in enumerate(opps):
                 jobs += match_jobs(spec(st["best"], True), spec(op), args.pool_games // len(opps),
-                                   seed=9200 + gen * 10 + j, out_prefix=os.path.join(gdir, f"pool{j}"), record=True)
+                                   seed=9200 + gen * 10 + j, out_prefix=os.path.join(gdir, f"pool{j}"), record=True,
+                                   pairs=focus_pairs(gen, four_only=True))
             desc = (f"{args.self_games} self-play" + (f" ({'/'.join('-'.join(p) for p in heavy)} twice as often)"
-                                                       if heavy else "") + f", {args.pool_games} vs " + ", ".join(opps))
+                                                       if heavy else "")
+                    + (f" ({args.focus} against {args.field})" if fp else "") + f", {args.pool_games} vs " + ", ".join(opps))
             if args.champion and args.champ_train and gen >= args.champ_train_from:
                 jobs += match_jobs(spec(st["best"], True), dict(spec(args.champion), kind="v2"), args.champ_train,
                                    seed=9400 + gen, out_prefix=os.path.join(gdir, "champtr"), record=True,
                                    pairs=[("ES", "RS"), ("RS", "ES")])
                 desc += f", {args.champ_train} vs the ES/RS champion in ES vs RS"
-            if args.env_games and gen >= args.env_from:
+            if args.env_games and gen >= args.env_from and not fp:
                 import envdecks4
                 from engine4 import SIDES as FOUR
                 envp = [(x, e) for x in FOUR for e in envdecks4.SIDES]
@@ -260,13 +287,14 @@ def main():
         # ------------------------------------------------ 3. gate
         t2 = time.time()
         ref = st["best"] or "heuristic"
+        gp = focus_pairs(gen) if st["best"] else None
         gj = feat_jobs(match_jobs(spec(rel(cand)), spec(ref), args.gate_games, seed=9300 + gen,
-                                  out_prefix=os.path.join(gdir, "gate"), record=True))
+                                  out_prefix=os.path.join(gdir, "gate"), record=True, pairs=gp))
         gs = summarize(run_jobs(gj, workers=args.workers))
         if abs(gs["win_a"] - args.gate_thr) < args.gate_margin:
             log(f"gen {gen}: gate {gs['win_a']:.3f} unclear, {args.gate_games} more games")
             gj += feat_jobs(match_jobs(spec(rel(cand)), spec(ref), args.gate_games, seed=9350 + gen,
-                                       out_prefix=os.path.join(gdir, "gate2"), record=True))
+                                       out_prefix=os.path.join(gdir, "gate2"), record=True, pairs=gp))
             gs = summarize(run_jobs(gj, workers=args.workers))
         accept = gs["win_a"] >= args.gate_thr
         log(f"gen {gen}: gate {gs['win_a']:.3f} vs {ref} by deck {gs['by_deck']} edge {gs.get('edge')} ({time.time() - t2:.0f}s)")
