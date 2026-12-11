@@ -141,9 +141,14 @@ class Bridge(BaseHTTPRequestHandler):
         if path == "/advice":     # the last advice, for __lorcanaRun() in the page
             with _LOCK:
                 body = json.dumps({"advice": _LATEST["advice"]}, ensure_ascii=False).encode()
-        elif path == "/extract.js":   # the page script, so the game tab loads it with a one-line fetch
-            with open(os.path.join(HERE, "extract.js"), "rb") as f:
-                body = f.read()
+        elif path == "/extract.js":   # the page scripts (extract.js, then helpers.js), so the game tab
+            parts = []                # loads them with a one-line fetch
+            for name in ("extract.js", "helpers.js"):
+                p = os.path.join(HERE, name)
+                if os.path.exists(p):
+                    with open(p, encoding="utf-8") as f:
+                        parts.append(f.read())
+            body = (";\n".join(parts) + ";\n'lorcana extract + helpers ready'\n").encode("utf-8")
             kind = "application/javascript; charset=utf-8"
         else:
             body = json.dumps(status(), ensure_ascii=False).encode()
