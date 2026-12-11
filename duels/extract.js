@@ -8,7 +8,12 @@
 //                              ending the turn within 2 minutes; see "run" below
 //   __lorcanaGuard(opts)    -> ends my turn at the time limit (started by __lorcanaBridge)
 // The compact format is the one of compact() in duels/convert.py (version 1).
+// Short loader (the MCP server's bridge serves this file), for every game:
+//   fetch("http://127.0.0.1:8765/extract.js").then(r => r.text()).then(t => (0, eval)(t)).then(() => __lorcanaBridge())
 (() => {
+  // run again (a new game): stop the timers of the copy loaded before
+  try { window.__lorcanaBridgeStop && window.__lorcanaBridgeStop(); } catch (e) { /* none */ }
+  try { window.__lorcanaGuard && window.__lorcanaGuard(false); } catch (e) { /* none */ }
   const LOC = ["locationInstanceId", "atLocationInstanceId", "atLocationId", "locationId", "atLocation", "location"];
   const HEAVY = new Set(["rulesText", "imageUrl", "imageUrls", "flavorText", "artist", "abilities", "keywords",
                          "image", "images", "setName", "illustrators", "text", "cinematic", "youtubeUrl"]);
@@ -151,7 +156,7 @@
   // {done, of, stopped, log, ...}; __lorcanaRunStatus() shows the same while
   // it runs.
   // Time: every turn ends within opts.turnLimitMs (default 120 s) of its start
-  // and before the duels.ink clock runs out; past that, the remaining steps are
+  // and before the duels.ink clock runs out (no limit in a game with no clock); past that, the remaining steps are
   // dropped and the turn is ended. Actions follow each other with no added
   // pause (only the wait for the screen to react).
   // __lorcanaGuard(opts) watches my turns (started by __lorcanaBridge) and ends
@@ -177,9 +182,12 @@
     if (k !== turn.key) { turn.key = k; turn.t0 = Date.now(); turn.ended = false; }
   }
   // when this turn must be over (ms since epoch)
+  // A game with no clock (a private table without time control) has no turn limit.
   function deadline(g, o) {
     noteTurn(g);
-    return Math.min(turn.t0 + o.turnLimitMs, Date.now() + clockLeft(g)) - o.marginMs;
+    const left = clockLeft(g);
+    if (left === Infinity) return Infinity;
+    return Math.min(turn.t0 + o.turnLimitMs, Date.now() + left) - o.marginMs;
   }
 
   function visible(el) { const r = el && el.getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0; }
@@ -511,7 +519,7 @@
       const why = await endTurn();
       console.warn("lorcana guard: 時間切れ前にターン終了", why || "");
     }, 1000);
-    return "guard on: turn limit " + o.turnLimitMs / 1000 + " s";
+    return "guard on: turn limit " + o.turnLimitMs / 1000 + " s (none in a game with no clock)";
   };
   return "lorcana extract ready";
 })();

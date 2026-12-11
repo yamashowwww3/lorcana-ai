@@ -14,7 +14,8 @@ Tools
   lorcana_status()       model in use, bridge, games logged
 
 Bridge (optional, saves tokens): the server also listens on
-http://127.0.0.1:8765. duels/extract.js, once run in the game tab with
+http://127.0.0.1:8765 (GET /extract.js serves the page script for a one-line
+loader, see the top of extract.js). duels/extract.js, once run in the game tab with
 `__lorcanaBridge()`, posts every new state there, so Claude only calls
 lorcana_advise() without passing the state. GET /advice returns the last
 advice, which `__lorcanaRun()` in the page plays (its sure steps, up to the
@@ -135,14 +136,21 @@ class Bridge(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):   # noqa: N802
-        if self.path.split("?")[0] == "/advice":     # the last advice, for __lorcanaRun() in the page
+        kind = "application/json"
+        path = self.path.split("?")[0]
+        if path == "/advice":     # the last advice, for __lorcanaRun() in the page
             with _LOCK:
                 body = json.dumps({"advice": _LATEST["advice"]}, ensure_ascii=False).encode()
+        elif path == "/extract.js":   # the page script, so the game tab loads it with a one-line fetch
+            with open(os.path.join(HERE, "extract.js"), "rb") as f:
+                body = f.read()
+            kind = "application/javascript; charset=utf-8"
         else:
             body = json.dumps(status(), ensure_ascii=False).encode()
         self.send_response(200)
         self._cors()
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", kind)
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
 

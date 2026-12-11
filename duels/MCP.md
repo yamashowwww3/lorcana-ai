@@ -71,11 +71,17 @@ claude mcp add --scope user lorcana -- py <リポジトリの場所>\duels\mcp_s
 1. duels.ink で Bot 戦を始める（4デッキのどれか同士。形式は Infinity）。
    デッキは見えた札から自動で判定する。相手がまだ1枚も見せていない間は ES↔RS、AE↔AR と仮定するので、
    相手のデッキが分かっていれば `lorcana_advise` の `opp_deck`（ES / RS / AE / AR）で教える（その試合の間は有効）。
-2. ゲームのタブで `duels/extract.js` の中身をまるごと実行する（Claude in Chrome の JavaScript 実行）。
-   `"lorcana extract ready"` と返る。
+2. ゲームのタブで次の1行を実行する（Claude in Chrome の JavaScript 実行）。MCP サーバーのブリッジが
+   `duels/extract.js` を配るので、ファイルの中身を送らなくてよい。試合ごとに実行し直してよい（前の分の見張りは止まる）。
+   ```js
+   fetch("http://127.0.0.1:8765/extract.js").then(r => r.text()).then(t => (0, eval)(t)).then(() => __lorcanaBridge())
+   ```
+   `"bridge on http://127.0.0.1:8765/state"` と返れば、次の3も済んでいる。
+   この1行が動かないとき（ブリッジが立っていない、ページが eval を止める等）は、`duels/extract.js` の中身をまるごと実行して
+   （`"lorcana extract ready"` と返る）、3へ。
 3. 続けて `__lorcanaBridge()` を実行する。以後、局面が変わるたびに MCP サーバーへ自動で送られる。
    同時に**時間の見張り**も始まる（自分のターンが始まって 2分、または duels.ink の持ち時間の残りが 8秒を切ったら、
-   ほかに何もしていなければターンを終了する。止めるなら `__lorcanaBridge(8765, {guard: false})`）。
+   ほかに何もしていなければターンを終了する。持ち時間のない対戦（持ち時間なしのプライベートテーブル）では見張らない。止めるなら `__lorcanaBridge(8765, {guard: false})`）。
    `lorcana_status` の `bridge_last_state` に gameId が出れば成功。
    出ない場合（ブラウザがローカル通信を止めた場合）は、毎回 `__lorcanaState()` の結果を
    `lorcana_advise` の `state` に渡す。
@@ -98,10 +104,16 @@ claude mcp add --scope user lorcana -- py <リポジトリの場所>\duels\mcp_s
        ID が null の札（`find_by_name` が付く）は、プランの途中で場や手札に入った札。名前で探す。
        同名の札が複数あるときは、名前に〔N枚目〕（duels.ink が並べる順）が付く。
        終わったらもう一度 `lorcana_advise`。最後の step が「ターン終了」なら、それで手番終わり。
-     - `prompt`: `say` のとおりに答える。`answer` が resolve なら「解決」、decline なら「断る」。
+     - `prompt`: `say` のとおりに答える。`answer` が resolve なら「解決」（はい／いいえなら「はい」側）、
+       decline なら「断る」（「いいえ」側・「スキップ」）。`wait` なら誘発の処理中なので、数秒おいて局面を取り直し、もう一度 `lorcana_advise`。
+       `manual` は AI が答えられない必須の選択: 自分で選び、何を選んだかをメモに書く。
+       誘発パネルは「解決」で一番上から順に解決する。必須の誘発がいくつも並んだときは「すべて解決」でもよい。
+       選択が積み重なったとき（`[select_trigger, boolean]` など）、AI は最後に出た選択に答える。
        `choose` があれば、その instanceId の札を選ぶ（対象・ロケーション・捨て札の札）。
        `choose_name` はデッキから札を選ぶとき（ID からは札が分からない）: 横に並んだ札（`[data-fanned-card-id]`）のうち
        `img.alt` がその英語名の札を `scrollIntoView` してクリック →「確定」。
+       `choose_names` は候補の英語名の優先順（スクルージの財宝ハンター: 上から4枚のうちのアイテム）: 並んだ札のうち、
+       このリストで一番前にある名前の札を選ぶ →「確定」。
        `number` は数を選ぶとき（ラプンツェルの取り除くダメージなど）: その数のボタン →「確定」。
      - `wait`: 相手の手番。数秒おいて、また `lorcana_advise`。
      - `error`: `say` を読む（カード一覧にも無いカード、など）。

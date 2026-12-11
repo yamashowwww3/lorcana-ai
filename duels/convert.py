@@ -396,6 +396,29 @@ def _side_of(keys, colors=None):
     return (full or [s for s in SIDES if score[s] == best])[0]
 
 
+FOUR_COLORS = {"ES": {"emerald", "steel"}, "RS": {"ruby", "sapphire"},
+               "AE": {"amber", "emerald"}, "AR": {"amber", "ruby"}}
+MY_MIN_SHARE = 0.6      # my deck stays one of the four when this share of my cards seen is in its list
+
+
+def _my_side_of(keys, colors=None):
+    """My deck: one of the four decks (of my colours, when known) when most of
+    my cards seen are in its list; the other cards are played as stand-ins.
+    My own list can differ from the engine's by a few cards: one such card
+    must not turn my side into a real-world deck. Else as _side_of."""
+    if not keys:
+        return None
+    cols = {c.lower() for c in colors if c} if colors else None
+    sides = [s for s in SIDES if not cols or FOUR_COLORS.get(s) == cols]
+    score = {s: sum(1 for k in keys if k in DECKSET[s]) for s in sides}
+    best = max(score.values()) if score else 0
+    if best and best >= MY_MIN_SHARE * len(keys):
+        inside = [k for k in keys if not proxy4.outside(k)]
+        full = [s for s in sides if score[s] == best and all(k in DECKSET[s] for k in inside)]
+        return (full or [s for s in sides if score[s] == best])[0]
+    return _side_of(keys)
+
+
 def deck_hint(name):
     """A deck named by the player: ES / RS / AE / AR, or a real-world list
     by its id ("M-xxxxxx") or part of its name ("Steelsong", "サファイア/スティール";
@@ -418,7 +441,7 @@ def decks_of(st, names=None, opp_hint=None):
     me = st["me"]
     mine = (_keys_of(me["hand"], names) + _keys_of(me["field"] + me["items"] + me["locations"], names)
             + [card_key(_dk(d), None, names) for d in me["discard"] if _dk(d)])
-    my = _side_of(mine) or os.environ.get("LORCANA_MY_DECK") or "ES"
+    my = _my_side_of(mine, (st.get("inks") or {}).get("me")) or os.environ.get("LORCANA_MY_DECK") or "ES"
     theirs = opp_seen_keys(st, names)
     colors = opp_colors(st)
     if not theirs and opp_hint:              # named by the player: before any card is seen
@@ -1022,8 +1045,13 @@ def check(state, opp_hint=None):
             continue    # known simplification: the engine never aims it at its own characters
         if "canPlay" in x and bool(x["canPlay"]) != (k in play_keys):
             out.append(f"play {jp(k)}: duels {x['canPlay']} ({x.get('playBlockedReason')}), engine {k in play_keys}")
-        if "validSingers" in x and set(x["validSingers"] or []) != sing.get(k, set()) and DEFS[k].song:
-            out.append(f"singers {jp(k)}: duels {len(x['validSingers'] or [])}, engine {len(sing.get(k, ()))}")
+        want = sing.get(k, set())
+        if DEFS[k].together:
+            # Sing Together: duels.ink lists every ready dry character that can
+            # join (even when they do not add up to the song's cost yet)
+            want = {conv.uid2iid.get(c.uid) for c in p.chars if not c.exerted and c.dry}
+        if "validSingers" in x and set(x["validSingers"] or []) != want and DEFS[k].song:
+            out.append(f"singers {jp(k)}: duels {len(x['validSingers'] or [])}, engine {len(want)}")
         # duels.ink lists validShiftTargets even when the shift cannot be paid
         # (Devoted Herald: discard an action); canShift says whether it can
         dshift = set(x.get("validShiftTargets") or []) if x.get("canShift", True) else set()
@@ -1050,6 +1078,8 @@ def check(state, opp_hint=None):
         dc = _can_activate(cards.get(iid) or {})
         if dc and x in p.locs and len(p.locs) < 2:
             continue    # duels.ink offers a move ability with nowhere to move to; the engine does not
+        if dc and x.key == "pawpsicle" and not any(c.damage for c in p.chars):
+            continue    # the engine leaves out removing damage when none of mine has any
         if dc is not None and dc != (x.uid in act_uids):
             why = [y.get("blockedReason") for y in (cards.get(iid) or {}).get("activatedAbilities") or [] if y.get("blockedReason")]
             out.append(f"activate {jp(x.key)}: duels {dc}{f' ({why[0]})' if why else ''}, engine {x.uid in act_uids}")

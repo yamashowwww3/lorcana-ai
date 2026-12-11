@@ -27,6 +27,7 @@ import numpy as np  # noqa: E402
 import convert as C  # noqa: E402
 from agent import mull_candidates, mull_feat  # noqa: E402
 from engine4 import DEFS  # noqa: E402,F401
+import engine4 as E  # noqa: E402
 from model import Model  # noqa: E402
 from model4 import HeuristicModel4, Model4  # noqa: E402
 from search2 import SearchAgent2  # noqa: E402
@@ -62,8 +63,52 @@ PENDING = {"muses": "muse", "ursula_all": "ursula_replay", "max_goof": "maxgoof"
            "speedway_finish": "finish"}
 # pending decisions that are about a card of mine in play (its uid in the decision)
 PENDING_UID = {"scar_ready", "tramp_pump", "tramp_draw", "finish", "balloons"}
+# yes/no labels of duels.ink prompts
+LABELS = {"optionPutInHand": "手札に加える", "optionPutOnBottomOfDeck": "デッキの一番下に置く"}
 # triggers that draw, then make me discard: the discard is its own choice
 DRAW_DISCARD = {"bobby", "tramp_street"}
+
+
+def stand_ins(side, hand):
+    """{index in hand: a card of the deck list} for the hand's cards that are
+    not in the list (or more copies than it has): the list's card left over
+    after the hand closest in type, cost and inkability."""
+    rest = list(E.DECKS.get(side) or [])
+    out = []
+    for i, k in enumerate(hand):
+        if k in rest:
+            rest.remove(k)
+        else:
+            out.append(i)
+    sub = {}
+    for i in out:
+        d = C.DEFS.get(hand[i])
+        pool = sorted(set(rest))
+        if not pool:
+            continue
+        if d is not None:
+            same = [x for x in pool if C.DEFS[x].type == d.type] or pool
+            x = min(same, key=lambda x: (abs(C.DEFS[x].cost - d.cost), C.DEFS[x].inkable != d.inkable))
+        else:
+            x = pool[0]
+        rest.remove(x)
+        sub[i] = x
+    return sub
+
+
+def unsub(put, hand, mhand):
+    """The cards put back (keys of mhand, the hand with stand-ins) as keys of
+    the real hand."""
+    left = list(range(len(hand)))
+    out = []
+    for k in put:
+        # the same key in both: the card itself first, then the one it stands in for
+        i = next((i for i in left if mhand[i] == k and hand[i] == k), None)
+        if i is None:
+            i = next(i for i in left if mhand[i] == k)
+        left.remove(i)
+        out.append(hand[i])
+    return out
 
 
 def model_path():
@@ -138,13 +183,15 @@ class Advisor:
         self.cache = {}             # answers already given (same prompt / same state)
         self.opp_hint = None        # the opponent's deck before any of its cards is seen
         self.hint_game = None
+        self.inks = {}              # deck colours seen in this game (duels.ink can later show fewer)
 
     # -------------------------------------------------------------- entry
     def advise(self, state, opp_deck=None):
         t0 = time.time()
         st = C.compact(state)
         if st.get("id") != self.hint_game:      # the hint is for one game
-            self.opp_hint, self.hint_game = None, st.get("id")
+            self.opp_hint, self.hint_game, self.inks = None, st.get("id"), {}
+        self.keep_inks(st)
         if opp_deck:
             self.opp_hint = C.deck_hint(opp_deck)
         conv = C.to_engine(st, seed=self.rng.randrange(1 << 30), opp_hint=self.opp_hint)
@@ -178,9 +225,12 @@ class Advisor:
         if prompts:
             # the trigger stays listed while its own choices (pay ink?, which card,
             # which target) are asked: answer those first
+            # (the newest is last: duels.ink adds a prompt at the end of the list)
             subs = [p for p in prompts if p.get("type") != "select_trigger"]
-            pr = subs[0] if subs else prompts[0]
-            ck = ("p", pr.get("id"), pr.get("type"), pr.get("message"))
+            pr = subs[-1] if subs else prompts[-1]
+            # a trigger prompt keeps its id while its triggers resolve one by one
+            ck = ("p", pr.get("id"), pr.get("type"), pr.get("message"), pr.get("resolvingTriggerId"),
+                  tuple(t.get("id") for t in pr.get("triggers") or []))
             if pr.get("id") and ck in self.cache:
                 return {**head, **self.cache[ck], "repeat": True}
             out = self.prompt(st, conv, pr)
@@ -197,6 +247,17 @@ class Advisor:
         self.cache[ck] = out
         return {**head, **out}
 
+    def keep_inks(self, st):
+        """The deck colours of this game: duels.ink can show them late (not at the
+        mulligan) or later show only one (after a card is revealed). Keep the
+        fullest list seen in this game."""
+        inks = st.setdefault("inks", {})
+        for who in ("me", "opp"):
+            c = [x for x in (inks.get(who) or []) if x]
+            if len(c) > len(self.inks.get(who) or []):
+                self.inks[who] = c
+            inks[who] = self.inks.get(who)
+
     def agent(self, w, k, d, ow):
         if self.v2:
             return SearchAgent2(self.model, w, k, d, opp_width=ow, rng=self.rng)
@@ -209,7 +270,7 @@ class Advisor:
         hand = list(g.P[pm].hand)
         first = g.first == pm
         cands = mull_candidates(hand)
-        shown = None
+        shown, sub, hm = None, {}, None
         if self.v2:
             q = self.model.mnets[side].predict([mull_feat(side, hand, c, first) for c in cands])
         else:
@@ -223,12 +284,18 @@ class Advisor:
             if side in hm.p:
                 from human_mull import human_prior
                 from mull_hand import opp_mix_of
-                res = hm.mulligan(side, hand, opp_mix_of(g.P[1 - pm].side), first, samples=256,
+                # a card outside the deck list (the player's own list differs: a stand-in card)
+                # goes to the opening-hand model as the list's card closest to it
+                sub = stand_ins(side, hand)
+                mhand = [sub.get(i, k) for i, k in enumerate(hand)]
+                res = hm.mulligan(side, mhand, opp_mix_of(g.P[1 - pm].side), first, samples=256,
                                   rng=random.Random(0))
                 hp = human_prior()
-                score = [v + (HUMAN_LAM * hp.loglik(side, hand, p, first) / len(hand) if hp else 0.0)
+                score = [v + (HUMAN_LAM * hp.loglik(side, mhand, p, first) / len(hand) if hp else 0.0)
                          for v, p in res]
-                cands = [sorted(p) for _, p in res]
+                cands = [sorted(unsub(p, hand, mhand)) for _, p in res]
+                if sub:
+                    shown_sub = "、".join(f"{C.jp(hand[i])}→{C.jp(x)}" for i, x in sub.items())
                 q = np.asarray(score)
                 shown = np.asarray([v for v, _ in res])     # the model's value, for the alternatives
             else:
@@ -243,6 +310,8 @@ class Advisor:
         mull = st.get("mull") or {}
         say = ("手札をキープ" if not best else
                "戻す: " + "、".join(C.jp(k) for k in best) + f"（{len(best)}枚）")
+        if not self.v2 and side in hm.p and sub:
+            say += f"。デッキリストに無い札は、近い札とみなして計算した（{shown_sub}）"
         return {"kind": "mulligan", "first": first, "say": say, "put_back": put,
                 "duels": {"type": "MULLIGAN", "selectedCardIds": [p["instanceId"] for p in put]},
                 "alternatives": alts, "how": "戻す札を1枚ずつクリック →「カードN枚を入れ替える」（なければ「手札をキープ」）",
@@ -330,6 +399,15 @@ class Advisor:
 
         if ptype == "select_numeric":
             return self._numeric(base, st, pr, plan, kind)
+        if ptype == "select_trigger" and pr.get("resolvingTriggerId") and not valid:
+            # its own choice (if any) has been answered: the opponent's part of it
+            # or the screen is still going
+            return {**base, "say": "誘発を処理中です（相手の選択か画面の動きを待っています）。"
+                                   "数秒待って局面を取り直し、もう一度呼んでください。", "answer": "wait"}
+        # a card in my deck that duels.ink shows but does not name (Scrooge's FORTUNE HUNTER:
+        # an item from the top 4): the items of my deck in order of value
+        if ptype == "select_card" and (key == "scrooge" or abil == "FORTUNE HUNTER"):
+            return self._item_from_top(base, conv, valid, pr)
         # cards in my deck (a search): duels.ink gives their ids but not what they are,
         # so the answer names the card (the screen shows it: img alt = English name)
         blind = bool(valid) and not any(vkey.get(v) for v in valid) and pr.get("message") == "chooseCardFromDeck"
@@ -447,7 +525,16 @@ class Advisor:
             if ptype == "boolean":
                 out["say"] = ("はい（払う）" if out["answer"] == "resolve" else "いいえ") + f"（{out['say']}）"
             return out
-        # 4. an action's target the plan did not cover (a song sung again, a
+        # 4. a card of my hand to discard that no rule above covered (a stand-in's
+        #    effect, or one on the opponent's turn): the one I lose least by
+        if (ptype == "select_card" and pr.get("message") == "chooseCardToDiscard" and len(valid) > 1
+                and all(v in hand_iids for v in valid)):
+            pick = self._discard_pick(conv, valid)
+            if pick is not None:
+                k = vkey.get(pick)
+                return {**base, "say": f"捨てる: {C.label(k) if k else pick}（{pick}）。手札から1枚ずつ抜いて比べ、"
+                                       "一番損の小さい札", "choose": pick, "answer": "resolve"}
+        # 5. an action's target the plan did not cover (a song sung again, a
         #    deviation from the plan): try the effect on each candidate
         if valid and key is not None and ptype == "select_target":
             try:
@@ -528,6 +615,56 @@ class Advisor:
             best[v] = max(best.get(v, -1e9), float(x))
         return max(best, key=best.get)
 
+    def _values(self, g, pm, states):
+        return (self.model if self.v2 else self.model4).values(g.P[pm].side, pm, states)
+
+    def _discard_pick(self, conv, valid):
+        """The card of my hand whose discard leaves me best off by the value net."""
+        g, pm = conv.g, conv.me
+        keys = [conv.iid2key.get(v) for v in valid]
+        if any(k is None or k not in g.P[pm].hand for k in keys):
+            return None
+        uniq = list(dict.fromkeys(keys))
+        if len(uniq) < 2:
+            return valid[0]
+        states = []
+        for k in uniq:
+            c = g.clone()
+            c.pending = []
+            c.P[pm].hand.remove(k)
+            c.P[pm].discard.append(k)
+            states.append(c)
+        best = uniq[int(np.argmax(self._values(g, pm, states)))]
+        return valid[keys.index(best)]
+
+    def _item_from_top(self, base, conv, valid, pr):
+        """FORTUNE HUNTER: duels.ink shows the top 4 but does not say what they
+        are, so rank every item still in my deck by the value of having it in
+        hand, and name them: take the first of these that is offered."""
+        if not valid:
+            return {**base, "say": "選べるアイテムがありません →「スキップ」（残りはデッキの下へ。並べる順は気にしなくてよい）",
+                    "answer": "decline"}
+        g, pm = conv.g, conv.me
+        me = g.P[pm]
+        items = sorted({k for k in me.deck if k in C.DEFS and C.DEFS[k].type == "item"})
+        if not items:
+            return self._fallback(base, pr, {}, valid)
+        states = []
+        for k in items:
+            c = g.clone()
+            c.pending = []
+            c.P[pm].deck.remove(k)
+            c.P[pm].hand.append(k)
+            states.append(c)
+        val = self._values(g, pm, states)
+        order = [items[i] for i in np.argsort(-np.asarray(val))]
+        one = len(valid) == 1
+        return {**base, "say": ("選べる札は1枚: それを選ぶ" if one else
+                                "選ぶ: " + " > ".join(C.label(k) for k in order) + "（並んだ札のうち、左に挙げたものほど優先）")
+                               + " →「確定」。残りはデッキの下へ（並べる順は気にしなくてよい）",
+                "choose_names": [C.EN.get(k, k) for k in order], "answer": "resolve",
+                **({"choose": valid[0]} if one else {})}
+
     def _forced_pick(self, conv, kind, st, src_i, valid):
         if kind == "rapunzel":     # the most damage to remove (none: any character, it removes 0)
             dmg = {c.get("i"): c.get("dmg", 0) for c in (st.get("me") or {}).get("field") or []}
@@ -586,6 +723,19 @@ class Advisor:
 
     def _fallback(self, base, pr, trig, valid, conv=None, src_i=None):
         required = trig.get("optional") is False or pr.get("required")
+        ptype = pr.get("type")
+        if ptype == "boolean" and pr.get("recommendedChoice") in ("yes", "no"):
+            # a yes/no the engine does not model (Mike's FIND A FRIEND: the revealed
+            # character to my hand?): the choice duels.ink recommends
+            yes = pr["recommendedChoice"] == "yes"
+            lab = pr.get("yesLabel" if yes else "noLabel")
+            word = LABELS.get(lab, lab) or ("はい" if yes else "いいえ")
+            return {**base, "say": f"{word}（duels.ink のおすすめどおり）", "answer": "resolve" if yes else "decline"}
+        if ptype == "select_trigger" and not valid:
+            trigs = pr.get("triggers") or [trig]
+            if all(t.get("optional") is False for t in trigs):
+                more = "（必須の誘発が並んでいる: 上から順に。「すべて解決」でもよい）" if len(trigs) > 1 else "（必須の誘発）"
+                return {**base, "say": "解決" + more, "answer": "resolve"}
         if valid and len(valid) == 1:
             return {**base, "say": f"候補は1つだけ: それを選ぶ（{valid[0]}）", "choose": valid[0], "answer": "resolve"}
         pick = None
