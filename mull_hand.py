@@ -187,7 +187,7 @@ def opp_mix_of(opp):
 # (the Japanese data's willpower; it is 1, engine4.STAT_FIXES). The opening-hand model learned
 # from them that a Beast in hand is worth +15 points and threw back six or seven cards to find
 # one, so their records with AR on either side are left out.
-AR_CLEAN_FROM = 1797018600          # 2026-12-11 19:50 UTC, the loop's restart with the fix
+AR_CLEAN_FROM = 1797019836          # 2026-12-11 20:10 UTC, the loop's restart with the fix
 MIN_RECORDS = 500                   # fewer for a deck: its previous fit stays
 
 
