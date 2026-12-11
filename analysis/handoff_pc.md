@@ -7,7 +7,7 @@ PC側の Claude はまずこれを読むこと。
 
 - **ユーザーへの返事は日本語。** 途中経過も日本語で書く。
 - 対人用のAI対戦ツールは作らない。WebSocket に自前でアクションを送ることはしない。
-- **人間が相手のランク戦では AI を使わない**（`__lorcanaRun()` で打たせない。試合中に AI の手を伝えることもしない）。相手は AI だと知らず、勝敗が相手のレートに響くため。アドバイザーと `__lorcanaRun()` は Bot 戦と、AI だと知っている相手との対戦で使う。ランク戦は試合のあとの振り返りに使う。
+- **人間が相手のランク戦では AI を使わない**（`__lorcanaRun()` で打たせない。試合中に AI の手を伝えることもしない）。相手は AI だと知らず、勝敗が相手のレートに響くため。アドバイザーと `__lorcanaRun()` は Bot 戦と、AI だと知っていて了解している相手とのレートのかからない対戦で使う。ランク戦は試合のあとの振り返りに使う。
 - **リポジトリは公開。** kamishow の書き出し（kamishow_export.json）と個人情報は入れない。
 - コミットは main に入れ、同じものを duels にも push する。手順は次のとおり。
   ```
@@ -58,9 +58,9 @@ ES・RS・AR・AE の4デッキすべてを、ES/RS専用の旧最強AI（checkp
 
 ## アドバイザーの確認と、ランク戦の振り返り（12/11〜）
 
-### Bot 戦でアドバイザーを確かめる
+### Bot 戦・友人戦でアドバイザーを動かす
 
-duels.ink の Bot 戦で、AE か AR を使う。流れは duels/MCP.md §3 のとおり（extract.js → `__lorcanaBridge()` → 毎回 `lorcana_advise` → `kind` に従う。`turn` は `__lorcanaRun()`）。
+duels.ink の Bot 戦か、AI が打つと知っていて了解している友人とのレートのかからない対戦（フレンド対戦など）で、AE か AR を使う。友人戦では、相手のデッキを聞いておき `opp_deck` に渡す（最初の札が見えるまでの読み違いがなくなる）。流れは duels/MCP.md §3 のとおり（extract.js → `__lorcanaBridge()` → 毎回 `lorcana_advise` → `kind` に従う。`turn` は `__lorcanaRun()`）。
 
 1. **始める前**: duels を pull してから Claude アプリを再起動し、`lorcana_status` を呼ぶ。
    `model_four_decks` が checkpoints/fourb/best_g24.npz でなければ、pull と再起動をやり直す。
@@ -70,6 +70,7 @@ duels.ink の Bot 戦で、AE か AR を使う。流れは duels/MCP.md §3 の�
 2. **進め方**: `__lorcanaRun()` が止まった手（合唱・起動・別コスト・ID の無い札など）は、`steps` の `how` を見て手で行い、
    もう一度 `lorcana_advise` を呼ぶ。
 3. **相手の色**: 最初の `lorcana_advise` の結果に相手の色が出ているか確かめ、ユーザーに伝える（まだ確かめていない項目）。
+   2試合目からは、ユーザーが「次が始まった」と言ったら、ゲームのタブで extract.js と `__lorcanaBridge()` を動かし直してから続ける。
 4. **おかしいとき**: アドバイザーが止まった・エラーを返した・明らかにおかしい手を出したら、何ターン目のどの場面かを控える。
    局面は duels/logs に自動で残る。`duels/logs/notes_YYYYMMDD.md` に1〜3行で書く。
 5. **終わったら**: duels/logs（メモも）をコミットして main と duels に push する（上の手順。強制 push はしない）。
