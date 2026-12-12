@@ -118,7 +118,7 @@ duels.ink の Bot 戦か、AI が打つと知っていて了解している友�
 - **マリガン A/B の結果**: 人間の傾向なし vs 0.1 は、手札モデル g24 で 51.6% ±1.3（6016）、g29 で 49.9% ±1.5（3998）。
   g29 では差がないので `HUMAN_LAM` は 0.1 のまま。風よ吹けを自分のキャラにも（Game.self_target）は 48.7% ±1.7（3205、ES の対面）で切のまま。
 - **best_g31 vs best_g24（PC、探索 8,4,3,0、手札モデル g29、seed 231）**: 51.0% ±1.5（4000）。クラウドの 53.0%（1679）と合わせても差は小さい。
-  RS-RS が 34.8%（250）と低い。助言は g24 のまま（current4.txt）。切り替えるならクラウド側の判断で。
+  RS-RS が 34.8%（250）と低い。クラウド側が同じ日に助言を best_g31 に切り替えた（環境デッキで AR 50.6 → 57.3%）ので、PC もそれに従う。
 - **環境で多い代理カード 15 枚に効果を入れた**（envdecks4.ENV_ID、engine4、test_metacards4.py）:
   Tipo、Cinderella（Unintentional Icon／Dream Come True）、Fortisphere（引くだけ。Bodyguard の起動は未）、Doc - Bold Knight、
   Flash（Rush を失う）、Vision of the Future、Develop Your Brain、Mr. Smee、Heihei - At the Crosswalk、A Pirate's Life、
