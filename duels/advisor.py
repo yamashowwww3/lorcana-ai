@@ -128,7 +128,10 @@ def get_model(path=None):
 
 
 _HANDS = {}
-HUMAN_LAM = 0.1       # weight of human players' mulligan habits (kamishow) in the four-deck mulligan
+HUMAN_LAM = 0.1       # weight of human players' mulligan habits (kamishow) in the four-deck mulligan; 12/12
+                      # self-play, 0 against 0.1: 51.6% +-1.3 (6016) with the g24 hand model, 49.9% +-1.5 (3998)
+                      # with g29 (Beast fixed, the one the advisor uses): no edge, kept (it holds back the model's
+                      # habit of putting 5-6 cards back, which self-play against itself cannot judge)
 HAND_FIXED_FROM = 27  # hand models before gen 27 were fitted on games with Beast at willpower 5 (data bug)
 
 
