@@ -317,7 +317,7 @@ def test_beast_takes_no_damage_challenging_from_a_location():
     t = put(g, B, "nani", exerted=True)
     assert ("challenge", b.uid, t.uid) in acts(g, "challenge")
     g.step(("challenge", b.uid, t.uid))
-    assert b.damage == 3                             # not at a location
+    assert b not in g.P[A].chars                     # not at a location: takes the damage (willpower 1)
     b2 = put(g, A, "beast")
     b2.loc = loc.uid
     t2 = put(g, B, "nani", exerted=True)
@@ -332,7 +332,16 @@ def test_teeth_and_ambitions():
     g.P[A].hand.append("teeth")
     assert ("play", "teeth", "sing", mine.uid, (mine.uid, t.uid)) in acts(g, "play")
     g.step(("play", "teeth", "ink", None, (mine.uid, t.uid)))
-    assert mine.damage == 2 and t not in g.P[B].chars
+    assert mine not in g.P[A].chars and t not in g.P[B].chars    # Beast (willpower 1) pays with its life
+
+
+def test_storm_on_own_character_when_allowed():
+    g = fresh(decks=("ES", "AE"))
+    mine = put(g, A, "pete")
+    g.P[A].hand.append("storm")
+    assert all(a[4] is None for a in acts(g, "play") if a[1] == "storm")   # off: draw only
+    g.self_target = (True, False)
+    assert any(a[4] == mine.uid for a in acts(g, "play") if a[1] == "storm")
 
 
 def test_teeth_not_without_opposing_character():

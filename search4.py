@@ -46,8 +46,12 @@ _HAND = None
 def hand_model():
     global _HAND
     if _HAND is None:
+        import os
         from mull_hand import HandModel
-        _HAND = HandModel.load()
+        # LORCANA_HAND_MODEL: the opening-hand model fitted with the model under test
+        # (checkpoints/fourb/mull_hand_gNN.json, as the advisor uses), else the default one
+        p = os.environ.get("LORCANA_HAND_MODEL")
+        _HAND = HandModel.load(p) if p else HandModel.load()
     return _HAND
 
 
@@ -166,6 +170,7 @@ def play_game4(agents, decks, seed=None, first=None, record=None, max_steps=4000
     Returns (game, samples [list per player], mulligans [(player, info, opening hand,
     value at the start of its 3rd turn)])."""
     g = Game(seed=seed, first=first, log=log or events, decks=decks)
+    g.self_target = tuple(bool(getattr(a, "self_target", False)) for a in agents)
     for p in g.P:
         p.stats = {}
     samples = [[], []]
