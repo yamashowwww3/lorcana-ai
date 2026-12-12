@@ -1,0 +1,32 @@
+{
+ "model": "checkpoints/fourb/best_g31.npz",
+ "env_model": "checkpoints/fourb/best_g09nd.npz",
+ "a": {},
+ "n": 800,
+ "by_pair": {
+  "AE-BM": {
+   "win": 0.75,
+   "se": 0.031,
+   "n": 200
+  },
+  "AE-SS": {
+   "win": 0.69,
+   "se": 0.033,
+   "n": 200
+  },
+  "AR-BM": {
+   "win": 0.725,
+   "se": 0.032,
+   "n": 200
+  },
+  "AR-SS": {
+   "win": 0.42,
+   "se": 0.035,
+   "n": 200
+  }
+ },
+ "by_deck": {
+  "AE": 0.72,
+  "AR": 0.573
+ }
+}
