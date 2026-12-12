@@ -32,6 +32,7 @@ import os
 import sys
 import threading
 import time
+import faulthandler
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -175,7 +176,16 @@ class Bridge(BaseHTTPRequestHandler):
                                                  ensure_ascii=False).encode()
                 else:
                     with _ADVISE_LOCK:
-                        out = advise(st)
+                        # the state asked about, kept before the search (one that never returns is not logged)
+                        with open(os.path.join(HERE, "logs", "last_advise_state.json"), "w", encoding="utf-8") as f:
+                            json.dump(st, f, ensure_ascii=False)
+                        # 12/12 a POST /advise waited 30 min with no CPU: if one runs past 100 s,
+                        # every thread's stack goes to stderr, to see where it waits
+                        faulthandler.dump_traceback_later(100, repeat=True)
+                        try:
+                            out = advise(st)
+                        finally:
+                            faulthandler.cancel_dump_traceback_later()
                     code, body = 200, json.dumps({"advice": out}, ensure_ascii=False).encode()
             else:
                 code, body = 200, b'{"ok":true}'

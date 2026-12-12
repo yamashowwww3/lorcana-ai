@@ -425,8 +425,15 @@
   let auto = null;
   const base = () => "http://127.0.0.1:" + ((auto && auto.port) || 8765);
   async function askAdvice(s) {
-    const r = await fetch(base() + "/advise", { method: "POST", headers: { "Content-Type": "application/json" },
-                                                body: JSON.stringify(s) });
+    // never wait silently: a stuck bridge (12/12, 30 min) let duels.ink end the game for inactivity
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 90000);
+    let r;
+    try {
+      r = await fetch(base() + "/advise", { method: "POST", headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify(s), signal: ac.signal });
+    } catch (e) {
+      throw new Error(ac.signal.aborted ? "助言が90秒返らない（橋渡しを確かめる）" : String(e));
+    } finally { clearTimeout(timer); }
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || r.status);
     return j.advice;
