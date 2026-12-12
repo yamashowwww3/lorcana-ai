@@ -199,6 +199,7 @@ class Advisor:
         if st.get("id") != self.hint_game:      # the hint is for one game
             self.opp_hint, self.hint_game, self.inks = None, st.get("id"), {}
         self.keep_inks(st)
+        self.keep_reveal(st)
         if opp_deck:
             self.opp_hint = C.deck_hint(opp_deck)
         conv = C.to_engine(st, seed=self.rng.randrange(1 << 30), opp_hint=self.opp_hint)
@@ -264,6 +265,49 @@ class Advisor:
             if len(c) > len(self.inks.get(who) or []):
                 self.inks[who] = c
             inks[who] = self.inks.get(who)
+
+    @staticmethod
+    def opp_public(st):
+        """The opponent's cards everyone can see (ids, with repeats): in play, under, inkwell, discard."""
+        o = st.get("opp") or {}
+        out = []
+        for z in ("field", "items", "locations", "inkwell", "discard"):
+            for x in o.get(z) or []:
+                if isinstance(x, dict):
+                    if x.get("d"):
+                        out.append(x["d"])
+                    out += [u.get("d") if isinstance(u, dict) else u for u in x.get("u") or [] if u]
+        return out
+
+    def keep_reveal(self, st):
+        """duels.ink shows the opponent's hand only while a reveal (Diablo - Maleficent's Spy,
+        Ursula) is on screen. Keep it for the rest of the game: a card seen in the hand that
+        has not appeared since (in play, inkwell, discard) is still there. A card inked face
+        down can't be told apart: it is kept (capped by the hand size)."""
+        o = st.get("opp")
+        if not isinstance(o, dict):
+            return
+        if st.get("id") != getattr(self, "reveal_game", None):
+            self.reveal_game, self.reveal, self.reveal_pub = st.get("id"), None, None
+        pub = self.opp_public(st)
+        rh = [d for d in o.get("revealedHand") or [] if d]
+        if rh:
+            self.reveal, self.reveal_pub = list(rh), list(pub)
+            return
+        if not self.reveal:
+            return
+        new = list(pub)
+        for d in self.reveal_pub:       # cards made public since the reveal
+            if d in new:
+                new.remove(d)
+        left = list(self.reveal)
+        for d in new:
+            if d in left:
+                left.remove(d)
+        self.reveal, self.reveal_pub = left, list(pub)
+        n = int(o.get("handCount") or 0)
+        if left and n:
+            o["revealedHand"] = left[:n]
 
     def agent(self, w, k, d, ow):
         if self.v2:
