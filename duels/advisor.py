@@ -129,14 +129,18 @@ def get_model(path=None):
 
 _HANDS = {}
 HUMAN_LAM = 0.1       # weight of human players' mulligan habits (kamishow) in the four-deck mulligan
+HAND_FIXED_FROM = 27  # hand models before gen 27 were fitted on games with Beast at willpower 5 (data bug)
 
 
 def hand_model_for(model4_name):
     """The opening-hand model fitted alongside that four-deck model
-    (mull_hand_gNN.json beside best_gNN.npz), else the latest one."""
+    (mull_hand_gNN.json beside best_gNN.npz), else the latest one.
+    A paired model fitted before HAND_FIXED_FROM gives way to the latest one."""
     import re
     d, f = os.path.split(model4_name or "")
     m = re.match(r"best_g(\d+)\.npz$", f)
+    if m and int(m.group(1)) < HAND_FIXED_FROM:
+        m = None
     p = os.path.join(ROOT, d, f"mull_hand_g{m.group(1)}.json") if m else None
     if not p or not os.path.exists(p):
         p = os.path.join(ROOT, "checkpoints", "mull_hand.json")
