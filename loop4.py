@@ -19,6 +19,7 @@ import argparse
 import glob
 import json
 import os
+import shutil
 import subprocess
 import time
 
@@ -50,6 +51,11 @@ def main():
     ap.add_argument("--continue-cand", type=float, default=0.0,
                     help="when the last generation's candidate was kept with a gate score of at least this, the next "
                          "candidate goes on training from it instead of from the best (0: always from the best)")
+    ap.add_argument("--soup", type=int, default=0,
+                    help="once this many candidates have been kept since the last promotion, their weight average "
+                         "(all fine-tuned from the same best) also plays the gate after each kept candidate; "
+                         "0: never")
+    ap.add_argument("--soup-max", type=int, default=8, help="the soup averages at most this many latest kept candidates")
     ap.add_argument("--lr", type=float, default=5e-4)
     ap.add_argument("--l2", type=float, default=1e-4,
                     help="weight penalty of the value fit; 1e-3 with 1 epoch stopped the gen-6 overfit (val 0.403 -> 0.397, human games 0.561 -> 0.554)")
@@ -128,6 +134,27 @@ def main():
 
     def rel(p):
         return os.path.relpath(p, HERE)
+
+    def kept_since_promotion(st):
+        """The candidates kept since the last promotion, oldest first (all trained from the current best)."""
+        out = []
+        for h in reversed(st["history"]):
+            if h.get("accept") is not False:
+                break
+            c = os.path.join(ckd, f"cand_g{h['gen']:02d}.npz")
+            if os.path.exists(c):
+                out.append(rel(c))
+        return out[::-1]
+
+    def make_soup(paths, out, gen):
+        """The weight average of models fine-tuned from one start (value and mulligan nets alike)."""
+        import numpy as np
+        ms = [Model4.load(p) for p in paths]
+        m = ms[0].copy()
+        m.net.set({k: np.mean([np.asarray(x.net.get()[k]) for x in ms], axis=0) for k in m.net.get()})
+        m.mnet.set({k: np.mean([np.asarray(x.mnet.get()[k]) for x in ms], axis=0) for k in m.mnet.get()})
+        m.meta.update(gen=gen, soup=[rel(p) for p in paths], val_loss=None, mull_val_loss=None)
+        m.save(out)
 
     def focus_pairs(gen, four_only=False):
         """Pairings of --focus against --field, each in both seats, repeated by weight; None before --focus-from."""
@@ -225,7 +252,6 @@ def main():
         if args.mull == "hand":
             # the opening-hand model learns again from every mulligan recorded so far
             # (this run's random ones included); the next games use it
-            import shutil
             import mull_hand
             prm = mull_hand.fit(globs=("selfplay/four/*/*.json", os.path.join(run, "g*", "*.json")),
                                 log=lambda x: log("   mulligan " + x))
@@ -306,6 +332,37 @@ def main():
             log(f"gen {gen}: ACCEPT {st['best']}")
         else:
             log(f"gen {gen}: keep {st['best']}")
+        # ------------------------------------------------ 3b. the kept candidates' weight average
+        soup_gs = None
+        if "kept" not in st:
+            st["kept"] = kept_since_promotion(st)
+        if not accept and st["best"]:
+            st["kept"] = [k for k in st["kept"] if k != rel(cand)] + [rel(cand)]
+        if not accept and args.soup and len(st["kept"]) >= args.soup:
+            t5 = time.time()
+            parts = st["kept"][-args.soup_max:]
+            soup = os.path.join(ckd, f"soup_g{gen:02d}.npz")
+            make_soup([os.path.join(HERE, p) for p in parts], soup, gen)
+            sj = feat_jobs(match_jobs(spec(rel(soup)), spec(ref), args.gate_games, seed=9800 + gen,
+                                      out_prefix=os.path.join(gdir, "soupgate"), pairs=gp))
+            soup_gs = summarize(run_jobs(sj, workers=args.workers))
+            if abs(soup_gs["win_a"] - args.gate_thr) < args.gate_margin:
+                log(f"gen {gen}: soup gate {soup_gs['win_a']:.3f} unclear, {args.gate_games} more games")
+                sj += feat_jobs(match_jobs(spec(rel(soup)), spec(ref), args.gate_games, seed=9850 + gen,
+                                           out_prefix=os.path.join(gdir, "soupgate2"), pairs=gp))
+                soup_gs = summarize(run_jobs(sj, workers=args.workers))
+            soup_gs["parts"] = parts
+            log(f"gen {gen}: soup of {len(parts)} kept candidates ({', '.join(os.path.basename(p) for p in parts)}) "
+                f"gate {soup_gs['win_a']:.3f} vs {ref} by deck {soup_gs['by_deck']} edge {soup_gs.get('edge')} "
+                f"({time.time() - t5:.0f}s)")
+            if soup_gs["win_a"] >= args.gate_thr:
+                os.replace(soup, best)
+                accept = True
+                st["best"] = rel(best)
+                st["pool"].append(rel(best))
+                log(f"gen {gen}: ACCEPT {st['best']} (the soup)")
+        if accept:
+            st["kept"] = []
         # ------------------------------------------------ 4. benchmark vs the heuristic search
         bench = None
         if accept and args.bench_games:
@@ -324,7 +381,8 @@ def main():
                 log(f"gen {gen}: vs the ES/RS champion {args.champion} in ES vs RS: {ch['win_a']:.3f} "
                     f"by deck {ch['by_deck']} ({time.time() - t4:.0f}s)")
         st["history"].append({"gen": gen, "gate": gs, "accept": accept, "best": st["best"], "bench": bench,
-                              "val": vloss, "mull_val": mloss, "files": len(files)})
+                              "val": vloss, "mull_val": mloss, "files": len(files),
+                              **({"soup": soup_gs} if soup_gs else {})})
         st["gen"] = gen + 1
         save_state(st)
         # a copy of the log as it stands: the live log keeps changing and stays out of git
