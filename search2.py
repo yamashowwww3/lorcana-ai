@@ -253,6 +253,10 @@ def greedy_turn(model, c, pi_opp, use_policy=False):
     side = c.P[pi_opp].side
     use_policy = use_policy and model.pnets is not None
     n = 0
+    # a move back to a position already passed is dropped: with free moves (Carl's House) the
+    # opponent shuffled characters between locations up to the 200-move cap, and one advice
+    # took 25 min on duels.ink (12/12)
+    seen = {sig(c, pi_opp)}
     while c.winner is None and c.active == pi_opp and n < 200:
         acts = prune(c, c.legal_actions())
         if len(acts) == 1:
@@ -262,12 +266,24 @@ def greedy_turn(model, c, pi_opp, use_policy=False):
             for a in acts:
                 x = c.clone()
                 x.step(a)
+                if x.winner is None and x.active == pi_opp and sig(x, pi_opp) in seen:
+                    continue
                 kids.append(x)
+            if not kids:
+                c.step(("end",) if ("end",) in acts else acts[0])
+                n += 1
+                continue
+            if len(kids) == 1:
+                c = kids[0]
+                seen.add(sig(c, pi_opp))
+                n += 1
+                continue
             if use_policy:
                 v = model.values_logits(side, pi_opp, kids)[1]
             else:
                 v = model.values(side, pi_opp, kids)
             c = kids[int(np.argmax(v))]
+            seen.add(sig(c, pi_opp))
         n += 1
     return c
 

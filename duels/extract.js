@@ -363,8 +363,10 @@
       await sleep(100);
       const g = findGame();
       if (!g || g.stateVersion !== v0) return null;
-      const dlg = pick('[role="alertdialog"], [role="dialog"]');
-      const ok = dlg && [...dlg.querySelectorAll("button")].find(b => /ターンを終了|End Turn/i.test(b.textContent || ""));
+      // every open dialog: a reveal (Spy's look at the hand) is a dialog too and may come first
+      const ok = [...document.querySelectorAll('[role="alertdialog"], [role="dialog"]')]
+        .flatMap(d => [...d.querySelectorAll("button")])
+        .find(b => visible(b) && /ターンを終了|End Turn/i.test(b.textContent || ""));
       if (ok) { ok.click(); return null; }
     }
     return null;
