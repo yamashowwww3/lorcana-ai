@@ -175,13 +175,6 @@ def load_decks():
 
 
 DEFS, DECKS = load_decks()
-# Numbers the deck files (the Japanese official card data) have wrong against the card as played
-# (duels.ink's card list, data/cards_db.json, and what the game did): Beast - Snowfield Troublemaker
-# is willpower 1 there, 5 in data/amber_ruby.json; a Beast with 2 damage was banished on duels.ink.
-STAT_FIX = {"beast": {"W": 1}}
-for _k, _fix in STAT_FIX.items():
-    for _a, _v in _fix.items():
-        setattr(DEFS[_k], _a, _v)
 DECK_KEYS = {s: sorted(set(v), key=lambda k: (DEFS[k].cost, k)) for s, v in DECKS.items()}
 
 
