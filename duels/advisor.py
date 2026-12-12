@@ -199,6 +199,7 @@ class Advisor:
         if st.get("id") != self.hint_game:      # the hint is for one game
             self.opp_hint, self.hint_game, self.inks = None, st.get("id"), {}
         self.keep_inks(st)
+        self.keep_reveal(st)
         if opp_deck:
             self.opp_hint = C.deck_hint(opp_deck)
         conv = C.to_engine(st, seed=self.rng.randrange(1 << 30), opp_hint=self.opp_hint)
@@ -264,6 +265,61 @@ class Advisor:
             if len(c) > len(self.inks.get(who) or []):
                 self.inks[who] = c
             inks[who] = self.inks.get(who)
+
+    @staticmethod
+    def opp_public(st):
+        """The opponent's cards everyone can see (ids, with repeats): in play, under, inkwell, discard."""
+        o = st.get("opp") or {}
+        out = []
+        for z in ("field", "items", "locations", "inkwell", "discard"):
+            for x in o.get(z) or []:
+                if isinstance(x, dict):
+                    if x.get("d"):
+                        out.append(x["d"])
+                    out += [u.get("d") if isinstance(u, dict) else u for u in x.get("u") or [] if u]
+        return out
+
+    def keep_reveal(self, st):
+        """The opponent's cards known to be in its hand, kept for the rest of the game:
+        - a reveal (Diablo - Maleficent's Spy, Ursula): duels.ink shows the hand only while
+          it is on screen;
+        - a card returned from play to the hand (bounce): it left play, did not go to the
+          discard, the inkwell or under another card, and the hand grew.
+        A known card is dropped once it appears again (in play, inkwell, discard). A card
+        inked face down can't be told apart: it is kept (capped by the hand size)."""
+        o = st.get("opp")
+        if not isinstance(o, dict):
+            return
+        if st.get("id") != getattr(self, "reveal_game", None):
+            self.reveal_game, self.reveal, self.reveal_pub = st.get("id"), [], None
+            self.reveal_board, self.reveal_n = {}, None
+        pub = self.opp_public(st)
+        board = {x["i"]: x["d"] for z in ("field", "items", "locations")
+                 for x in o.get(z) or [] if isinstance(x, dict) and x.get("i") and x.get("d")}
+        n = int(o.get("handCount") or 0)
+        rh = [d for d in o.get("revealedHand") or [] if d]
+        known = list(self.reveal)
+        if self.reveal_pub is not None:
+            new = list(pub)
+            for d in self.reveal_pub:       # cards made public since the last state
+                if d in new:
+                    new.remove(d)
+            for d in new:
+                if d in known:
+                    known.remove(d)
+            # cards that left every public zone (play, under, discard): back to the hand
+            # (a bounce, a card returned from the discard)
+            gone = list(self.reveal_pub)
+            for d in pub:
+                if d in gone:
+                    gone.remove(d)
+            if gone and self.reveal_n is not None and n - self.reveal_n >= len(gone):
+                known += gone
+        if rh:
+            known = list(rh)
+        self.reveal, self.reveal_pub, self.reveal_board, self.reveal_n = known, list(pub), board, n
+        if known and n and not rh:
+            o["revealedHand"] = known[:n]
 
     def agent(self, w, k, d, ow):
         if self.v2:

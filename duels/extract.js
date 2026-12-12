@@ -74,6 +74,12 @@
     else {
       o.handCount = p.handCount != null ? p.handCount : (p.hand || []).length;
       o.revealedHand = p.revealedHand ? p.revealedHand.map(c => card(c).d) : null;
+      // cards of the opponent's hand shown face up one by one (a card revealed from the
+      // deck and put into the hand): not confirmed on duels.ink yet, kept if it is there
+      if (!o.revealedHand && Array.isArray(p.hand)) {
+        const shown = p.hand.map(c => defOf(c)).filter(Boolean);
+        if (shown.length) o.revealedHand = shown;
+      }
       if (p.activePlayRestrictions) o.restrictions = p.activePlayRestrictions;
     }
     return o;
