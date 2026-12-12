@@ -307,9 +307,10 @@ class Advisor:
             for d in new:
                 if d in known:
                     known.remove(d)
-            # cards that left play and went nowhere public: back to the hand
-            gone = [d for i, d in self.reveal_board.items() if i not in board]
-            for d in new:
+            # cards that left every public zone (play, under, discard): back to the hand
+            # (a bounce, a card returned from the discard)
+            gone = list(self.reveal_pub)
+            for d in pub:
                 if d in gone:
                     gone.remove(d)
             if gone and self.reveal_n is not None and n - self.reveal_n >= len(gone):

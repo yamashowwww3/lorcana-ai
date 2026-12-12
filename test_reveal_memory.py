@@ -44,6 +44,14 @@ def test_a_bounced_card_is_known_in_hand():
     assert not s["opp"]["revealedHand"]
 
 
+def test_a_card_returned_from_the_discard_is_known():
+    A = advisor.Advisor.__new__(advisor.Advisor)
+    A.keep_reveal(st(2, discard=["s", "t"]))
+    s = st(3, discard=["t"])
+    A.keep_reveal(s)
+    assert s["opp"]["revealedHand"] == ["s"]
+
+
 def test_a_new_game_forgets():
     A = advisor.Advisor.__new__(advisor.Advisor)
     A.keep_reveal(st(2, rh=["a", "b"]))
