@@ -822,3 +822,23 @@
 16:28:49 gen 36: keep checkpoints/fourb/best_g31.npz
 16:43:58 gen 36: soup gate 0.513 unclear, 800 more games
 16:58:27 gen 36: soup of 5 kept candidates (cand_g32.npz, cand_g33.npz, cand_g34.npz, cand_g35.npz, cand_g36.npz) gate 0.514 vs checkpoints/fourb/best_g31.npz by deck {'AE': 0.65, 'RS': 0.219, 'ES': 0.565, 'SS': 0.562, 'BM': 0.366, 'AR': 0.492} edge {'AE': 0.526, 'RS': 0.484, 'ES': 0.515, 'SS': 0.5, 'BM': 0.558, 'AR': 0.516} (1777s)
+17:35:56 gen 37: 2391 games (2000 self-play (AE,AR against RS:4,ES:3,AE:3,SS:2,BM:2,AR:1), 200 vs checkpoints/fourb/best_g09nd.npz, checkpoints/fourb/best_g22.npz, checkpoints/fourb/best_g24.npz, heuristic) (2247s)
+17:36:06    mulligan ES: {'n_train': 56015, 'n_val': 6432, 'val_logloss': 0.6427027867571212, 'val_logloss_base': 0.670866697540683, 'train_logloss': 0.6448946476665047}
+17:36:15    mulligan RS: {'n_train': 59681, 'n_val': 6994, 'val_logloss': 0.657638079876275, 'val_logloss_base': 0.6691383754798628, 'train_logloss': 0.6558858495188484}
+17:36:23    mulligan AE: {'n_train': 60546, 'n_val': 7260, 'val_logloss': 0.6362505129831962, 'val_logloss_base': 0.6479436162769425, 'train_logloss': 0.6380639155972816}
+17:36:24    mulligan AR: {'n_train': 16340, 'n_val': 1830, 'val_logloss': 0.5758193350587569, 'val_logloss_base': 0.5937625124705069, 'train_logloss': 0.5822650874393611}
+17:36:25 gen 37: opening-hand model refit, held-out log-loss ES 0.6427/0.6709, RS 0.6576/0.6691, AE 0.6363/0.6479, AR 0.5758/0.5938
+17:36:32    value: 592635 train positions, 76114 validation (1067+133 files)
+17:36:33      start val 0.3989546597003937
+17:37:27      epoch 1: train 0.3438 val 0.39761172856668636 (54s)
+17:37:27    mulligan: 10486 train, 1412 validation
+17:37:27      start val 0.627459704875946
+17:37:27      epoch 1: train 0.6289 val 0.6223917683556264 (0s)
+17:37:27      epoch 2: train 0.6277 val 0.6214918013477948 (0s)
+17:37:27      epoch 3: train 0.6265 val 0.6207655031440347 (0s)
+17:37:27      epoch 4: train 0.6257 val 0.6204720703244911 (0s)
+17:37:27 gen 37: trained on 1200 files, val 0.39761172856668636, mulligan val 0.6204720703244911 (61s)
+17:51:25 gen 37: gate 0.461 vs checkpoints/fourb/best_g31.npz by deck {'RS': 0.241, 'AE': 0.551, 'ES': 0.452, 'SS': 0.571, 'BM': 0.286, 'AR': 0.471} edge {'RS': 0.415, 'AE': 0.453, 'ES': 0.435, 'SS': 0.509, 'BM': 0.473, 'AR': 0.495} (838s)
+17:51:25 gen 37: keep checkpoints/fourb/best_g31.npz
+18:05:02 gen 37: soup gate 0.514 unclear, 800 more games
+18:18:36 gen 37: soup of 6 kept candidates (cand_g32.npz, cand_g33.npz, cand_g34.npz, cand_g35.npz, cand_g36.npz, cand_g37.npz) gate 0.508 vs checkpoints/fourb/best_g31.npz by deck {'AE': 0.629, 'RS': 0.259, 'ES': 0.565, 'SS': 0.58, 'BM': 0.268, 'AR': 0.494} edge {'AE': 0.502, 'RS': 0.491, 'ES': 0.548, 'SS': 0.482, 'BM': 0.509, 'AR': 0.515} (1631s)
