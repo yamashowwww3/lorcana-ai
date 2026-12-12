@@ -1,5 +1,5 @@
 {
- "gen": 32,
+ "gen": 33,
  "best": "checkpoints/fourb/best_g31.npz",
  "pool": [
   "checkpoints/four/best_g05.npz",
@@ -1804,6 +1804,57 @@
     ],
     "note": "weight average of the kept candidates of gens 25-31, gated by hand (same settings as the gate) and promoted 12/12 10:25 UTC"
    }
+  },
+  {
+   "gen": 32,
+   "gate": {
+    "n": 840,
+    "win_a": 0.4488095238095238,
+    "by_deck": {
+     "AE": 0.554,
+     "RS": 0.277,
+     "ES": 0.44,
+     "SS": 0.464,
+     "BM": 0.143,
+     "AR": 0.471
+    },
+    "edge": {
+     "AE": 0.446,
+     "RS": 0.487,
+     "ES": 0.405,
+     "SS": 0.491,
+     "BM": 0.393,
+     "AR": 0.461
+    },
+    "by_pair": {
+     "AE-RS": 0.571,
+     "RS-AE": 0.375,
+     "AE-ES": 0.5,
+     "ES-AE": 0.405,
+     "AE-AE": 0.393,
+     "AE-SS": 0.607,
+     "SS-AE": 0.357,
+     "AE-BM": 0.714,
+     "BM-AE": 0.107,
+     "AR-AE": 0.214,
+     "AE-AR": 0.714,
+     "AR-RS": 0.821,
+     "RS-AR": 0.179,
+     "AR-ES": 0.238,
+     "ES-AR": 0.476,
+     "AR-SS": 0.429,
+     "SS-AR": 0.571,
+     "AR-BM": 0.571,
+     "BM-AR": 0.179,
+     "AR-AR": 0.571
+    }
+   },
+   "accept": false,
+   "best": "checkpoints/fourb/best_g31.npz",
+   "bench": null,
+   "val": 0.3937355423694447,
+   "mull_val": 0.6405154105203957,
+   "files": 1200
   }
  ],
  "notes": [
@@ -1812,5 +1863,7 @@
    "note": "best set by hand to best_g09nd: gen 9's data retrained from best_g07 without the distil epoch; gate vs best_g07 0.531 (800 games, gen 9's deals; cand_g09 with distil 0.497 on the same deals), edge ES 0.535 RS 0.532 AE 0.521 AR 0.534; benchmark vs heuristic 0.875; vs the ES/RS champion 0.415 (best_g07 0.415 on the same deals). The loop runs without the distil epoch from gen 11."
   }
  ],
- "kept": []
+ "kept": [
+  "checkpoints/fourb/cand_g32.npz"
+ ]
 }
