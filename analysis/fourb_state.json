@@ -1,5 +1,5 @@
 {
- "gen": 35,
+ "gen": 36,
  "best": "checkpoints/fourb/best_g31.npz",
  "pool": [
   "checkpoints/four/best_g05.npz",
@@ -1957,6 +1957,105 @@
    "val": 0.37011040682890484,
    "mull_val": 0.6252805761701442,
    "files": 1200
+  },
+  {
+   "gen": 35,
+   "gate": {
+    "n": 840,
+    "win_a": 0.43452380952380953,
+    "by_deck": {
+     "AE": 0.541,
+     "RS": 0.25,
+     "ES": 0.512,
+     "SS": 0.464,
+     "BM": 0.179,
+     "AR": 0.416
+    },
+    "edge": {
+     "AE": 0.427,
+     "RS": 0.438,
+     "ES": 0.452,
+     "SS": 0.464,
+     "BM": 0.339,
+     "AR": 0.444
+    },
+    "by_pair": {
+     "AE-RS": 0.518,
+     "RS-AE": 0.393,
+     "AE-ES": 0.476,
+     "ES-AE": 0.357,
+     "AE-AE": 0.393,
+     "AE-SS": 0.643,
+     "SS-AE": 0.321,
+     "AE-BM": 0.464,
+     "BM-AE": 0.179,
+     "AE-AR": 0.821,
+     "AR-AE": 0.161,
+     "AR-RS": 0.732,
+     "RS-AR": 0.107,
+     "AR-ES": 0.31,
+     "ES-AR": 0.667,
+     "AR-SS": 0.286,
+     "SS-AR": 0.607,
+     "AR-BM": 0.536,
+     "BM-AR": 0.179,
+     "AR-AR": 0.464
+    }
+   },
+   "accept": false,
+   "best": "checkpoints/fourb/best_g31.npz",
+   "bench": null,
+   "val": 0.3606036705277282,
+   "mull_val": 0.6083465155401352,
+   "files": 1200,
+   "soup": {
+    "n": 1679,
+    "win_a": 0.5068493150684932,
+    "by_deck": {
+     "AE": 0.646,
+     "RS": 0.183,
+     "ES": 0.536,
+     "SS": 0.58,
+     "BM": 0.384,
+     "AR": 0.488
+    },
+    "edge": {
+     "AE": 0.513,
+     "RS": 0.451,
+     "ES": 0.497,
+     "SS": 0.518,
+     "BM": 0.549,
+     "AR": 0.506
+    },
+    "by_pair": {
+     "AE-RS": 0.643,
+     "RS-AE": 0.232,
+     "AE-ES": 0.595,
+     "ES-AE": 0.476,
+     "AE-AE": 0.613,
+     "AE-SS": 0.482,
+     "SS-AE": 0.446,
+     "BM-AE": 0.304,
+     "AE-BM": 0.714,
+     "AE-AR": 0.786,
+     "AR-AE": 0.25,
+     "RS-AR": 0.134,
+     "AR-RS": 0.795,
+     "ES-AR": 0.595,
+     "AR-ES": 0.321,
+     "AR-SS": 0.429,
+     "SS-AR": 0.714,
+     "AR-BM": 0.714,
+     "BM-AR": 0.464,
+     "AR-AR": 0.436
+    },
+    "parts": [
+     "checkpoints/fourb/cand_g32.npz",
+     "checkpoints/fourb/cand_g33.npz",
+     "checkpoints/fourb/cand_g34.npz",
+     "checkpoints/fourb/cand_g35.npz"
+    ]
+   }
   }
  ],
  "notes": [
@@ -1968,6 +2067,7 @@
  "kept": [
   "checkpoints/fourb/cand_g32.npz",
   "checkpoints/fourb/cand_g33.npz",
-  "checkpoints/fourb/cand_g34.npz"
+  "checkpoints/fourb/cand_g34.npz",
+  "checkpoints/fourb/cand_g35.npz"
  ]
 }
