@@ -436,6 +436,7 @@
     const p = (s.prompts || []).slice(-1)[0];
     if (!p) return "選択が無い";
     const dec = a.answer === "decline";
+    if (p.type === "order_cards") return (await window.__btn("順番を確定")).n ? null : "順番を確定が無い";
     if (p.type === "select_trigger") return (await window.__btn(dec ? "断る" : "解決")).n ? null : "解決/断るが無い";
     if (p.type === "boolean") return (dec ? await window.__btn("断る") : await clickYes()).n ? null : "はい/断るが無い";
     if (a.choose_names || a.choose_name) {

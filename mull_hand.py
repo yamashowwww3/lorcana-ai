@@ -183,6 +183,14 @@ def opp_mix_of(opp):
 
 
 # ---------------------------------------------------------------- fitting
+# Games with Amber/Ruby before this time were played with Beast - Snowfield Troublemaker as a 3/5
+# (the Japanese data's willpower; it is 1, engine4.STAT_FIXES). The opening-hand model learned
+# from them that a Beast in hand is worth +15 points and threw back six or seven cards to find
+# one, so their records with AR on either side are left out.
+AR_CLEAN_FROM = 1797019836          # 2026-12-11 20:10 UTC, the loop's restart with the fix
+MIN_RECORDS = 500                   # fewer for a deck: its previous fit stays
+
+
 def load_records(globs=("selfplay/four/*/*.json",), v3_w=0.5):
     """Mulligan records -> (my deck, opp deck, hand, put back, first, label,
     opening hand or None, validation?). label: the game result, mixed with
@@ -197,8 +205,11 @@ def load_records(globs=("selfplay/four/*/*.json",), v3_w=0.5):
             except Exception:    # noqa: BLE001
                 continue
             val = zlib.crc32(os.path.relpath(f, HERE).encode()) % 10 == 0
+            old_beast = os.path.getmtime(f) < AR_CLEAN_FROM
             for m in d.get("mulls", []):
                 s_me, s_op, hand, put, first, won = m[:6]
+                if old_beast and "AR" in (s_me, s_op):
+                    continue
                 opening = m[7] if len(m) > 7 else None
                 v3 = m[8] if len(m) > 8 else None
                 if v3 is not None and v3_w > 0:     # less noisy: the player's own value at its 3rd turn
@@ -273,7 +284,15 @@ def fit_side(side, recs, lam_w=5.0, lam_v=50.0, lam_b=1.0, lam_pair=20.0, lam_vp
 def fit(globs=("selfplay/four/*/*.json",), out=PATH, v3_w=0.5, **kw):
     recs = load_records(globs, v3_w=v3_w)
     print(len(recs), "mulligan records")
-    params = {s: fit_side(s, recs, **kw) for s in SIDES}
+    prev = HandModel.load(out).p if os.path.exists(out) else {}
+    params = {}
+    for s in SIDES:
+        n = sum(1 for r in recs if r[0] == s)
+        if n < MIN_RECORDS and s in prev:      # too few (AR right after the Beast fix): keep the last fit
+            print(f"{s}: {n} mulligan records, keeps the previous fit")
+            params[s] = prev[s]
+        else:
+            params[s] = fit_side(s, recs, **kw)
     HandModel(params).save(out)
     return params
 

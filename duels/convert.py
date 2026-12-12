@@ -34,7 +34,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from engine4 import DECKS, DEFS, KEYS, SIDES, Card, Game  # noqa: E402
+from engine4 import DECKS, DEFS, KEYS, SIDES, Card, Game, IllegalAction  # noqa: E402
 import proxy4  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
@@ -758,18 +758,28 @@ def _turn_state(g, conv, st, acards):
                    for i, k in hand):
             break
         willows[0].once = True
-    # Aurora / Elsa: a card duels.ink can play that the engine finds too costly
+    # Aurora / Elsa: a card duels.ink can play that the engine finds too costly. Only up to what a
+    # source on my board gives (Aurora exerted: quested this turn, 1 each; Elsa played this turn,
+    # 2 each), and never from a card the engine can play another way: duels.ink says canPlay for
+    # Belle - Apprentice Inventor with 0 ink (WHAT A MESS banishes an item instead), and reading
+    # that as a princess discount made Ariel cost 2 (game 01a2665d, turn 6).
+    try:
+        alt = {a[1] for a in g.legal_actions() if a[0] == "play" and a[2] != "ink"}
+    except IllegalAction:       # the mulligan: nothing to play yet
+        alt = set()
+    cap = {"royal": sum(1 for c in p.chars if c.key == "aurora" and c.exerted),
+           "loc": 2 * sum(1 for c in p.chars if c.key == "elsa" and not c.dry)}
     for i, k in hand:
         a = acards.get(i) or {}
-        if not k or a.get("canPlay") is not True or blocked(k):
+        if not k or a.get("canPlay") is not True or blocked(k) or k in alt:
             continue
         need = g.play_cost(pm, k) - p.ink_ready
         if need <= 0:
             continue
         if DEFS[k].type == "char" and DEFS[k].royal:
-            p.next_royal += need
+            p.next_royal += max(0, min(need, cap["royal"] - p.next_royal))
         elif DEFS[k].type == "loc":
-            p.next_loc += need
+            p.next_loc += max(0, min(need, cap["loc"] - p.next_loc))
 
 
 # ------------------------------------------------------------------ engine action -> duels.ink step
