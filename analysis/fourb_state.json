@@ -1,6 +1,6 @@
 {
  "gen": 32,
- "best": "checkpoints/fourb/best_g24.npz",
+ "best": "checkpoints/fourb/best_g31.npz",
  "pool": [
   "checkpoints/four/best_g05.npz",
   "checkpoints/fourb/best_g01.npz",
@@ -9,7 +9,8 @@
   "checkpoints/fourb/best_g07.npz",
   "checkpoints/fourb/best_g09nd.npz",
   "checkpoints/fourb/best_g22.npz",
-  "checkpoints/fourb/best_g24.npz"
+  "checkpoints/fourb/best_g24.npz",
+  "checkpoints/fourb/best_g31.npz"
  ],
  "history": [
   {
@@ -1739,12 +1740,70 @@
      "AR-AR": 0.464
     }
    },
-   "accept": false,
-   "best": "checkpoints/fourb/best_g24.npz",
+   "accept": true,
+   "best": "checkpoints/fourb/best_g31.npz",
    "bench": null,
    "val": 0.395911938017755,
    "mull_val": 0.6357304150340177,
-   "files": 1200
+   "files": 1200,
+   "soup": {
+    "win_a": 0.5301,
+    "n": 1679,
+    "batches": [
+     {
+      "seed": 9731,
+      "n": 840,
+      "win_a": 0.5142857142857142,
+      "by_deck": {
+       "AE": 0.605,
+       "RS": 0.312,
+       "ES": 0.583,
+       "SS": 0.661,
+       "BM": 0.357,
+       "AR": 0.475
+      },
+      "edge": {
+       "AE": 0.527,
+       "RS": 0.513,
+       "ES": 0.464,
+       "SS": 0.58,
+       "BM": 0.491,
+       "AR": 0.509
+      }
+     },
+     {
+      "seed": 9732,
+      "n": 839,
+      "win_a": 0.5458879618593564,
+      "by_deck": {
+       "AE": 0.66,
+       "RS": 0.312,
+       "ES": 0.595,
+       "SS": 0.714,
+       "BM": 0.321,
+       "AR": 0.511
+      },
+      "edge": {
+       "AE": 0.56,
+       "RS": 0.567,
+       "ES": 0.518,
+       "SS": 0.562,
+       "BM": 0.509,
+       "AR": 0.515
+      }
+     }
+    ],
+    "parts": [
+     "checkpoints/fourb/cand_g25.npz",
+     "checkpoints/fourb/cand_g26.npz",
+     "checkpoints/fourb/cand_g27.npz",
+     "checkpoints/fourb/cand_g28.npz",
+     "checkpoints/fourb/cand_g29.npz",
+     "checkpoints/fourb/cand_g30.npz",
+     "checkpoints/fourb/cand_g31.npz"
+    ],
+    "note": "weight average of the kept candidates of gens 25-31, gated by hand (same settings as the gate) and promoted 12/12 10:25 UTC"
+   }
   }
  ],
  "notes": [
@@ -1752,5 +1811,6 @@
    "at_gen": 11,
    "note": "best set by hand to best_g09nd: gen 9's data retrained from best_g07 without the distil epoch; gate vs best_g07 0.531 (800 games, gen 9's deals; cand_g09 with distil 0.497 on the same deals), edge ES 0.535 RS 0.532 AE 0.521 AR 0.534; benchmark vs heuristic 0.875; vs the ES/RS champion 0.415 (best_g07 0.415 on the same deals). The loop runs without the distil epoch from gen 11."
   }
- ]
+ ],
+ "kept": []
 }

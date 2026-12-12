@@ -14,6 +14,9 @@ mkdir -p selfplay
 # ES 13%, AE 13%, Steelsong 9%, Bounce 8%, AR 5%), both seats. Gens 10-21 were all kept with the experience spread
 # over 16 pairings plus the ES vs RS games with the old ES/RS champion (560 a generation); those champion games stop
 # (--champ-self 0 --champ-train 0) and the experience goes to the matchups played against people.
+# From gen 32 (--soup 4): gens 25-31 were all kept (gate 0.47-0.52), but the weight average of those 7 candidates
+# beat best_g24 53.0% over 1679 games and became best_g31. Once 4 candidates have been kept since the last
+# promotion, their average (at most the latest 8) also plays the gate after each kept candidate.
 python3 loop4.py --name fourb --gens 60 --feat 4b --init checkpoints/four/best_g05.npz \
   --self-games 2000 --pool-games 200 --gate-games 800 --bench-games 160 \
   --champ-games 200 --champ-self 0 --champ-train 0 \
@@ -21,5 +24,5 @@ python3 loop4.py --name fourb --gens 60 --feat 4b --init checkpoints/four/best_g
   --mull hand --mull-eps 0.3 \
   --max-files 1200 --train-min-games 4000 --lr 2e-4 --epochs 1 --l2 3e-3 \
   --teacher checkpoints/league1/best_g02.npz --teacher-w 0.5 --distil-epochs 0 \
-  --env-games 400 --env-from 12 --continue-cand 0.48 \
+  --env-games 400 --env-from 12 --continue-cand 0.48 --soup 4 \
   "$@" >> selfplay/fourb.out 2>&1
