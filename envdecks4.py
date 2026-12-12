@@ -10,6 +10,10 @@ their cards are played with their effects (engine4, by key). A card is
 described to the value net from its English text the same way as a
 stand-in (proxy4.pseudo_text), so the net sees the same card either way.
 
+ENV_ID also names the meta decks' most played stand-ins that have an effect
+(Tipo, the Cinderellas, Vision of the Future, ...): they are played with
+their effects too, in any list that has them (proxy4.key_of).
+
 The decks are not in engine4.SIDES (the self-play loop does not play them).
 register(side) puts a deck into engine4.DECKS on demand (and features4, if
 loaded); play4.run_job calls it for any side it does not know.
@@ -31,12 +35,19 @@ ENV_ID = {
     "4-124": "sisu_emb", "2-52": "merlin_rabbit", "2-51": "merlin_goat", "3-67": "queens_castle",
     "9-45": "dumbo", "14-57": "merlin_curious", "5-48": "elsa_fifth", "12-60": "luisa_climber",
     "2-110": "tremaine",
+    # the meta decks' most played stand-ins with an effect (analysis/proxy_priority.py, 12/12);
+    # the keyword-only ones (Ward, Bodyguard, Challenger, ...) were already played as stand-ins
+    "5-157": "tipo", "14-157": "cinder_icon", "10-155": "cinder_dream", "4-200": "fortisphere",
+    "5-193": "doc_bold", "14-171": "flash", "5-160": "vision", "3-184": "smee", "14-103": "heihei_cross",
+    "4-128": "pirates_life", "1-113": "mal_dragon", "1-98": "sudden_chill", "1-147": "hades_schemer",
+    "10-66": "guidebook", "1-161": "develop_brain",
 }
 ID_OF = {k: i for i, k in ENV_ID.items()}
 
 # names a Shift needs to match (the engine's characters have Japanese names)
 BASE = {"cinderella_stout": "シンデレラ", "beast_tragic": "野獣", "luisa_push": "ルイーサ・マドリガル",
-        "luisa_climber": "ルイーサ・マドリガル", "tremaine": "トレメイン夫人"}
+        "luisa_climber": "ルイーサ・マドリガル", "tremaine": "トレメイン夫人",
+        "cinder_icon": "シンデレラ", "cinder_dream": "シンデレラ"}
 
 LISTS = {
     "SS": [("2-3", 4), ("11-25", 2), ("11-196", 2), ("2-199", 4), ("2-201", 4), ("5-195", 4), ("1-18", 2),

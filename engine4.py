@@ -670,7 +670,7 @@ class Game:
                 acts.append(("quest", c.uid))
         # challenge
         for c in p.chars:
-            if c.exerted or not (c.dry or c.d.rush or c.rush_t):
+            if c.exerted or not (c.dry or self.has_rush(c)):
                 continue
             for t in self.challenge_targets(pi, c):
                 acts.append(("challenge", c.uid, t))
@@ -700,9 +700,16 @@ class Game:
 
     def _reckless_blocks_end(self, pi):
         for c in self.P[pi].chars:
-            if c.d.reckless and not c.exerted and (c.dry or c.rush_t) and self.challenge_targets(pi, c):
+            if c.d.reckless and not c.exerted and (c.dry or self.has_rush(c)) and self.challenge_targets(pi, c):
                 return True
         return False
+
+    def has_rush(self, c):
+        """Rush (printed or gained), unless Flash - Efficient Clerk is in play: all
+        characters lose Rush and can't gain it."""
+        if not (c.d.rush or c.rush_t):
+            return False
+        return not any(x.key == "flash" for pl in self.P for x in pl.chars)
 
     def challenge_targets(self, pi, c):
         o = self.P[1 - pi]
@@ -875,6 +882,8 @@ class Game:
                         acts.append(("act", it.uid, u))
             elif k == "balloons" and p.ink_ready >= 3:
                 acts.append(("act", it.uid, None))
+            elif k == "guidebook" and not it.exerted and p.ink_ready >= 1 and p.deck:
+                acts.append(("act", it.uid, None))     # [EXERT], 1 ink, banish it: draw 2
         # characters' abilities (environment decks)
         dumbo = any(c.key == "dumbo" for c in p.chars)
         if p.ink_ready >= 1:
@@ -895,6 +904,12 @@ class Game:
                                 acts.append(("act", c.uid, (s, t)))
                         elif s is not None:
                             acts.append(("act", c.uid, (s, None)))
+        # Heihei - At the Crosswalk: once a turn, at a location, move him to another one for free: 1 lore
+        for c in p.chars:
+            if c.key == "heihei_cross" and not c.once and c.loc is not None:
+                for dst in p.locs:
+                    if dst.uid != c.loc:
+                        acts.append(("act", c.uid, ("heihei", dst.uid)))
         for l in p.locs:
             if l.once or len(p.locs) < 2:
                 continue
@@ -964,6 +979,8 @@ class Game:
                     ok = d.song
                 elif f == "song_panda":
                     ok = d.song or x == "meilin"
+                elif f == "any":
+                    ok = True
                 else:
                     ok = d.type == "char" and d.cost <= 2
                 if ok:
@@ -1042,6 +1059,18 @@ class Game:
         elif k == "return_singer":    # a character card with Singer from the discard (mandatory)
             opts = [("choose", x) for x in sorted({x for x in p.discard
                                                    if DEFS[x].type == "char" and DEFS[x].singer is not None})] or opts
+        # ---- the meta decks' stand-ins with an effect
+        elif k in ("tipo", "cinder_dream"):   # may put a card from hand into the inkwell (any card: facedown)
+            opts += [("choose", x) for x in sorted(set(p.hand))]
+        elif k == "doc":
+            opts.append(("choose", "draw"))
+        elif k in ("dragon", "hades"):        # chosen character: opposing ones offered
+            opts += [("choose", c.uid) for c in self.targetable_opp_chars(pi)]
+        elif k == "cinder_icon":              # (card into the inkwell, the other on top / bottom)
+            if len(p.deck) >= 2:              # the top two now (another end-of-turn draw may come first)
+                a, b = p.deck[-1], p.deck[-2]
+                for ink in sorted({a, b}):
+                    opts += [("choose", (ink, "top")), ("choose", (ink, "bottom"))]
         else:
             raise IllegalAction(k)
         return opts
@@ -1230,6 +1259,48 @@ class Game:
             if v is not None:
                 self.banish(pd["uid"])
                 self.draw(pi)
+        # ---- the meta decks' stand-ins with an effect
+        elif k in ("tipo", "cinder_dream"):
+            if v is not None and v in p.hand:
+                p.lose(v)
+                p.ink += 1           # Tipo: exerted (not ready); Cinderella: at the end of the turn
+                p.inked.append(v)
+                self.ev("ink_" + k, v)
+                self._on_inkwell(pi)
+                if k == "cinder_dream":
+                    self.draw(pi)
+        elif k == "doc":
+            if v is not None:
+                p.discard.extend(p.hand)
+                p.hand = []
+                p.known = []
+                self.draw(pi, 2)
+        elif k == "dragon":
+            if v is not None:
+                self.banish(v)
+        elif k == "hades":
+            if v is not None:
+                tpi, zone, c = self.find(v)
+                if c is not None:
+                    zone.remove(c)
+                    tp = self.P[tpi]
+                    tp.ink += 1
+                    tp.inked.append(c.key)
+                    tp.discard.extend(c.under)
+                    self.ev("hades_ink", c.key)
+                    self._left_play(tpi, c)
+        elif k == "cinder_icon":
+            if v is not None and len(p.deck) >= 2:
+                ink, where = v
+                a, b = p.deck.pop(), p.deck.pop()          # the top two (as offered)
+                rest = b if ink == a else a
+                p.ink += 1                                  # exerted
+                p.inked.append(ink)
+                if where == "top":
+                    p.deck.append(rest)
+                else:
+                    p.deck.insert(0, rest)
+                self._on_inkwell(pi)
         self._after_action()
 
     # ---------------------------------------------------------------- step
@@ -1292,6 +1363,18 @@ class Game:
                 for c in list(p.chars):
                     if c.key == "aurora_musician":
                         self.gain_lore(pi, 1, "aurora_musician", c.key)
+            # end-of-turn abilities of the meta decks' cards
+            # a princess played this turn: one of mine not dry yet (one shifted onto a dry
+            # character, or one banished since, is missed)
+            princess = any(not c.dry and "プリンセス" in c.d.classes for c in p.chars)
+            for c in list(p.chars):
+                if c.key == "cinder_dream" and princess and p.hand and p.deck:
+                    self.push("cinder_dream")
+                elif c.key == "cinder_icon" and len(p.deck) >= 2:
+                    self.push("cinder_icon")
+                elif c.key == "smee" and c.exerted and not any("Captain" in x.d.classes for x in p.chars):
+                    self.damage(c.uid, 1)
+            self.state_check()
         else:
             raise IllegalAction(a)
         self._after_action()
@@ -1327,6 +1410,8 @@ class Game:
         if k == "pawpsicle" and len(p.deck) > 6:
             self.draw(pi)
         if k == "inkrunner":
+            self.draw(pi)
+        if k == "fortisphere" and len(p.deck) > 6:     # may draw a card (not near the end of the deck)
             self.draw(pi)
         if k == "balloons" and p.locs:
             if len(p.locs) == 1:
@@ -1537,6 +1622,19 @@ class Game:
             if o.chars:
                 t = min(o.chars, key=lambda x: (x.d.cost, x.d.L, x.d.S, x.uid))
                 self.banish(t.uid)
+        # ---- the meta decks' stand-ins with an effect (envdecks4.ENV_ID)
+        elif k == "tipo":            # may put a card from hand into the inkwell, exerted
+            if p.hand:
+                self.push("tipo")
+        elif k == "doc_bold":        # may discard the hand to draw 2
+            if p.deck:
+                self.push("doc")
+        elif k == "mal_dragon":      # may banish chosen character
+            if self.targetable_opp_chars(pi):
+                self.push("dragon")
+        elif k == "hades_schemer":   # may put chosen opposing character into its owner's inkwell
+            if self.targetable_opp_chars(pi):
+                self.push("hades")
 
     def _resolve_action(self, pi, k, target, sung_by=None, to_bottom=False):
         p = self.P[pi]
@@ -1632,6 +1730,21 @@ class Game:
                     q.hand = []
                     q.known = []
                     self.draw(qi, 3)
+        elif k in ("vision", "develop_brain"):
+            # look at the top 5 (2) cards, one into the hand, the rest to the bottom
+            top = [p.deck.pop() for _ in range(min(5 if k == "vision" else 2, len(p.deck)))]
+            if top:
+                self.push("search", cards=top, f="any")
+        elif k == "pirates_life":    # each opponent loses 2 lore, you gain 2
+            o.lore = max(0, o.lore - 2)
+            self.gain_lore(pi, 2, "pirates_life", k)
+        elif k == "sudden_chill":
+            # each opponent chooses and discards a card: the opponent gives up
+            # its cheapest one (a stand-in for its own choice, as Tremaine)
+            if o.hand:
+                x = min(o.hand, key=lambda h: (DEFS[h].cost, h))
+                o.lose(x)
+                o.discard.append(x)
         elif DEFS[k].proxy:
             pass                     # a stand-in (proxy4): its effect is not played
         else:
@@ -1742,6 +1855,16 @@ class Game:
         elif k == "balloons":
             p.ink_ready -= 3
             self.to_hand(iu)
+        elif k == "guidebook":
+            p.ink_ready -= 1
+            self.banish(iu)
+            self.draw(pi, 2)
+        elif k == "heihei_cross":
+            it.once = True
+            _, _, dst = self.find(tgt[1])
+            if dst is not None:
+                self._move(pi, it, dst)
+                self.gain_lore(pi, 1, "heihei_cross", k)
         elif k in ("speedway_start", "carls_house"):
             it.once = True
             cu, lu = tgt

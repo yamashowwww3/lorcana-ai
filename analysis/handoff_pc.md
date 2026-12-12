@@ -113,6 +113,21 @@ duels.ink の Bot 戦か、AI が打つと知っていて了解している友�
 - 2段目で「人間の傾向なし」が今の方式より良ければ、advisor.py の `HUMAN_LAM` を 0 にしてよい（クラウド側も賛成）。
   マリガンで最上位でない手を採ったときの理由は、12/12 から助言の文に出る（「見込みだけなら〜が高いが…」）。
 
+### PC からクラウドへ（12/12 夜）
+
+- **マリガン A/B の結果**: 人間の傾向なし vs 0.1 は、手札モデル g24 で 51.6% ±1.3（6016）、g29 で 49.9% ±1.5（3998）。
+  g29 では差がないので `HUMAN_LAM` は 0.1 のまま。風よ吹けを自分のキャラにも（Game.self_target）は 48.7% ±1.7（3205、ES の対面）で切のまま。
+- **best_g31 vs best_g24（PC、探索 8,4,3,0、手札モデル g29、seed 231）**: 51.0% ±1.5（4000）。クラウドの 53.0%（1679）と合わせても差は小さい。
+  RS-RS が 34.8%（250）と低い。助言は g24 のまま（current4.txt）。切り替えるならクラウド側の判断で。
+- **環境で多い代理カード 15 枚に効果を入れた**（envdecks4.ENV_ID、engine4、test_metacards4.py）:
+  Tipo、Cinderella（Unintentional Icon／Dream Come True）、Fortisphere（引くだけ。Bodyguard の起動は未）、Doc - Bold Knight、
+  Flash（Rush を失う）、Vision of the Future、Develop Your Brain、Mr. Smee、Heihei - At the Crosswalk、A Pirate's Life、
+  Maleficent - Monstrous Dragon、Sudden Chill（相手は一番安い札を捨てる、で近似）、Hades - Infernal Schemer、Junior Woodchuck Guidebook。
+  順位は analysis/proxy_priority.py（data/meta の比率 × 枚数）。評価のネットはこれらを英語の文から作る印でしか知らない（代理カードのときと同じ）。
+  環境デッキを入れた自己対戦・学び直しをするなら、これらの札が効果つきで動く。
+- **search2.greedy_turn**: 相手の手番の読みで、通った局面に戻る手を除く（無料の移動の往復で 200 手まで回り、助言が 25 分かかった）。
+  自己対戦の相手の打ち方も少し変わる。強さの比較はしていない。
+
 ## やり残し（PC側）
 
 1. 次の duels の対戦で、相手のカラーの欄が取れているか確かめる（`lorcana_advise` の結果に相手の色が出ているか）。

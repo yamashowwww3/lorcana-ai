@@ -1,0 +1,44 @@
+{
+ "a": {
+  "mull_mode": "hand_human"
+ },
+ "b": {
+  "mull_mode": "hand_human",
+  "path": "checkpoints/fourb/best_g24.npz"
+ },
+ "model": "checkpoints/fourb/best_g31.npz",
+ "four": {
+  "n": 4000,
+  "win_a": 0.50975,
+  "by_deck": {
+   "ES": 0.507,
+   "RS": 0.4,
+   "AE": 0.653,
+   "AR": 0.479
+  },
+  "edge": {
+   "ES": 0.506,
+   "RS": 0.479,
+   "AE": 0.543,
+   "AR": 0.511
+  },
+  "by_pair": {
+   "ES-ES": 0.508,
+   "ES-RS": 0.464,
+   "ES-AE": 0.492,
+   "ES-AR": 0.564,
+   "RS-ES": 0.528,
+   "RS-RS": 0.348,
+   "RS-AE": 0.472,
+   "RS-AR": 0.252,
+   "AE-ES": 0.592,
+   "AE-RS": 0.652,
+   "AE-AE": 0.508,
+   "AE-AR": 0.86,
+   "AR-ES": 0.396,
+   "AR-RS": 0.764,
+   "AR-AE": 0.26,
+   "AR-AR": 0.496
+  }
+ }
+}
