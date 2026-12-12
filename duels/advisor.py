@@ -280,34 +280,45 @@ class Advisor:
         return out
 
     def keep_reveal(self, st):
-        """duels.ink shows the opponent's hand only while a reveal (Diablo - Maleficent's Spy,
-        Ursula) is on screen. Keep it for the rest of the game: a card seen in the hand that
-        has not appeared since (in play, inkwell, discard) is still there. A card inked face
-        down can't be told apart: it is kept (capped by the hand size)."""
+        """The opponent's cards known to be in its hand, kept for the rest of the game:
+        - a reveal (Diablo - Maleficent's Spy, Ursula): duels.ink shows the hand only while
+          it is on screen;
+        - a card returned from play to the hand (bounce): it left play, did not go to the
+          discard, the inkwell or under another card, and the hand grew.
+        A known card is dropped once it appears again (in play, inkwell, discard). A card
+        inked face down can't be told apart: it is kept (capped by the hand size)."""
         o = st.get("opp")
         if not isinstance(o, dict):
             return
         if st.get("id") != getattr(self, "reveal_game", None):
-            self.reveal_game, self.reveal, self.reveal_pub = st.get("id"), None, None
+            self.reveal_game, self.reveal, self.reveal_pub = st.get("id"), [], None
+            self.reveal_board, self.reveal_n = {}, None
         pub = self.opp_public(st)
-        rh = [d for d in o.get("revealedHand") or [] if d]
-        if rh:
-            self.reveal, self.reveal_pub = list(rh), list(pub)
-            return
-        if not self.reveal:
-            return
-        new = list(pub)
-        for d in self.reveal_pub:       # cards made public since the reveal
-            if d in new:
-                new.remove(d)
-        left = list(self.reveal)
-        for d in new:
-            if d in left:
-                left.remove(d)
-        self.reveal, self.reveal_pub = left, list(pub)
+        board = {x["i"]: x["d"] for z in ("field", "items", "locations")
+                 for x in o.get(z) or [] if isinstance(x, dict) and x.get("i") and x.get("d")}
         n = int(o.get("handCount") or 0)
-        if left and n:
-            o["revealedHand"] = left[:n]
+        rh = [d for d in o.get("revealedHand") or [] if d]
+        known = list(self.reveal)
+        if self.reveal_pub is not None:
+            new = list(pub)
+            for d in self.reveal_pub:       # cards made public since the last state
+                if d in new:
+                    new.remove(d)
+            for d in new:
+                if d in known:
+                    known.remove(d)
+            # cards that left play and went nowhere public: back to the hand
+            gone = [d for i, d in self.reveal_board.items() if i not in board]
+            for d in new:
+                if d in gone:
+                    gone.remove(d)
+            if gone and self.reveal_n is not None and n - self.reveal_n >= len(gone):
+                known += gone
+        if rh:
+            known = list(rh)
+        self.reveal, self.reveal_pub, self.reveal_board, self.reveal_n = known, list(pub), board, n
+        if known and n and not rh:
+            o["revealedHand"] = known[:n]
 
     def agent(self, w, k, d, ow):
         if self.v2:

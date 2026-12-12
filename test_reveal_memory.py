@@ -26,6 +26,24 @@ def test_seen_cards_stay_until_they_are_played():
     assert s["opp"]["revealedHand"] == ["a"]
 
 
+def test_a_bounced_card_is_known_in_hand():
+    A = advisor.Advisor.__new__(advisor.Advisor)
+    s = st(2)
+    s["opp"]["field"] = [{"d": "x", "i": "1"}, {"d": "y", "i": "2"}]
+    A.keep_reveal(s)
+    s = st(3)                                  # x returned to the hand
+    s["opp"]["field"] = [{"d": "y", "i": "2"}]
+    A.keep_reveal(s)
+    assert s["opp"]["revealedHand"] == ["x"]
+    s = st(2, discard=["y"])                   # y banished: not in the hand
+    A.keep_reveal(s)
+    assert s["opp"]["revealedHand"] == ["x"]
+    s = st(2, discard=["y"])
+    s["opp"]["field"] = [{"d": "x", "i": "3"}]  # x played again
+    A.keep_reveal(s)
+    assert not s["opp"]["revealedHand"]
+
+
 def test_a_new_game_forgets():
     A = advisor.Advisor.__new__(advisor.Advisor)
     A.keep_reveal(st(2, rh=["a", "b"]))
