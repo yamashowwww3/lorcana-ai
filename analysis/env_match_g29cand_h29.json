@@ -1,0 +1,32 @@
+{
+ "model": "/tmp/claude-0/s/869944775833/scratchpad/cand_g29.npz",
+ "env_model": "checkpoints/fourb/best_g09nd.npz",
+ "a": {},
+ "n": 800,
+ "by_pair": {
+  "AE-BM": {
+   "win": 0.75,
+   "se": 0.031,
+   "n": 200
+  },
+  "AE-SS": {
+   "win": 0.565,
+   "se": 0.035,
+   "n": 200
+  },
+  "AR-BM": {
+   "win": 0.69,
+   "se": 0.033,
+   "n": 200
+  },
+  "AR-SS": {
+   "win": 0.325,
+   "se": 0.033,
+   "n": 200
+  }
+ },
+ "by_deck": {
+  "AE": 0.657,
+  "AR": 0.507
+ }
+}
