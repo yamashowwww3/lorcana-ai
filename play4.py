@@ -71,7 +71,7 @@ def make_agent(spec, rng):
     ag = SearchAgent4(m, s["width"], s["topk"], s["dets"], opp_width=s["opp_width"], eps=s["eps"], rng=rng,
                       explore_turns=s["explore_turns"], temp=s["temp"], mull_eps=s["mull_eps"],
                       alt_p=s["alt_p"], hold_p=s["hold_p"])
-    for k in ("mull_mode", "mull_k", "mull_top", "draw_first", "use_prune"):
+    for k in ("mull_mode", "mull_k", "mull_top", "draw_first", "use_prune", "self_target", "human_lam"):
         if k in s:
             setattr(ag, k, s[k])
     if s.get("ink_keep"):

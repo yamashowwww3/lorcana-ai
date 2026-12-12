@@ -32,6 +32,7 @@ def sig(g, pm):
         p = g.P[pi]
         locs = {c.uid: c.key for c in p.locs}
         out[side + ".lore"] = p.lore
+        out[side + ".ink"] = (p.ink, p.ink_ready)     # inkwell size, ready ink (Fishbone Quill's ink...)
         out[side + ".chars"] = Counter(
             (c.key, c.damage, c.exerted, locs.get(c.loc) if getattr(c, "loc", None) is not None else None)
             for c in p.chars)
@@ -76,6 +77,10 @@ def scan(path):
         if s1.get("turnNumber") != s0.get("turnNumber") or s1.get("id") != s0.get("id"):
             continue
         if s1.get("prompts"):      # mid-choice: the board may not be settled yet
+            continue
+        # still my turn on both (the turn number stays when the opponent's turn starts: their
+        # characters ready, end-of-turn effects add lore, and that is not the advice's doing)
+        if s0.get("currentPlayer") != s0.get("viewingAs") or s1.get("currentPlayer") != s1.get("viewingAs"):
             continue
         try:
             c0 = C.to_engine(s0, seed=0)

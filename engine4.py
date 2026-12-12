@@ -275,6 +275,11 @@ class IllegalAction(Exception):
 
 
 class Game:
+    # per player: may Let the Storm Rage On target one's own character (the real rule: any chosen
+    # character; drawing is strong, and Ursula - Deceiver of All plays it twice). Off by default:
+    # the models were trained without it; play_game4 turns it on for an agent with self_target.
+    self_target = (False, False)
+
     def __init__(self, seed=None, first=None, log=False, decks=("ES", "RS")):
         self.rng = random.Random(seed)
         self.P = [Player(decks[0], DECKS[decks[0]]), Player(decks[1], DECKS[decks[1]])]
@@ -311,6 +316,7 @@ class Game:
         g.pending = [dict(x) for x in self.pending]
         g.ending = self.ending; g.phase = self.phase; g.mull_idx = self.mull_idx
         g.log_on = False; g.logs = []; g.events = []
+        g.self_target = self.self_target
         return g
 
     def log(self, msg):
@@ -728,6 +734,8 @@ class Game:
         o = self.P[1 - pi]
         if key in ("raging_fire", "storm"):
             t = [c.uid for c in self.targetable_opp_chars(pi)]
+            if key == "storm" and self.self_target[pi]:
+                t += [c.uid for c in self.P[pi].chars]      # one's own character: 2 damage for the draw
             return t if t else ([None] if key == "storm" else [])
         if key == "touch_sky":
             p = self.P[pi]
